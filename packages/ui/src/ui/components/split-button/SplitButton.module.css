@@ -1,0 +1,36 @@
+@layer components {
+  /* Both parts carry Button's class as well; these rules are more specific, so they win
+     regardless of stylesheet order. */
+  .root {
+    display: inline-flex;
+    flex-shrink: 0;
+    /* A hairline of the surface behind separates the two parts. */
+    gap: var(--border-width);
+    vertical-align: middle;
+  }
+
+  /* Only the pair's outer corners are rounded. */
+  .root > .action {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .root > .switch {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  /* Outlined parts share the border between them instead. */
+  .root[data-variant='outline'] {
+    gap: 0;
+  }
+
+  .root[data-variant='outline'] > .switch {
+    margin-inline-start: calc(-1 * var(--border-width));
+  }
+
+  /* Lift the focus ring above the neighbor that would cover it. */
+  .root > :focus-visible {
+    z-index: 1;
+  }
+}

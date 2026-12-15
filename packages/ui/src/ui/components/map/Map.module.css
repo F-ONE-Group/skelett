@@ -1,0 +1,50 @@
+@layer components {
+  /* The map's own layers stack inside it, under the page's popups and dialogs. */
+  .map {
+    isolation: isolate;
+    min-block-size: 12rem;
+    background-color: var(--surface-subtle);
+    font: inherit;
+  }
+
+  /* The tiles are drawn light; dark appearance inverts them and turns the hues back. */
+  :root[data-appearance='dark'] .tiles {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+  }
+
+  .line {
+    fill: none;
+    stroke: var(--intent-solid);
+    stroke-width: 4px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .line[data-variant='dashed'] {
+    stroke-width: 2px;
+    stroke-dasharray: 6 6;
+  }
+
+  .area {
+    fill: var(--intent-solid);
+    stroke: var(--intent-border);
+  }
+
+  /* No box of its own: the content centres itself on the marker's point. */
+  .marker {
+    overflow: visible;
+  }
+
+  .content {
+    position: absolute;
+    translate: -50% -50%;
+    white-space: nowrap;
+  }
+
+  @media (forced-colors: active) {
+    .line,
+    .area {
+      stroke: CanvasText;
+    }
+  }
+}

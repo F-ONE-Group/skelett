@@ -1,0 +1,95 @@
+@layer components {
+  .list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--space-1) * 1.5);
+    margin: 0;
+    padding: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    list-style: none;
+    overflow-wrap: break-word;
+  }
+
+  @media (--viewport-sm) {
+    .list {
+      gap: calc(var(--space-1) * 2.5);
+    }
+  }
+
+  .item {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--space-1) * 1.5);
+  }
+
+  /* The muted color and separators mark the links, so they carry no underline. */
+  .link {
+    border-radius: var(--radius-control);
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  @media (hover: hover) {
+    .link:hover {
+      color: var(--text-primary);
+    }
+  }
+
+  .link:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .link[aria-current='page'],
+  .page {
+    color: var(--text-primary);
+  }
+
+  .page {
+    font-weight: var(--font-weight-regular);
+  }
+
+  .separator {
+    display: flex;
+    align-items: center;
+  }
+
+  /* Sizes the default chevron and marked custom icons; other content is left alone. */
+  .chevron,
+  .separator > :where([data-icon]) {
+    inline-size: var(--icon-size-sm);
+    block-size: var(--icon-size-sm);
+  }
+
+  .chevron:dir(rtl) {
+    scale: -1 1;
+  }
+
+  .ellipsis {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--control-height-md);
+    block-size: var(--control-height-md);
+  }
+
+  .ellipsisIcon {
+    inline-size: var(--icon-size-md);
+    block-size: var(--icon-size-md);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .link {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .link:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

@@ -1,0 +1,126 @@
+@layer components {
+  .root {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The line runs through every step, from the first mark to the last. */
+  .step {
+    --_marker: var(--control-height-sm);
+
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--_marker) minmax(0, 1fr);
+    column-gap: var(--space-4);
+    padding-block-end: var(--space-5);
+  }
+
+  .step::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--_marker) / 2 - 1px);
+    inline-size: 2px;
+    background-color: var(--border-strong);
+  }
+
+  .step:first-child::before {
+    inset-block-start: calc(var(--_marker) / 2);
+  }
+
+  .step:last-child {
+    padding-block-end: 0;
+  }
+
+  .step:last-child::before {
+    inset-block-end: auto;
+    block-size: calc(var(--_marker) / 2);
+  }
+
+  .step[data-minor]:has(+ [data-minor]) {
+    padding-block-end: 0;
+  }
+
+  .step[data-minor] + [data-minor] > .content {
+    margin-block-start: calc(-1 * var(--border-width));
+  }
+
+  .content {
+    min-inline-size: 0;
+  }
+
+  .marker {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    block-size: var(--_marker);
+    border: var(--border-width) solid var(--text-primary);
+    background-color: var(--surface-panel);
+    color: var(--text-primary);
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .marker[data-style='accent'] {
+    border-color: var(--action-solid);
+    background-color: var(--action-solid);
+    color: var(--action-solid-foreground);
+  }
+
+  .marker[data-style='neutral'] {
+    background-color: var(--neutral-solid);
+    color: var(--neutral-solid-foreground);
+  }
+
+  .marker[data-style='soft'] {
+    border-color: var(--action-border);
+    background-color: var(--action-soft);
+    color: var(--action-soft-foreground);
+  }
+
+  .minorMark {
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    margin: 0.4375rem;
+    border: 2px solid var(--text-secondary);
+    background-color: var(--surface-subtle);
+  }
+
+  /* Progress reads from the stroke, in the colour of the step's [data-intent]. */
+  .step[data-progress] > .marker {
+    border: 2px solid var(--intent-solid);
+    background-color: var(--surface-panel);
+    color: var(--intent-text);
+  }
+
+  .step[data-progress='underway'] > .marker {
+    border: 4px double var(--intent-solid);
+  }
+
+  .step[data-progress='done'] > .marker {
+    background-color: var(--intent-solid);
+    color: var(--intent-solid-foreground);
+  }
+
+  /* A minor mark with progress is larger, so a double line still reads as two. */
+  .step[data-progress] > .minorMark {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    margin: 0.3125rem;
+    border-color: var(--intent-solid);
+    background-color: var(--surface-panel);
+  }
+
+  .step[data-progress='underway'] > .minorMark {
+    border: 4px double var(--intent-solid);
+  }
+
+  .step[data-progress='done'] > .minorMark {
+    background-color: var(--intent-solid);
+  }
+}

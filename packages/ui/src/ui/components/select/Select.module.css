@@ -1,0 +1,170 @@
+@layer components {
+  /*
+   * The shared field box (.control) supplies the trigger's border, radius, font, padding,
+   * focus, invalid, disabled, and data-size height. This class lays out the value and chevron.
+   */
+  .trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    text-align: start;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  /* Base UI marks the trigger while no value is selected. */
+  .trigger[data-placeholder] {
+    color: var(--text-muted);
+  }
+
+  /* Icons are opt-in direct children, as on Button; unmarked SVG content is left alone. */
+  .trigger > :where([data-icon]),
+  .value > :where([data-icon]),
+  .itemText > :where([data-icon]) {
+    inline-size: var(--icon-size-md);
+    block-size: var(--icon-size-md);
+    flex-shrink: 0;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  /* Plain labels truncate with an ellipsis; labels with a marked icon lay out as a row. */
+  .value {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .value:has(> [data-icon]) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* The chevron is a 1em icon, so the font size sets its size. */
+  .icon {
+    display: flex;
+    flex-shrink: 0;
+    color: var(--text-muted);
+    font-size: var(--icon-size-md);
+    pointer-events: none;
+  }
+
+  /*
+   * .surface supplies the overlay look and the fade+scale transition. Scroll buttons are
+   * positioned against this box, and the list inside it scrolls.
+   */
+  .content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: var(--anchor-width);
+    max-inline-size: var(--available-width);
+    max-block-size: var(--available-height);
+    overflow: hidden;
+  }
+
+  /*
+   * Item-aligned positioning reports data-side="none": the popup covers the trigger and
+   * Base UI sizes the positioner itself, so drop the side-based cap. Fade without scaling,
+   * so the selected item's text stays aligned with the trigger's value while it moves.
+   */
+  .content[data-side='none'] {
+    max-block-size: none;
+  }
+
+  .content[data-side='none']:is([data-starting-style], [data-ending-style]) {
+    transform: none;
+  }
+
+  /* The padding scrolls with the items, like New York's viewport. */
+  .list {
+    box-sizing: border-box;
+    flex: 0 1 auto;
+    min-block-size: 0;
+    padding: var(--space-1);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Keeps keyboard-highlighted items clear of the scroll buttons. */
+    scroll-padding-block: calc(var(--icon-size-md) + var(--space-2));
+  }
+
+  .label {
+    padding-block: calc(var(--space-1) * 1.5);
+    padding-inline: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    line-height: 1rem;
+    cursor: default;
+    user-select: none;
+  }
+
+  /* .item supplies the row, highlight, and disabled state; the check takes the inline end. */
+  .item {
+    padding-inline-end: var(--space-8);
+  }
+
+  .itemText {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: nowrap;
+  }
+
+  .indicator {
+    position: absolute;
+    inset-inline-end: var(--space-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--icon-size-sm);
+    block-size: var(--icon-size-sm);
+    color: var(--text-muted);
+    font-size: var(--icon-size-md);
+    pointer-events: none;
+  }
+
+  .separator {
+    pointer-events: none;
+  }
+
+  /* Base UI positions the buttons absolutely and mounts them only while the list overflows. */
+  .scrollButton {
+    inset-inline: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-block: var(--space-1);
+    background-color: var(--surface-overlay);
+    font-size: var(--icon-size-md);
+    cursor: default;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .scrollButton[data-direction='up'] {
+    inset-block-start: 0;
+  }
+
+  .scrollButton[data-direction='down'] {
+    inset-block-end: 0;
+  }
+
+  .scrollButton:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  @media (forced-colors: active) {
+    .trigger > :where([data-icon]),
+    .value > :where([data-icon]),
+    .itemText > :where([data-icon]),
+    .icon,
+    .indicator {
+      color: inherit;
+    }
+  }
+}

@@ -1,0 +1,138 @@
+@layer components {
+  /* --_toggle-* aliases are private implementation details, not theme tokens.
+     Toggle and ToggleGroupItem share this class. */
+  .root {
+    /* Default size and variant: select the values used by rendered styles. */
+    --_toggle-height: var(--control-height-md);
+    --_toggle-padding: var(--space-2);
+    --_toggle-border: transparent;
+    --_toggle-shadow: none;
+
+    /* Rendered styles consume the selected aliases and shared tokens. */
+    appearance: none;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+    box-sizing: border-box;
+    min-block-size: var(--_toggle-height);
+    /* Equal to the height, so icon-only toggles are square. */
+    min-inline-size: var(--_toggle-height);
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--_toggle-padding);
+    /* Every variant has a border, so sizes match and forced colors can show it. */
+    border: var(--border-width) solid var(--_toggle-border);
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    /* Unpressed text is one step quieter, so the pressed state also differs in text color. */
+    color: var(--text-secondary);
+    box-shadow: var(--_toggle-shadow);
+    font-family: var(--font-family);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
+  }
+
+  .root[data-variant='outline'] {
+    --_toggle-border: var(--border-input);
+    --_toggle-shadow: var(--shadow-sm);
+  }
+
+  /* Size mappings select dimensions; typography stays constant across sizes. */
+  .root[data-size='sm'] {
+    --_toggle-height: var(--control-height-sm);
+    --_toggle-padding: calc(var(--space-1) * 1.5);
+  }
+
+  .root[data-size='lg'] {
+    --_toggle-height: var(--control-height-lg);
+    --_toggle-padding: calc(var(--space-1) * 2.5);
+  }
+
+  /* Icons are opt-in direct children. */
+  .root > :where([data-icon]) {
+    inline-size: var(--toggle-icon-size, var(--icon-size-md));
+    block-size: var(--toggle-icon-size, var(--icon-size-md));
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  /* States step from the page: hover (gray 2), press feedback (gray 3), then pressed, which
+     takes the accent family's strongest soft fill and its foreground. Pressed keeps its fill
+     on hover, so hover never mimics it. */
+  @media (hover: hover) {
+    .root:not(:disabled):not([data-disabled]):not([data-pressed]):hover {
+      background-color: var(--surface-subtle);
+    }
+  }
+
+  .root:not(:disabled):not([data-disabled]):not([data-pressed]):active {
+    background-color: var(--surface-hover);
+  }
+
+  .root[data-pressed] {
+    background-color: var(--action-soft-active);
+    color: var(--action-soft-foreground);
+  }
+
+  .root:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .root:is(:disabled, [data-disabled]) {
+    opacity: var(--control-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .root {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .root,
+    .root:not(:disabled):not([data-disabled]):not([data-pressed]):hover,
+    .root:not(:disabled):not([data-disabled]):not([data-pressed]):active {
+      border-color: ButtonText;
+      background-color: ButtonFace;
+      color: ButtonText;
+      box-shadow: none;
+    }
+
+    .root[data-pressed] {
+      border-color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .root:is(:disabled, [data-disabled]) {
+      border-color: GrayText;
+      color: GrayText;
+      opacity: 1;
+    }
+
+    .root[data-pressed]:is(:disabled, [data-disabled]) {
+      background-color: GrayText;
+      color: ButtonFace;
+    }
+
+    .root:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

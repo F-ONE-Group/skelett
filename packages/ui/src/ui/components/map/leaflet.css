@@ -1,0 +1,2 @@
+/* The map library's own styles, under Skelett's so the map component can restyle them. */
+@import 'leaflet/dist/leaflet.css' layer(vendor);

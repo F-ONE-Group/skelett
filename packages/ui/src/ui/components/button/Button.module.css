@@ -1,0 +1,163 @@
+@layer components {
+  /* --_button-* aliases are private implementation details, not theme tokens. */
+  .root {
+    /* Default size and variant: select the values used by rendered styles.
+       Colors come from --intent-*, which tokens/intents.css resolves from data-intent. */
+    --_button-height: var(--control-height-md);
+    --_button-padding: var(--control-padding-md);
+    --_button-padding-icon: calc(var(--control-padding-md) - var(--space-1));
+    --_button-gap: var(--control-gap);
+    --_button-background: var(--intent-solid);
+    --_button-background-hover: var(--intent-solid-hover);
+    --_button-background-active: var(--intent-solid-active);
+    --_button-foreground: var(--intent-solid-foreground);
+    --_button-border: transparent;
+
+    /* Rendered styles consume the selected aliases and shared tokens. */
+    appearance: none;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--_button-gap);
+    flex-shrink: 0;
+    box-sizing: border-box;
+    min-block-size: var(--_button-height);
+    padding-block: 0;
+    padding-inline: var(--_button-padding);
+    border: var(--border-width) solid var(--_button-border);
+    border-radius: var(--radius-control);
+    background-color: var(--_button-background);
+    color: var(--_button-foreground);
+    font-family: var(--font-family);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    vertical-align: middle;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
+  }
+
+  /* Variant mappings select backgrounds, foregrounds, and borders from the intent roles. */
+  .root[data-variant='solid'] {
+    box-shadow: var(--shadow-sm);
+  }
+
+  .root[data-variant='soft'] {
+    --_button-background: var(--intent-soft);
+    --_button-background-hover: var(--intent-soft-hover);
+    --_button-background-active: var(--intent-soft-active);
+    --_button-foreground: var(--intent-soft-foreground);
+  }
+
+  .root[data-variant='outline'] {
+    --_button-background: transparent;
+    --_button-background-hover: var(--intent-soft);
+    --_button-background-active: var(--intent-soft-hover);
+    --_button-foreground: var(--intent-soft-foreground);
+    --_button-border: var(--intent-border);
+  }
+
+  .root[data-variant='ghost'] {
+    --_button-background: transparent;
+    --_button-background-hover: var(--intent-soft);
+    --_button-background-active: var(--intent-soft-hover);
+    --_button-foreground: var(--intent-soft-foreground);
+  }
+
+  /* Size mappings select dimensions; typography stays constant across sizes. */
+  .root[data-size='sm'] {
+    --_button-height: var(--control-height-sm);
+    --_button-padding: var(--control-padding-sm);
+    --_button-padding-icon: calc(var(--control-padding-sm) - 0.125rem);
+    --_button-gap: 0.375rem;
+  }
+
+  .root[data-size='lg'] {
+    --_button-height: var(--control-height-lg);
+    --_button-padding: var(--control-padding-lg);
+    --_button-padding-icon: calc(var(--control-padding-lg) - var(--space-2));
+  }
+
+  /* Icons are opt-in direct children; placement uses logical directions for RTL. */
+  .root > :where([data-icon]) {
+    inline-size: var(--button-icon-size, var(--icon-size-md));
+    block-size: var(--button-icon-size, var(--icon-size-md));
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  .root:has(> [data-icon='inline-start']) {
+    padding-inline-start: var(--_button-padding-icon);
+  }
+
+  .root:has(> [data-icon='inline-end']) {
+    padding-inline-end: var(--_button-padding-icon);
+  }
+
+  .root[data-icon-only] {
+    inline-size: var(--_button-height);
+    padding-inline: 0;
+  }
+
+  /* Touch devices would keep the hover color after a tap. */
+  @media (hover: hover) {
+    .root:not(:disabled):not([data-disabled]):not([aria-disabled='true']):hover {
+      background-color: var(--_button-background-hover);
+    }
+  }
+
+  .root:not(:disabled):not([data-disabled]):not([aria-disabled='true']):active {
+    background-color: var(--_button-background-active);
+  }
+
+  .root:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .root:is(:disabled, [data-disabled], [aria-disabled='true']):not([aria-busy='true']) {
+    opacity: var(--control-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  .root[aria-busy='true'] {
+    cursor: progress;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .root {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .root,
+    .root:not(:disabled):not([data-disabled]):not([aria-disabled='true']):hover,
+    .root:not(:disabled):not([data-disabled]):not([aria-disabled='true']):active {
+      border-color: ButtonText;
+      background-color: ButtonFace;
+      color: ButtonText;
+      box-shadow: none;
+    }
+
+    .root:is(:disabled, [data-disabled], [aria-disabled='true']) {
+      border-color: GrayText;
+      color: GrayText;
+      opacity: 1;
+    }
+
+    .root:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

@@ -1,0 +1,7 @@
+@layer components {
+  .root {
+    margin: 0;
+    color: var(--danger-solid);
+    font-size: var(--font-size-sm);
+  }
+}

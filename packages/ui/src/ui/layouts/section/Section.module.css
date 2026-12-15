@@ -1,0 +1,88 @@
+@layer components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+
+  /* The heading stands on a rule the width of the section: it is the page's, not a panel's. */
+  /* Too narrow for both, the actions go below the title. */
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    min-block-size: var(--control-height-md);
+    padding-block-end: var(--space-3);
+    border-block-end: var(--border-width) solid var(--border-strong);
+  }
+
+  .title {
+    flex: 1 1 10rem;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-heading);
+  }
+
+  .count {
+    margin-inline-start: var(--space-2);
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .actions {
+    display: flex;
+    flex: none;
+    margin-inline-start: auto;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  /*
+   * Panels fill the columns of the page the section is on, top to bottom, then across, as a
+   * record's own panels do; --section-columns is how many that page has. What is not a panel,
+   * such as a table or a route's stops, takes the whole width.
+   */
+  .content {
+    --_gap: var(--space-6);
+
+    column-count: var(--section-columns, 1);
+    column-gap: var(--_gap);
+    min-inline-size: 0;
+    /* The last child's margin would otherwise add to the gap below the section. */
+    margin-block-end: calc(-1 * var(--_gap));
+  }
+
+  /* A form around panels of its own is no box: its panels flow as the section's. */
+  .content > form {
+    display: contents;
+  }
+
+  .content > :not(form),
+  .content > form > * {
+    break-inside: avoid;
+    margin-block-end: var(--_gap);
+  }
+
+  .content > :not([data-slot='panel'], form),
+  .content > form > :not([data-slot='panel']),
+  .content > [data-wide],
+  .content > form > [data-wide] {
+    column-span: all;
+  }
+
+  /* A section within a section is a part of it: a smaller heading on a lighter rule. */
+  .content .header {
+    min-block-size: var(--control-height-sm);
+    border-block-end-color: var(--border-default);
+  }
+
+  .content .title {
+    font-size: var(--font-size-md);
+  }
+}

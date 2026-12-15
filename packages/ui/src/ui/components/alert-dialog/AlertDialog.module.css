@@ -1,0 +1,72 @@
+@layer components {
+  /*
+   * Alert-specific layout on top of Dialog's module, which AlertDialog imports first and which
+   * supplies the overlay, viewport, surface, motion, footer, title, and description.
+   * data-size is always set, so these width rules outrank Dialog's default.
+   */
+  .content[data-size='default'] {
+    inline-size: min(100%, var(--alert-dialog-width, 32rem));
+  }
+
+  .content[data-size='sm'] {
+    inline-size: min(100%, var(--alert-dialog-width, 20rem));
+  }
+
+  .header {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    place-items: center;
+    gap: calc(var(--space-1) * 1.5);
+    text-align: center;
+  }
+
+  .header:has(> .media) {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  /* Alert titles may wrap, so they keep a heading line height instead of Dialog's single line. */
+  .title {
+    line-height: var(--line-height-heading);
+  }
+
+  .content[data-size='sm'] .footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .media {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--space-11);
+    block-size: var(--space-11);
+    margin-block-end: var(--space-2);
+    border-radius: var(--radius-panel);
+    background-color: var(--intent-soft);
+    color: var(--intent-soft-foreground);
+  }
+
+  .media > :where([data-icon]) {
+    inline-size: var(--space-8);
+    block-size: var(--space-8);
+    flex-shrink: 0;
+  }
+
+  /* From --viewport-sm the default size aligns to the start and puts media beside the text. */
+  @media (--viewport-sm) {
+    .content[data-size='default'] .header {
+      place-items: start;
+      text-align: start;
+    }
+
+    .content[data-size='default'] .header:has(> .media) {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: var(--space-6);
+    }
+
+    .content[data-size='default'] .media {
+      grid-row: span 2;
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# Editors write what .gitattributes checks out.
+root = true
+
+[*]
+end_of_line = lf

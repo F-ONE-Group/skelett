@@ -1,0 +1,203 @@
+@layer components {
+  /* --_tabs-* aliases are private implementation details, not theme tokens. */
+  .root {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .root[data-orientation='horizontal'] {
+    flex-direction: column;
+  }
+
+  .list {
+    /* Default variant: a subtle track; the indicator raises the active tab as a pill. */
+    --_tabs-list-padding: calc(var(--space-1) * 0.75);
+    --_tabs-list-gap: 0;
+    --_tabs-list-radius: var(--radius-control);
+    --_tabs-list-background: var(--surface-subtle);
+
+    /* Positions the indicator and keeps its negative z-index above the track. */
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--_tabs-list-gap);
+    inline-size: fit-content;
+    padding: var(--_tabs-list-padding);
+    border-radius: var(--_tabs-list-radius);
+    background-color: var(--_tabs-list-background);
+    color: var(--text-muted);
+  }
+
+  .list[data-variant='line'] {
+    --_tabs-list-gap: var(--space-1);
+    --_tabs-list-radius: 0;
+    --_tabs-list-background: transparent;
+  }
+
+  .list[data-orientation='horizontal'] {
+    block-size: var(--control-height-md);
+  }
+
+  .list[data-orientation='vertical'] {
+    flex-direction: column;
+    block-size: fit-content;
+  }
+
+  .trigger {
+    appearance: none;
+    position: relative;
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--space-1) * 1.5);
+    block-size: calc(100% - 1px);
+    margin: 0;
+    padding-block: var(--space-1);
+    padding-inline: var(--space-2);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-family);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  /* Vertical tabs fill the column, start-align their label, and keep the horizontal height. */
+  .trigger[data-orientation='vertical'] {
+    inline-size: 100%;
+    block-size: auto;
+    min-block-size: calc(var(--control-height-md) - 2 * var(--_tabs-list-padding) - 1px);
+    justify-content: flex-start;
+  }
+
+  /* Icons are opt-in direct children. */
+  .trigger > :where([data-icon]) {
+    inline-size: var(--icon-size-md);
+    block-size: var(--icon-size-md);
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  /* Touch devices would keep the hover color after a tap. */
+  @media (hover: hover) {
+    .trigger:not([data-disabled]):hover {
+      color: var(--text-primary);
+    }
+  }
+
+  .trigger[data-active] {
+    color: var(--text-primary);
+  }
+
+  /* The list padding is narrower than an offset ring, which would cross the list edge
+     and be clipped when the list scrolls; the ring hugs the tab instead. */
+  .trigger:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: 0;
+  }
+
+  .trigger[data-disabled] {
+    opacity: var(--control-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  /* Base UI measures the active tab in physical pixels, so the indicator uses physical
+     properties; the values stay correct in RTL. Base UI hides it with the hidden attribute
+     until the tab is measured, so never set display here. */
+  .indicator {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    width: var(--active-tab-width);
+    height: var(--active-tab-height);
+    translate: var(--active-tab-left) var(--active-tab-top);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-page);
+    box-shadow: var(--shadow-sm);
+    transition-property: translate, width, height;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  /* Line variant: a 2px bar along the list's bottom edge follows the active tab. */
+  .list[data-variant='line'] > .indicator {
+    top: auto;
+    bottom: 0;
+    height: 2px;
+    translate: var(--active-tab-left) 0;
+    border-radius: 0;
+    background-color: var(--text-primary);
+    box-shadow: none;
+  }
+
+  /* Vertical line: the bar runs along the inline end. Physical insets are reset first so the
+     logical one wins in both directions. */
+  .list[data-variant='line'][data-orientation='vertical'] > .indicator {
+    top: 0;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    inset-inline-end: 0;
+    width: 2px;
+    height: var(--active-tab-height);
+    translate: 0 var(--active-tab-top);
+  }
+
+  .content {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  /* Panels take focus when they hold no focusable content of their own. */
+  .content:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .trigger,
+    .indicator {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    /* Forced colors flatten the indicator's fill, so the active tab marks itself. */
+    .indicator {
+      display: none;
+    }
+
+    .trigger[data-active],
+    .trigger[data-active]:not([data-disabled]):hover {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .trigger[data-disabled] {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    /* The offset separates the ring from a highlighted active tab. */
+    .trigger:focus-visible {
+      outline-color: Highlight;
+      outline-offset: var(--focus-ring-offset);
+    }
+
+    .content:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

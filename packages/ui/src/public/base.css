@@ -1,0 +1,78 @@
+/*
+ * Shared document and page-shell defaults. Imported first: it declares the layer order.
+ * Third-party styles, such as the map library's, go in vendor so components can restyle them.
+ */
+@layer base, vendor, tokens, components;
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    background: var(--surface-page);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: 100%;
+    line-height: var(--line-height-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Body text at the size fields and tables use. */
+  body {
+    margin: 0;
+    font-size: var(--font-size-sm);
+  }
+
+  /* Default React mount point for consumers adopting this page shell. */
+  #root {
+    min-height: 100vh;
+    isolation: isolate;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  /* Equal-width digits keep quantities, times, and dates aligned in columns. */
+  table,
+  time,
+  data {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background: var(--selection-background);
+    color: var(--selection-foreground);
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  a {
+    color: var(--text-link);
+  }
+
+  /* Set for one style flush while the appearance changes, so every color switches at once.
+     Important declarations in this first layer outrank all later layers and unlayered CSS. */
+  :root[data-appearance-changing] *,
+  :root[data-appearance-changing] *::before,
+  :root[data-appearance-changing] *::after {
+    transition: none !important;
+  }
+}

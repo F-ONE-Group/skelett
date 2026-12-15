@@ -1,0 +1,58 @@
+@layer components {
+  /* The item's rows, then its action, sharing the border between them. */
+  .item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-inline-size: 0;
+  }
+
+  /* Rows stacked as in a Panel. */
+  .content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+
+  .content > * {
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+
+  .content > * + * {
+    margin-block-start: calc(-1 * var(--border-width));
+  }
+
+  .content > :is(:focus-visible, :focus-within) {
+    z-index: 1;
+  }
+
+  .action {
+    display: grid;
+    margin-inline-start: calc(-1 * var(--border-width));
+  }
+
+  /* As tall as the item, an icon by the first line. */
+  .action > * {
+    align-items: flex-start;
+    block-size: auto;
+    padding-block-start: calc((var(--control-height-sm) - var(--icon-size-md)) / 2 - 1px);
+  }
+
+  .action > :focus-visible {
+    z-index: 1;
+  }
+
+  /* An empty list's line, framed like a field. */
+  .empty {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: var(--control-height-sm);
+    margin: 0;
+    padding-inline: var(--space-3);
+    border: var(--border-width) solid var(--border-strong);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    line-height: 1.25;
+  }
+}

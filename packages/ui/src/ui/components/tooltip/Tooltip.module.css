@@ -1,0 +1,94 @@
+@layer components {
+  /* Tooltips stack above popovers and modals; popup.module.css's positioner uses --z-popover. */
+  .positioner {
+    z-index: var(--z-tooltip);
+    outline: none;
+  }
+
+  /* --_tooltip-* aliases are private implementation details, not theme tokens. */
+  .popup {
+    --_tooltip-arrow-size: 0.625rem;
+    /* Centers the rotated square 2px inside the edge, so its tip stays within the 4px offset. */
+    --_tooltip-arrow-inset: calc(var(--_tooltip-arrow-size) / -2 + 0.125rem);
+
+    /* Inverse and borderless; isolation lets the arrow sit between background and text. */
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    inline-size: fit-content;
+    max-inline-size: min(20rem, var(--available-width, 20rem));
+    padding-block: calc(var(--space-1) * 1.5);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-overlay);
+    background-color: var(--surface-inverse);
+    color: var(--text-inverse);
+    font-family: var(--font-family);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
+    line-height: 1rem;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity var(--duration-fast) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-standard);
+  }
+
+  /* Base UI sets these while the tooltip enters and leaves; motion tokens drop to 0ms when reduced. */
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  /* Grouped, focus-opened, and dismissed tooltips switch without motion. */
+  .popup[data-instant] {
+    transition: none;
+  }
+
+  /* A rotated square in the popup's color; Base UI positions it along the edge. */
+  .arrow {
+    z-index: -1;
+    inline-size: var(--_tooltip-arrow-size);
+    block-size: var(--_tooltip-arrow-size);
+    border-radius: 0.125rem;
+    background-color: inherit;
+    rotate: 45deg;
+  }
+
+  .arrow[data-side='top'] {
+    inset-block-end: var(--_tooltip-arrow-inset);
+  }
+
+  .arrow[data-side='bottom'] {
+    inset-block-start: var(--_tooltip-arrow-inset);
+  }
+
+  /* Physical sides stay physical; logical sides follow the text direction. */
+  .arrow[data-side='left'] {
+    right: var(--_tooltip-arrow-inset);
+  }
+
+  .arrow[data-side='right'] {
+    left: var(--_tooltip-arrow-inset);
+  }
+
+  .arrow[data-side='inline-start'] {
+    inset-inline-end: var(--_tooltip-arrow-inset);
+  }
+
+  .arrow[data-side='inline-end'] {
+    inset-inline-start: var(--_tooltip-arrow-inset);
+  }
+
+  @media (forced-colors: active) {
+    .popup {
+      outline: var(--border-width) solid CanvasText;
+    }
+
+    /* System colors repaint the arrow as Canvas, so it would read as a notch in the outline. */
+    .arrow {
+      display: none;
+    }
+  }
+}

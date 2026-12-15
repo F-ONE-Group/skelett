@@ -1,0 +1,85 @@
+@layer components {
+  /*
+   * Shared box for text entry and select triggers: Input, Textarea, and SelectTrigger.
+   * Components import this module before their own, add .control next to their class,
+   * and set display, width, and content layout themselves. data-size selects the height.
+   */
+  .control {
+    --_control-height: var(--control-height-md);
+
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: var(--_control-height);
+    margin: 0;
+    padding-block: var(--space-1);
+    padding-inline: var(--space-3);
+    border: var(--border-width) solid var(--border-input);
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    color: var(--text-primary);
+    box-shadow: var(--shadow-sm);
+    font-family: var(--font-family);
+    /* Fields inside a wrapping Label keep body weight instead of the label's medium. */
+    font-weight: var(--font-weight-regular);
+    /* Below 16px, iOS Safari zooms the page when a field gains focus. */
+    font-size: 1rem;
+    line-height: 1.25;
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
+  }
+
+  @media (--viewport-md) {
+    .control {
+      font-size: var(--font-size-sm);
+    }
+  }
+
+  .control[data-size='sm'] {
+    --_control-height: var(--control-height-sm);
+  }
+
+  .control[data-size='lg'] {
+    --_control-height: var(--control-height-lg);
+  }
+
+  .control::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  .control:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  /* Consumers set aria-invalid; Base UI's Field sets data-invalid. */
+  .control:is([aria-invalid='true'], [data-invalid]) {
+    border-color: var(--danger-solid);
+  }
+
+  .control:is([aria-invalid='true'], [data-invalid]):focus-visible {
+    outline-color: var(--danger-solid);
+  }
+
+  .control:is(:disabled, [data-disabled]) {
+    opacity: var(--control-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    .control {
+      box-shadow: none;
+    }
+
+    .control:is(:disabled, [data-disabled]) {
+      border-color: GrayText;
+      color: GrayText;
+      opacity: 1;
+    }
+
+    .control:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

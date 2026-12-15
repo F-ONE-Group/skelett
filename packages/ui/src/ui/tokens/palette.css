@@ -1,0 +1,162 @@
+/*
+ * Base color values imported internally by colors.css to define the default theme.
+ * Components and applications consume semantic color roles, never --palette-* tokens;
+ * Stylelint enforces this outside the tokens folder.
+ *
+ * Every scale uses the same step meaning in both appearances, so colors.css maps each role
+ * once: 1 page, 2 subtle background, 3-5 soft background and its hover and active states,
+ * 6 intent border, 7-8 stronger borders, 9 solid, 10-11 solid hover and active, 12 text.
+ * Gray is the exception that also supplies surfaces and text: 4 border, 6 strong border,
+ * 8 input border, 9-12 text from muted to primary.
+ *
+ * The default theme follows shadcn/ui New York (zinc base), so the accent is the neutral
+ * gray. Status hues extend it for intents shadcn does not define. Dark solids are brighter
+ * than light ones and take dark foregrounds. Applications add brand colors by overriding
+ * semantic roles in a theme of their own.
+ */
+:root {
+  --palette-gray-1: #ffffff;
+  --palette-gray-2: #f4f4f5;
+  --palette-gray-3: #ececee;
+  --palette-gray-4: #e4e4e7;
+  --palette-gray-5: #d4d4d8;
+  --palette-gray-6: #c4c4ca;
+  --palette-gray-7: #a1a1aa;
+  --palette-gray-8: #8b8b93;
+  --palette-gray-9: #6e6e77;
+  --palette-gray-10: #52525b;
+  --palette-gray-11: #27272a;
+  --palette-gray-12: #09090b;
+
+  --palette-red-1: #fff8f8;
+  --palette-red-2: #fef2f2;
+  --palette-red-3: #fee2e2;
+  --palette-red-4: #fecaca;
+  --palette-red-5: #fca5a5;
+  --palette-red-6: #fa8b8b;
+  --palette-red-7: #f87171;
+  --palette-red-8: #ef4444;
+  --palette-red-9: #dc2626;
+  --palette-red-10: #b91c1c;
+  --palette-red-11: #991b1b;
+  --palette-red-12: #7f1d1d;
+  --palette-red-contrast: #fafafa;
+
+  --palette-green-1: #f7fef9;
+  --palette-green-2: #f0fdf4;
+  --palette-green-3: #dcfce7;
+  --palette-green-4: #bbf7d0;
+  --palette-green-5: #86efac;
+  --palette-green-6: #4ade80;
+  --palette-green-7: #22c55e;
+  --palette-green-8: #16a34a;
+  --palette-green-9: #15803d;
+  --palette-green-10: #15723a;
+  --palette-green-11: #166534;
+  --palette-green-12: #14532d;
+  --palette-green-contrast: #ffffff;
+
+  /* Amber solids are light, so steps 6-8 are darker than 9 to stay visible as borders. */
+  --palette-amber-1: #fffdf5;
+  --palette-amber-2: #fffbeb;
+  --palette-amber-3: #fef3c7;
+  --palette-amber-4: #fde68a;
+  --palette-amber-5: #fcd34d;
+  --palette-amber-6: #f0c75a;
+  --palette-amber-7: #e4b247;
+  --palette-amber-8: #d4992a;
+  --palette-amber-9: #fbbf24;
+  --palette-amber-10: #f59e0b;
+  --palette-amber-11: #d97706;
+  --palette-amber-12: #78350f;
+  --palette-amber-contrast: #451a03;
+
+  --palette-blue-1: #f8fbff;
+  --palette-blue-2: #eff6ff;
+  --palette-blue-3: #dbeafe;
+  --palette-blue-4: #bfdbfe;
+  --palette-blue-5: #93c5fd;
+  --palette-blue-6: #7ab5fb;
+  --palette-blue-7: #60a5fa;
+  --palette-blue-8: #3b82f6;
+  --palette-blue-9: #2563eb;
+  --palette-blue-10: #1d4ed8;
+  --palette-blue-11: #1e40af;
+  --palette-blue-12: #1e3a8a;
+  --palette-blue-contrast: #ffffff;
+
+  --palette-backdrop: rgb(0 0 0 / 0.5);
+}
+
+:root[data-appearance='dark'] {
+  --palette-gray-1: #09090b;
+  --palette-gray-2: #18181b;
+  --palette-gray-3: #1f1f23;
+  --palette-gray-4: #27272a;
+  --palette-gray-5: #323236;
+  --palette-gray-6: #3f3f46;
+  --palette-gray-7: #52525b;
+  --palette-gray-8: #71717a;
+  --palette-gray-9: #a1a1aa;
+  --palette-gray-10: #d4d4d8;
+  --palette-gray-11: #e4e4e7;
+  --palette-gray-12: #fafafa;
+
+  --palette-red-1: #150b0c;
+  --palette-red-2: #1e0f11;
+  --palette-red-3: #2a1215;
+  --palette-red-4: #3b171a;
+  --palette-red-5: #501d22;
+  --palette-red-6: #6a252b;
+  --palette-red-7: #8a2f35;
+  --palette-red-8: #b8434a;
+  --palette-red-9: #f87171;
+  --palette-red-10: #fa8b8b;
+  --palette-red-11: #fca5a5;
+  --palette-red-12: #fecaca;
+  --palette-red-contrast: #3b0909;
+
+  --palette-green-1: #08130c;
+  --palette-green-2: #0b1a11;
+  --palette-green-3: #0f2a1a;
+  --palette-green-4: #133820;
+  --palette-green-5: #18472a;
+  --palette-green-6: #1d5a35;
+  --palette-green-7: #237243;
+  --palette-green-8: #2c9455;
+  --palette-green-9: #4ade80;
+  --palette-green-10: #6ee799;
+  --palette-green-11: #86efac;
+  --palette-green-12: #bbf7d0;
+  --palette-green-contrast: #052e16;
+
+  --palette-amber-1: #130e04;
+  --palette-amber-2: #1b1406;
+  --palette-amber-3: #2b1d07;
+  --palette-amber-4: #3a2709;
+  --palette-amber-5: #4a320b;
+  --palette-amber-6: #5f410f;
+  --palette-amber-7: #7a5414;
+  --palette-amber-8: #a8741a;
+  --palette-amber-9: #fbbf24;
+  --palette-amber-10: #fcc93a;
+  --palette-amber-11: #fcd34d;
+  --palette-amber-12: #fde68a;
+  --palette-amber-contrast: #451a03;
+
+  --palette-blue-1: #0a1220;
+  --palette-blue-2: #0e1a2e;
+  --palette-blue-3: #172d4d;
+  --palette-blue-4: #1b3a61;
+  --palette-blue-5: #234a7a;
+  --palette-blue-6: #2b5b95;
+  --palette-blue-7: #346eb3;
+  --palette-blue-8: #4384d6;
+  --palette-blue-9: #60a5fa;
+  --palette-blue-10: #93c5fd;
+  --palette-blue-11: #bfdbfe;
+  --palette-blue-12: #dbeafe;
+  --palette-blue-contrast: #0b1730;
+
+  --palette-backdrop: rgb(0 0 0 / 0.7);
+}

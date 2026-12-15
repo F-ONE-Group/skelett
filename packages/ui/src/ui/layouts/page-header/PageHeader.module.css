@@ -1,0 +1,27 @@
+@layer components {
+  .root {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .root[data-titled] {
+    flex-wrap: wrap;
+    padding: 0 0 var(--space-6);
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-heading);
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+}

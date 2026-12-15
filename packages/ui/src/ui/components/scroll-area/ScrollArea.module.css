@@ -1,0 +1,96 @@
+@layer components {
+  /* --_scroll-area-* aliases are private implementation details, not theme tokens.
+     Base UI positions the root, scrollbars, and corner, and hides the native scrollbars.
+     The viewport fills the root's content box, so a height or a max-height on the root
+     (border and padding included) bounds the scrolling region. */
+  .root {
+    display: flex;
+    flex-direction: column;
+    /* Lets the area shrink inside flex and grid layouts instead of growing to its content. */
+    min-inline-size: 0;
+    /* Contains the scrollbars' stacking order. */
+    isolation: isolate;
+  }
+
+  .viewport {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    /* Rounds the scroll clip and the focus ring with the root. */
+    border-radius: inherit;
+    /* Flattens sticky or layered content so the scrollbars stay on top. */
+    isolation: isolate;
+  }
+
+  /* An inset ring: scroll areas usually fill a clipping container. */
+  .viewport:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  .scrollbar {
+    --_scroll-area-scrollbar-size: calc(var(--space-1) * 2.5);
+
+    /* Also above layered content when placed inside the viewport, like a horizontal bar. */
+    z-index: 1;
+    display: flex;
+    padding: 1px;
+    /* Overlay scrollbars: hidden until the pointer is over the area or it scrolls. */
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .scrollbar:is([data-hovering], [data-scrolling]) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Appear at once when scrolling starts; fade out afterwards. */
+  .scrollbar[data-scrolling] {
+    transition-duration: 0ms;
+  }
+
+  /* The extra pixel on the content side keeps the thumb off the content edge. */
+  .scrollbar[data-orientation='vertical'] {
+    inline-size: var(--_scroll-area-scrollbar-size);
+    padding-inline-start: 2px;
+  }
+
+  .scrollbar[data-orientation='horizontal'] {
+    flex-direction: column;
+    block-size: var(--_scroll-area-scrollbar-size);
+    padding-block-start: 2px;
+  }
+
+  /* Base UI sizes the thumb along the scroll axis and moves it with a transform. */
+  .thumb {
+    flex: 1;
+    border-radius: 9999px;
+    background-color: var(--border-strong);
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  @media (hover: hover) {
+    .thumb:hover {
+      background-color: var(--border-input);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scrollbar,
+    .thumb {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .viewport:focus-visible {
+      outline-color: Highlight;
+    }
+
+    .thumb,
+    .thumb:hover {
+      background-color: CanvasText;
+    }
+  }
+}

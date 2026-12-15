@@ -1,0 +1,46 @@
+@layer components {
+  /*
+   * Up to --_columns equal columns, each at least a phone wide, as many as fit; narrower than
+   * that, one column as wide as the grid. Empty tracks keep their width, so a panel is as wide
+   * in a short row as in a full one. The prop sets --_columns inline.
+   */
+  .root {
+    --_columns: 1;
+    --_min: 20rem;
+    --_gap: var(--space-6);
+
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(
+        min(100%, max(var(--_min), (100% - (var(--_columns) - 1) * var(--_gap)) / var(--_columns))),
+        1fr
+      )
+    );
+    align-items: start;
+    gap: var(--_gap);
+    min-inline-size: 0;
+  }
+
+  /*
+   * Flush, each panel overlaps its neighbours' borders, and the padding keeps the last ones
+   * inside.
+   */
+  .root[data-flush] {
+    --_gap: 0rem;
+
+    align-items: stretch;
+    padding-block-end: var(--border-width);
+    padding-inline-end: var(--border-width);
+  }
+
+  .root[data-flush] > * {
+    margin-block-end: calc(-1 * var(--border-width));
+    margin-inline-end: calc(-1 * var(--border-width));
+  }
+
+  /* Side by side, a panel's rows share out what height its neighbour leaves. */
+  .root[data-flush] > [data-slot='panel'] {
+    align-content: stretch;
+  }
+}

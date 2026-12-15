@@ -1,0 +1,107 @@
+@layer components {
+  /*
+   * A panel docked to the inline end of the viewport, over the page. It is as tall as the
+   * viewport; its header stays put and its body scrolls.
+   */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    min-block-size: 100dvh;
+    background-color: var(--overlay-backdrop);
+    transition: opacity var(--duration-normal) var(--ease-standard);
+  }
+
+  /* iOS 26+: absolute positioning covers the entire visible viewport. */
+  @supports (-webkit-touch-callout: none) {
+    .overlay {
+      position: absolute;
+    }
+  }
+
+  .content {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: var(--z-modal);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    /* --sheet-width is the public width override. */
+    inline-size: min(100%, var(--sheet-width, max(30rem, 50vw)));
+    border-inline-start: var(--border-width) solid var(--border-default);
+    background-color: var(--surface-overlay);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-lg);
+    outline: none;
+    transition: translate var(--duration-normal) var(--ease-standard);
+  }
+
+  /* Base UI sets these while the sheet enters and leaves; motion tokens drop to 0ms when reduced. */
+  .overlay[data-starting-style],
+  .overlay[data-ending-style] {
+    opacity: 0;
+  }
+
+  .content[data-starting-style],
+  .content[data-ending-style] {
+    translate: 100% 0;
+  }
+
+  .content:dir(rtl)[data-starting-style],
+  .content:dir(rtl)[data-ending-style] {
+    translate: -100% 0;
+  }
+
+  /* Display rules would otherwise reveal a closed sheet whose portal uses keepMounted. */
+  .content[hidden] {
+    display: none;
+  }
+
+  .content > .close {
+    position: absolute;
+    inset-block-start: var(--space-4);
+    inset-inline-end: var(--space-4);
+  }
+
+  .header {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-6);
+    border-block-end: var(--border-width) solid var(--border-default);
+  }
+
+  /* Keeps the header clear of the close button. */
+  .content:has(> .close) .header {
+    padding-inline-end: calc(var(--space-6) + var(--space-8));
+  }
+
+  .body {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-5) var(--space-6);
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.25;
+  }
+
+  .description {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  @media (forced-colors: active) {
+    .content {
+      border-color: CanvasText;
+    }
+  }
+}

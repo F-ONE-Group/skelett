@@ -1,0 +1,44 @@
+@layer components {
+  /*
+   * Shared floating surface for anchored popups: popovers, menus, and select lists.
+   * Components import this module before their own, add .positioner to Base UI's
+   * Positioner and .surface to its Popup, then add sizing and padding in their own class.
+   */
+  .positioner {
+    z-index: var(--z-popover);
+    outline: none;
+  }
+
+  .surface {
+    box-sizing: border-box;
+    border: var(--border-width) solid var(--border-default);
+    border-radius: var(--radius-overlay);
+    background-color: var(--surface-overlay);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-md);
+    font-size: var(--font-size-sm);
+    outline: none;
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity var(--duration-fast) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-standard);
+  }
+
+  /* Base UI sets these while the popup enters and leaves; motion tokens drop to 0ms when reduced. */
+  .surface[data-starting-style],
+  .surface[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  /* Base UI marks keyboard opening and Escape dismissal as instant. */
+  .surface[data-instant] {
+    transition: none;
+  }
+
+  @media (forced-colors: active) {
+    .surface {
+      border-color: CanvasText;
+    }
+  }
+}

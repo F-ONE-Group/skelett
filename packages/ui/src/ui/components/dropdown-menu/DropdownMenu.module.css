@@ -1,0 +1,81 @@
+@layer components {
+  /*
+   * Menu parts shared by DropdownMenu and ContextMenu. Popups also take .surface from
+   * popup.module.css and rows take .item from item.module.css; these rules add the rest.
+   */
+  .content {
+    min-inline-size: 8rem;
+    max-block-size: var(--available-height);
+    padding: var(--space-1);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  /* Submenus sit one elevation step above their parent. */
+  .content.subContent {
+    box-shadow: var(--shadow-lg);
+  }
+
+  .label {
+    padding-block: calc(var(--space-1) * 1.5);
+    padding-inline: var(--space-2);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+  }
+
+  .label[data-inset] {
+    padding-inline-start: var(--space-8);
+  }
+
+  .linkItem {
+    text-decoration: none;
+  }
+
+  /* Checkbox and radio rows reserve the inline start for their indicator. */
+  .indicatorItem {
+    padding-inline-start: var(--space-8);
+  }
+
+  /* Out of flow, so rows keep their gap; the flex row centers it vertically. */
+  .indicator {
+    position: absolute;
+    inset-inline-start: var(--space-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--icon-size-sm);
+    block-size: var(--icon-size-sm);
+    font-size: var(--icon-size-md);
+    pointer-events: none;
+  }
+
+  /* The trigger of an open submenu keeps its highlight while focus is in the submenu. */
+  .subTrigger[data-popup-open] {
+    background-color: var(--surface-hover);
+  }
+
+  .chevron {
+    flex-shrink: 0;
+    inline-size: var(--icon-size-md);
+    block-size: var(--icon-size-md);
+    margin-inline-start: auto;
+    color: var(--text-muted);
+  }
+
+  /* Points toward the inline end, where the submenu opens. */
+  .subTrigger:dir(rtl) > .chevron {
+    scale: -1 1;
+  }
+
+  @media (forced-colors: active) {
+    .subTrigger[data-popup-open] {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .chevron {
+      color: inherit;
+    }
+  }
+}

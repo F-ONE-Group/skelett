@@ -1,0 +1,54 @@
+import type { ComponentPropsWithRef, ReactNode } from 'react'
+import { cx } from '../../utils/classNames'
+import { PageHeader } from '../page-header'
+import styles from './ListPage.module.css'
+
+export interface ListPageProps extends Omit<ComponentPropsWithRef<'div'>, 'title'> {
+  /** What the page lists, as its heading. */
+  title: ReactNode
+  /** Where the list is, before its name: links to the pages above it. */
+  trail?: ReactNode
+  /** What is done from the list, such as adding a row. */
+  actions?: ReactNode
+  /** Panels that lead into the list: what narrows it, such as a span of days, or what it comes to. */
+  lead?: ReactNode
+  /**
+   * Takes the whole width of its frame, without a maximum: for a desk's tool that uses every
+   * pixel it gets, such as a planning board over time.
+   */
+  wide?: boolean
+  /** The one thing the page is for, which scrolls inside itself: a DataGrid, a map. */
+  children?: ReactNode
+}
+
+/**
+ * The page of many rows: its name and actions, what narrows the rows or sums them up, and the list itself,
+ * which takes the height the page has left and scrolls inside it, so the heading and the
+ * list's own header stay in sight. On a short screen the list keeps a least height and the
+ * page scrolls.
+ */
+export function ListPage({
+  title,
+  trail,
+  actions,
+  lead,
+  wide,
+  className,
+  children,
+  ...props
+}: ListPageProps) {
+  return (
+    <div
+      data-slot="list-page"
+      data-wide={wide || undefined}
+      {...props}
+      className={cx(styles.root, className)}
+    >
+      <PageHeader title={title} actions={actions}>
+        {trail}
+      </PageHeader>
+      {lead && <div className={styles.lead}>{lead}</div>}
+      <div className={styles.list}>{children}</div>
+    </div>
+  )
+}

@@ -1,0 +1,83 @@
+/*
+ * Resolves an element's [data-intent] to one set of --intent-* roles, so components style
+ * every intent from the same variables. Adding an intent here and to components/intent.ts
+ * makes it available everywhere. The root carries the accent family so --intent-* always resolves.
+ */
+:root,
+[data-intent='accent'] {
+  --intent-solid: var(--action-solid);
+  --intent-solid-hover: var(--action-solid-hover);
+  --intent-solid-active: var(--action-solid-active);
+  --intent-solid-foreground: var(--action-solid-foreground);
+  --intent-soft: var(--action-soft);
+  --intent-soft-hover: var(--action-soft-hover);
+  --intent-soft-active: var(--action-soft-active);
+  --intent-soft-foreground: var(--action-soft-foreground);
+  --intent-text: var(--action-text);
+  --intent-border: var(--action-border);
+}
+
+[data-intent='neutral'] {
+  --intent-solid: var(--neutral-solid);
+  --intent-solid-hover: var(--neutral-solid-hover);
+  --intent-solid-active: var(--neutral-solid-active);
+  --intent-solid-foreground: var(--neutral-solid-foreground);
+  --intent-soft: var(--neutral-soft);
+  --intent-soft-hover: var(--neutral-soft-hover);
+  --intent-soft-active: var(--neutral-soft-active);
+  --intent-soft-foreground: var(--neutral-soft-foreground);
+  --intent-text: var(--neutral-text);
+  --intent-border: var(--neutral-border);
+}
+
+[data-intent='danger'] {
+  --intent-solid: var(--danger-solid);
+  --intent-solid-hover: var(--danger-solid-hover);
+  --intent-solid-active: var(--danger-solid-active);
+  --intent-solid-foreground: var(--danger-solid-foreground);
+  --intent-soft: var(--danger-soft);
+  --intent-soft-hover: var(--danger-soft-hover);
+  --intent-soft-active: var(--danger-soft-active);
+  --intent-soft-foreground: var(--danger-soft-foreground);
+  --intent-text: var(--danger-text);
+  --intent-border: var(--danger-border);
+}
+
+[data-intent='success'] {
+  --intent-solid: var(--success-solid);
+  --intent-solid-hover: var(--success-solid-hover);
+  --intent-solid-active: var(--success-solid-active);
+  --intent-solid-foreground: var(--success-solid-foreground);
+  --intent-soft: var(--success-soft);
+  --intent-soft-hover: var(--success-soft-hover);
+  --intent-soft-active: var(--success-soft-active);
+  --intent-soft-foreground: var(--success-soft-foreground);
+  --intent-text: var(--success-text);
+  --intent-border: var(--success-border);
+}
+
+[data-intent='warning'] {
+  --intent-solid: var(--warning-solid);
+  --intent-solid-hover: var(--warning-solid-hover);
+  --intent-solid-active: var(--warning-solid-active);
+  --intent-solid-foreground: var(--warning-solid-foreground);
+  --intent-soft: var(--warning-soft);
+  --intent-soft-hover: var(--warning-soft-hover);
+  --intent-soft-active: var(--warning-soft-active);
+  --intent-soft-foreground: var(--warning-soft-foreground);
+  --intent-text: var(--warning-text);
+  --intent-border: var(--warning-border);
+}
+
+[data-intent='info'] {
+  --intent-solid: var(--info-solid);
+  --intent-solid-hover: var(--info-solid-hover);
+  --intent-solid-active: var(--info-solid-active);
+  --intent-solid-foreground: var(--info-solid-foreground);
+  --intent-soft: var(--info-soft);
+  --intent-soft-hover: var(--info-soft-hover);
+  --intent-soft-active: var(--info-soft-active);
+  --intent-soft-foreground: var(--info-soft-foreground);
+  --intent-text: var(--info-text);
+  --intent-border: var(--info-border);
+}

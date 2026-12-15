@@ -1,0 +1,38 @@
+@layer components {
+  /* --_input-* aliases are private implementation details, not theme tokens.
+     field.module.css supplies the box, focus, invalid, disabled, and data-size height. */
+  .root {
+    --_input-height: var(--control-height-md);
+
+    display: block;
+    inline-size: 100%;
+    /* Form controls inherit font from their parent, such as a wrapping Label's medium weight. */
+    font-weight: var(--font-weight-regular);
+  }
+
+  .root[data-size='sm'] {
+    --_input-height: var(--control-height-sm);
+  }
+
+  .root[data-size='lg'] {
+    --_input-height: var(--control-height-lg);
+  }
+
+  /* File inputs: the picker button reads as plain medium text inside the field.
+     Its height fills the content box (the control's --space-1 block padding and border),
+     so every size keeps its control height. */
+  .root::file-selector-button {
+    display: inline-flex;
+    align-items: center;
+    block-size: calc(var(--_input-height) - 2 * var(--space-1) - 2 * var(--border-width));
+    margin: 0;
+    margin-inline-end: var(--space-1);
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+}

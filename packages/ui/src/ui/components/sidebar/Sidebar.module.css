@@ -1,0 +1,625 @@
+@layer components {
+  /*
+   * --_sidebar-* aliases are private implementation details, not theme tokens.
+   * Widths resolve on the wrapper, so set --sidebar-width and --sidebar-width-icon on
+   * SidebarProvider or an ancestor. The background also resolves on each sidebar element,
+   * so --sidebar-background can be set on one Sidebar.
+   */
+  .wrapper {
+    --_sidebar-width: var(--sidebar-width, 16rem);
+    --_sidebar-width-icon: var(--sidebar-width-icon, 3rem);
+
+    display: flex;
+    inline-size: 100%;
+    /* The nearest size container's block size, or the small viewport height when there is none:
+       a full-page shell by default that also fills a contained frame (container-type: size).
+       A set height, not a least one: the content scrolls inside the inset, not the page. */
+    block-size: 100cqb;
+  }
+
+  .wrapper,
+  .container,
+  .static {
+    --_sidebar-background: var(--sidebar-background, var(--surface-subtle));
+  }
+
+  .wrapper:has(> .root[data-variant='inset']) {
+    background-color: var(--_sidebar-background);
+  }
+
+  /*
+   * Desktop sidebar: a spacer reserves the width in the flex row while the fixed container
+   * holds the panel. side is physical, like the sheet's swipe direction, so placement uses
+   * physical properties; content inside uses logical ones.
+   */
+  .root {
+    display: none;
+    color: var(--text-primary);
+  }
+
+  @media (--viewport-md) {
+    .root {
+      display: block;
+    }
+  }
+
+  .gap {
+    position: relative;
+    inline-size: var(--_sidebar-width);
+    background-color: transparent;
+    transition: inline-size var(--duration-normal) var(--ease-standard);
+  }
+
+  .root[data-collapsible='offcanvas'] > .gap {
+    inline-size: 0;
+  }
+
+  .root[data-collapsible='icon'] > .gap {
+    inline-size: var(--_sidebar-width-icon);
+  }
+
+  .root:is([data-variant='floating'], [data-variant='inset'])[data-collapsible='icon'] > .gap {
+    inline-size: calc(var(--_sidebar-width-icon) + var(--space-4));
+  }
+
+  /* Inset-block 0 instead of a viewport height, so the container also fills a contained frame. */
+  .container {
+    position: fixed;
+    inset-block: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    box-sizing: border-box;
+    inline-size: var(--_sidebar-width);
+    transition-property: left, right, inline-size;
+    transition-duration: var(--duration-normal);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  .root[data-side='left'] > .container {
+    left: 0;
+  }
+
+  .root[data-side='right'] > .container {
+    right: 0;
+  }
+
+  .root[data-side='left'][data-collapsible='offcanvas'] > .container {
+    left: calc(var(--_sidebar-width) * -1);
+  }
+
+  .root[data-side='right'][data-collapsible='offcanvas'] > .container {
+    right: calc(var(--_sidebar-width) * -1);
+  }
+
+  .root[data-variant='sidebar'][data-side='left'] > .container {
+    border-right: var(--border-width) solid var(--border-default);
+  }
+
+  .root[data-variant='sidebar'][data-side='right'] > .container {
+    border-left: var(--border-width) solid var(--border-default);
+  }
+
+  .root[data-variant='sidebar'][data-collapsible='icon'] > .container {
+    inline-size: var(--_sidebar-width-icon);
+  }
+
+  .root:is([data-variant='floating'], [data-variant='inset']) > .container {
+    padding: var(--space-2);
+  }
+
+  /* The extra 2px leave room for the floating panel's border. */
+  .root:is([data-variant='floating'], [data-variant='inset'])[data-collapsible='icon']
+    > .container {
+    inline-size: calc(var(--_sidebar-width-icon) + var(--space-4) + 2px);
+  }
+
+  .inner {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    block-size: 100%;
+    background-color: var(--_sidebar-background);
+  }
+
+  .root[data-variant='floating'] > .container > .inner {
+    border: var(--border-width) solid var(--border-default);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* collapsible="none": an ordinary column on every viewport. */
+  .static {
+    display: flex;
+    flex-direction: column;
+    inline-size: var(--_sidebar-width);
+    block-size: 100%;
+    background-color: var(--_sidebar-background);
+    color: var(--text-primary);
+  }
+
+  /* Points the other way when the start edge is on the right. */
+  .triggerIcon:dir(rtl) {
+    scale: -1 1;
+  }
+
+  /* Rail: a 1rem hit area centered on the inner edge that shows a line on hover. */
+  .rail {
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    display: none;
+    inline-size: var(--space-4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    transform: translateX(-50%);
+    transition:
+      transform var(--duration-normal) var(--ease-standard),
+      background-color var(--duration-normal) var(--ease-standard);
+  }
+
+  .rail::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    inline-size: 2px;
+    transition: background-color var(--duration-normal) var(--ease-standard);
+  }
+
+  /* Only the desktop sidebar can collapse, so the rail stays hidden in sheets and static columns. */
+  @media (--viewport-sm) {
+    .root .rail {
+      display: flex;
+    }
+  }
+
+  .root[data-side='left'] .rail {
+    right: calc(var(--space-4) * -1);
+    cursor: w-resize;
+  }
+
+  .root[data-side='right'] .rail {
+    left: 0;
+    cursor: e-resize;
+  }
+
+  .root[data-side='left'][data-state='collapsed'] .rail {
+    cursor: e-resize;
+  }
+
+  .root[data-side='right'][data-state='collapsed'] .rail {
+    cursor: w-resize;
+  }
+
+  /* Off canvas, the rail peeks into the page as the only visible part of the sidebar. */
+  .root[data-collapsible='offcanvas'] .rail {
+    transform: none;
+  }
+
+  .root[data-collapsible='offcanvas'] .rail::after {
+    left: 100%;
+  }
+
+  .root[data-side='left'][data-collapsible='offcanvas'] .rail {
+    right: calc(var(--space-2) * -1);
+  }
+
+  .root[data-side='right'][data-collapsible='offcanvas'] .rail {
+    left: calc(var(--space-2) * -1);
+  }
+
+  @media (hover: hover) {
+    .rail:hover::after {
+      background-color: var(--border-default);
+    }
+
+    .root[data-collapsible='offcanvas'] .rail:hover {
+      background-color: var(--_sidebar-background);
+    }
+  }
+
+  /* Inset: the main content becomes a raised card on the sidebar's background. */
+  .inset {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    background-color: var(--surface-page);
+  }
+
+  @media (--viewport-md) {
+    .wrapper:has(> .root[data-variant='inset']) > .inset {
+      margin: var(--space-2);
+      border-radius: var(--radius-panel);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .wrapper:has(> .root[data-variant='inset'][data-side='left'][data-state='expanded']) > .inset {
+      margin-left: 0;
+    }
+
+    .wrapper:has(> .root[data-variant='inset'][data-side='right'][data-state='expanded']) > .inset {
+      margin-right: 0;
+    }
+  }
+
+  .content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-block-size: 0;
+    overflow: auto;
+  }
+
+  .root[data-collapsible='icon'] .content {
+    overflow: hidden;
+  }
+
+  .group {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: var(--space-2);
+  }
+
+  .groupLabel {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+    block-size: var(--control-height-sm);
+    margin: 0;
+    padding-inline: var(--control-padding-sm);
+    border-radius: var(--radius-item);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+    transition:
+      margin-block-start var(--duration-normal) var(--ease-standard),
+      opacity var(--duration-normal) var(--ease-standard);
+  }
+
+  /* Collapsed to icons, the label slides up behind the menu and fades out. */
+  .root[data-collapsible='icon'] .groupLabel {
+    margin-block-start: calc(var(--control-height-sm) * -1);
+    opacity: 0;
+  }
+
+  .groupContent {
+    inline-size: 100%;
+    font-size: var(--font-size-sm);
+  }
+
+  .menu,
+  .menuSub {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .menu {
+    inline-size: 100%;
+  }
+
+  .menuItem,
+  .menuSubItem {
+    position: relative;
+  }
+
+  /*
+   * Menu rows. Hover, pressed, and current fills step up from the sidebar's subtle background:
+   * --neutral-soft-hover (gray 3) for hover, --neutral-soft-active (gray 4) for pressed and current.
+   */
+  .menuButton,
+  .menuSubButton {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: var(--control-gap);
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-item);
+    background-color: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    line-height: 1.25;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .menuButton {
+    --_sidebar-menu-button-height: var(--control-height-sm);
+    --_sidebar-menu-button-font-size: var(--font-size-sm);
+    --_sidebar-menu-button-ring: transparent;
+
+    block-size: var(--_sidebar-menu-button-height);
+    padding: var(--space-2) var(--control-padding-sm);
+    font-size: var(--_sidebar-menu-button-font-size);
+    box-shadow: 0 0 0 var(--border-width) var(--_sidebar-menu-button-ring);
+    transition:
+      inline-size var(--duration-normal) var(--ease-standard),
+      block-size var(--duration-normal) var(--ease-standard),
+      padding var(--duration-normal) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
+  }
+
+  .menuButton[data-size='sm'] {
+    --_sidebar-menu-button-height: var(--space-7);
+    --_sidebar-menu-button-font-size: var(--font-size-xs);
+  }
+
+  .menuButton[data-size='lg'] {
+    --_sidebar-menu-button-height: var(--space-10);
+  }
+
+  .menuButton[data-variant='outline'] {
+    --_sidebar-menu-button-ring: var(--border-default);
+
+    background-color: var(--surface-page);
+  }
+
+  /* Makes room for an action or badge at the inline end. */
+  .menuItem:has(> .menuAction, > .menuBadge) > .menuButton {
+    padding-inline-end: var(--space-8);
+  }
+
+  .menuSubButton {
+    block-size: var(--space-7);
+    padding-block: 0;
+    padding-inline: var(--space-2);
+    font-size: var(--font-size-sm);
+    translate: -1px 0;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .menuSubButton[data-size='sm'] {
+    font-size: var(--font-size-xs);
+  }
+
+  .menuButton > span:last-child,
+  .menuSubButton > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Icons are opt-in direct children, as on Button. */
+  .menuButton > :where([data-icon]),
+  .menuSubButton > :where([data-icon]),
+  .groupLabel > :where([data-icon]),
+  .groupAction > :where([data-icon]),
+  .menuAction > :where([data-icon]) {
+    inline-size: var(--icon-size-md);
+    block-size: var(--icon-size-md);
+    flex-shrink: 0;
+  }
+
+  @media (hover: hover) {
+    .menuButton:hover,
+    .menuSubButton:hover,
+    .groupAction:hover,
+    .menuAction:hover {
+      background-color: var(--neutral-soft-hover);
+    }
+
+    .menuButton[data-variant='outline']:hover {
+      --_sidebar-menu-button-ring: var(--neutral-soft-hover);
+    }
+  }
+
+  /* A button whose menu is open keeps its hover fill. */
+  .menuButton[data-popup-open] {
+    background-color: var(--neutral-soft-hover);
+  }
+
+  .menuButton:active,
+  .menuSubButton:active,
+  .groupAction:active,
+  .menuAction:active,
+  .menuButton[data-active],
+  .menuSubButton[data-active] {
+    background-color: var(--neutral-soft-active);
+  }
+
+  .menuButton[data-active] {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .menuButton:focus-visible,
+  .menuSubButton:focus-visible,
+  .groupLabel:focus-visible,
+  .groupAction:focus-visible,
+  .menuAction:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .menuButton:is(:disabled, [aria-disabled='true'], [data-disabled]),
+  .menuSubButton:is(:disabled, [aria-disabled='true'], [data-disabled]),
+  .groupAction:is(:disabled, [aria-disabled='true'], [data-disabled]),
+  .menuAction:is(:disabled, [aria-disabled='true'], [data-disabled]) {
+    opacity: var(--control-disabled-opacity);
+    pointer-events: none;
+  }
+
+  /* Collapsed to icons, buttons become squares that show only their icon. */
+  .root[data-collapsible='icon'] .menuButton {
+    inline-size: var(--control-height-sm);
+    block-size: var(--control-height-sm);
+    padding: var(--space-2);
+  }
+
+  .root[data-collapsible='icon'] .menuButton[data-size='lg'] {
+    padding: 0;
+  }
+
+  .root[data-collapsible='icon'] :is(.groupAction, .menuAction, .menuBadge, .menuSub) {
+    display: none;
+  }
+
+  /* Small icon buttons beside a group label or a menu row. */
+  .groupAction,
+  .menuAction {
+    appearance: none;
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition:
+      transform var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
+      opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .groupAction {
+    inset-block-start: calc(var(--space-1) * 3.5);
+    inset-inline-end: var(--space-3);
+  }
+
+  /* Rows are 2rem tall, so the actions and badges align with a centered label. */
+  .menuAction,
+  .menuBadge {
+    inset-block-start: calc(var(--space-1) * 1.5);
+    inset-inline-end: var(--space-1);
+  }
+
+  .menuButton[data-size='sm'] ~ :is(.menuAction, .menuBadge) {
+    inset-block-start: var(--space-1);
+  }
+
+  .menuButton[data-size='lg'] ~ :is(.menuAction, .menuBadge) {
+    inset-block-start: calc(var(--space-1) * 2.5);
+  }
+
+  /* Enlarges the touch target on mobile. */
+  .groupAction::after,
+  .menuAction::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--space-2) * -1);
+  }
+
+  @media (--viewport-md) {
+    .groupAction::after,
+    .menuAction::after {
+      display: none;
+    }
+  }
+
+  /* Touch devices have no hover, so their actions stay visible. */
+  @media (--viewport-md) and (hover: hover) {
+    .menuAction[data-show-on-hover]:not([data-popup-open], [aria-expanded='true']) {
+      opacity: 0;
+    }
+
+    .menuItem:is(:hover, :focus-within) > .menuAction[data-show-on-hover] {
+      opacity: 1;
+    }
+  }
+
+  .menuBadge {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: var(--space-5);
+    block-size: var(--space-5);
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-control);
+    color: var(--text-primary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Nested menu: a guide line under the parent icon, shifted 1px to center it. */
+  .menuSub {
+    margin-inline: calc(var(--space-1) * 3.5);
+    padding-block: calc(var(--space-1) / 2);
+    padding-inline: calc(var(--space-1) * 2.5);
+    border-inline-start: var(--border-width) solid var(--border-default);
+    translate: 1px 0;
+  }
+
+  .menuSub:dir(rtl) {
+    translate: -1px 0;
+  }
+
+  .menuSubButton:dir(rtl) {
+    translate: 1px 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gap,
+    .container,
+    .rail,
+    .groupLabel,
+    .menuButton {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .menuButton[data-active],
+    .menuSubButton[data-active] {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .menuButton:is(:disabled, [aria-disabled='true'], [data-disabled]),
+    .menuSubButton:is(:disabled, [aria-disabled='true'], [data-disabled]),
+    .groupAction:is(:disabled, [aria-disabled='true'], [data-disabled]),
+    .menuAction:is(:disabled, [aria-disabled='true'], [data-disabled]) {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    /* The offset separates the ring from a highlighted current item. */
+    .menuButton:focus-visible,
+    .menuSubButton:focus-visible,
+    .groupLabel:focus-visible,
+    .groupAction:focus-visible,
+    .menuAction:focus-visible {
+      outline-color: Highlight;
+    }
+
+    /* Shadows disappear, so the inset card and the outline buttons need an edge. */
+    .wrapper:has(> .root[data-variant='inset']) > .inset,
+    .menuButton[data-variant='outline']:not(:focus-visible) {
+      outline: var(--border-width) solid CanvasText;
+    }
+  }
+}

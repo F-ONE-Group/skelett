@@ -1,0 +1,459 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { createFormHook } from '@tanstack/react-form'
+import { useState } from 'react'
+import { fn } from 'storybook/test'
+import { Badge, Button, Grid, Panel, Row } from '../public'
+import type { BadgeOption, SelectOption } from '../public'
+import { fieldComponents, fieldContext, formComponents, formContext } from '../public/form'
+import type { Annotations } from '../public/form'
+
+// An app builds its hook the same way, adding its own components, such as a router guard.
+const { useAppForm } = createFormHook({
+  fieldContext,
+  formContext,
+  fieldComponents,
+  formComponents,
+})
+
+/** A row of a list inside the order; new rows get their id on the client when added. */
+type ConsignmentDraft = {
+  id: string
+  description: string | null
+  pallets: number | null
+  weight: string | null
+}
+
+/** An order-like draft, shaped like the API body so server issue paths match field names. */
+type OrderDraft = {
+  customerId: string | null
+  currencyCode: string | null
+  services: string[]
+  instructions: string | null
+  externalReference: string | null
+  price: string | null
+  pallets: number | null
+  weight: string | null
+  pickupDate: string | null
+  deliveryDate: string | null
+  pickupFrom: string | null
+  pickupTo: string | null
+  shipperId: string | null
+  pickupPlaceId: string | null
+  handling: Record<string, boolean>
+  consignments: ConsignmentDraft[]
+}
+
+const emptyOrder: OrderDraft = {
+  customerId: null,
+  currencyCode: 'EUR',
+  services: [],
+  instructions: null,
+  externalReference: null,
+  price: null,
+  pallets: null,
+  weight: null,
+  pickupDate: null,
+  deliveryDate: null,
+  pickupFrom: null,
+  pickupTo: null,
+  shipperId: null,
+  pickupPlaceId: null,
+  handling: {},
+  consignments: [],
+}
+
+const existingOrder: OrderDraft = {
+  customerId: 'cust_huber',
+  currencyCode: 'EUR',
+  services: ['loading', 'customs'],
+  instructions: 'Ring at gate 3.\nForklift available until 14:00, afterwards hand unloading only.',
+  externalReference: 'PO-2026-10-4471',
+  price: '1240.50',
+  pallets: 33,
+  weight: '12.4',
+  pickupDate: '2026-10-28',
+  deliveryDate: '2026-10-29',
+  pickupFrom: '07:00',
+  pickupTo: '10:00',
+  shipperId: 'shp_huber',
+  pickupPlaceId: 'plc_wels',
+  handling: { adr: true, express: true },
+  consignments: [
+    { id: 'cons_a1', description: 'Furniture, wrapped', pallets: 20, weight: '7.8' },
+    { id: 'cons_b2', description: 'Spare parts', pallets: 13, weight: '4.6' },
+  ],
+}
+
+/** A shipper with a place it ships from; picking one sets both fields. Value: "shipper place". */
+const shipperPlaces: SelectOption[] = [
+  { value: 'shp_huber plc_wels', label: 'Huber Logistik — Wels depot', description: '14× before' },
+  { value: 'shp_huber plc_linz', label: 'Huber Logistik — Linz port', description: '3× before' },
+  { value: 'shp_steiner plc_graz', label: 'Steiner Spedition — Graz', description: 'Their site' },
+]
+
+// In an app these come from a live query over the customers collection.
+const customers: (SelectOption & { country: string })[] = [
+  { value: 'cust_huber', label: 'Huber Logistik GmbH', description: 'Wels', country: 'AT' },
+  { value: 'cust_alpen', label: 'Alpentrans AG', description: 'Innsbruck', country: 'AT' },
+  { value: 'cust_donau', label: 'Donau Spedition', description: 'Linz', country: 'AT' },
+  { value: 'cust_tauern', label: 'Tauern Cargo', description: 'Salzburg', country: 'AT' },
+  { value: 'cust_brenner', label: 'Brenner Express', description: 'Bozen', country: 'IT' },
+  { value: 'cust_moser', label: 'Möbel Moser KG', description: 'Wöls', country: 'AT' },
+  { value: 'cust_bayern', label: 'Bayern Fracht GmbH', description: 'Passau', country: 'DE' },
+]
+
+const currencies: SelectOption[] = [
+  { value: 'EUR', label: 'EUR', description: 'Euro' },
+  { value: 'CHF', label: 'CHF', description: 'Swiss franc' },
+  { value: 'CZK', label: 'CZK', description: 'Czech koruna' },
+  { value: 'HUF', label: 'HUF', description: 'Hungarian forint' },
+]
+
+const services: SelectOption[] = [
+  { value: 'loading', label: 'Loading assistance' },
+  { value: 'unloading', label: 'Unloading assistance' },
+  { value: 'customs', label: 'Customs clearance' },
+  { value: 'insurance', label: 'Cargo insurance' },
+  { value: 'storage', label: 'Interim storage' },
+  { value: 'avis', label: 'Delivery notice (Avis)' },
+]
+
+const handlingOptions: BadgeOption[] = [
+  { value: 'adr', label: 'ADR', intent: 'danger' },
+  { value: 'cooled', label: 'Cooled', intent: 'info' },
+  { value: 'express', label: 'Express', intent: 'warning' },
+  { value: 'tail-lift', label: 'Tail lift' },
+]
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Stands in for creating a customer, which in an app saves a record or opens a dialog. */
+const createCustomer = async (name: string): Promise<SelectOption> => {
+  await wait(500)
+  return {
+    value: `cust_${name.toLowerCase().replace(/\W+/g, '_')}`,
+    label: name,
+    description: 'New customer',
+  }
+}
+
+const required = ({ value }: { value: unknown }) =>
+  value === null || value === '' ? 'Required' : undefined
+
+/** The rate agreed with every customer here; in an app it comes from the agreements. */
+const agreedRate = '1100.00'
+
+interface OrderFormProps {
+  initial: OrderDraft
+  /** Stands in for the API call; resolves with the saved order or throws a rejection. */
+  save: (order: OrderDraft) => Promise<OrderDraft>
+  /** Not stored yet, so it saves as it is; once saved, it is stored. */
+  isNew?: boolean
+}
+
+/**
+ * One form for entering and editing an order, laid out with Grid, Panel and Row. Rules run as
+ * fields change and again on Save; annotations flag what to check without blocking the save;
+ * the backend's issues land on the fields.
+ */
+function OrderForm({ initial, save, isNew = false }: OrderFormProps) {
+  // The order as last saved, which the form compares with; each save moves it on.
+  const [baseline, setBaseline] = useState(initial)
+  const [stored, setStored] = useState(!isNew)
+  const form = useAppForm({
+    defaultValues: baseline,
+    validators: {
+      // A rule across fields: reported on the field the user should fix.
+      onChange: ({ value }) =>
+        value.pickupDate && value.deliveryDate && value.deliveryDate < value.pickupDate
+          ? { fields: { deliveryDate: 'Delivery is before pickup' } }
+          : undefined,
+    },
+    onSubmit: async ({ value, formApi }) => {
+      const saved = await save(value)
+      // The saved order becomes the new baseline, so the form is clean again; both, as the
+      // hook applies defaultValues on every render.
+      formApi.reset(saved)
+      setBaseline(saved)
+      setStored(true)
+    },
+  })
+
+  // What to check, derived from the values: each note goes away once its rule no longer applies.
+  const annotate = (values: OrderDraft): Annotations => {
+    const customer = customers.find((c) => c.value === values.customerId)
+    return {
+      customerId: customer && {
+        adornment: (
+          <Badge variant="outline" intent="neutral">
+            {customer.country}
+          </Badge>
+        ),
+        side: 'end',
+      },
+      price:
+        values.price !== null && Number(values.price) > Number(agreedRate)
+          ? {
+              intent: 'warning',
+              placement: 'below',
+              message: 'Above the agreed rate of €\u00a01.100,00',
+              actions: [
+                {
+                  label: 'Use agreed rate',
+                  onAction: () => form.setFieldValue('price', agreedRate),
+                },
+              ],
+            }
+          : undefined,
+      pallets:
+        values.pallets !== null && values.pallets > 30
+          ? { intent: 'info', message: 'Nearly a full trailer: check the loading metres' }
+          : undefined,
+    }
+  }
+
+  return (
+    <form.AppForm>
+      <form.Annotate with={annotate}>
+        <form.Form style={{ display: 'grid', gap: '1.5rem' }}>
+          <Grid columns={2}>
+            <Panel title="Order">
+              <form.AppField name="customerId" validators={{ onChange: required }}>
+                {(field) => (
+                  <field.InlineField
+                    type="select"
+                    label="Customer"
+                    options={customers}
+                    onCreate={createCustomer}
+                  />
+                )}
+              </form.AppField>
+              <Row>
+                <form.AppField name="externalReference">
+                  {(field) => <field.InlineField type="string" label="Reference" />}
+                </form.AppField>
+                <form.AppField name="currencyCode" validators={{ onChange: required }}>
+                  {(field) => (
+                    <field.InlineField type="select" label="Currency" options={currencies} />
+                  )}
+                </form.AppField>
+              </Row>
+              <Row>
+                <form.AppField name="price" validators={{ onChange: required }}>
+                  {(field) => <field.InlineField type="currency" label="Price" currency="EUR" />}
+                </form.AppField>
+                <form.AppField name="services">
+                  {(field) => (
+                    <field.InlineField type="multiSelect" label="Services" options={services} />
+                  )}
+                </form.AppField>
+              </Row>
+              <form.AppField name="instructions">
+                {(field) => <field.InlineField type="longText" label="Driver instructions" />}
+              </form.AppField>
+            </Panel>
+
+            <Panel title="Transport">
+              <form.JoinedField
+                type="select"
+                label="Shipper at pickup"
+                options={shipperPlaces}
+                names={{ shipper: 'shipperId', place: 'pickupPlaceId' }}
+                join={({ shipper, place }) => (shipper && place ? `${shipper} ${place}` : null)}
+                split={(value) => {
+                  const [shipper, place] = value.split(' ')
+                  return { shipper, place }
+                }}
+              />
+              <Row>
+                <form.AppField name="pickupDate" validators={{ onChange: required }}>
+                  {(field) => <field.InlineField type="date" label="Pickup" />}
+                </form.AppField>
+                <form.AppField name="pickupFrom">
+                  {(field) => <field.InlineField type="time" label="From" />}
+                </form.AppField>
+                <form.AppField name="pickupTo">
+                  {(field) => <field.InlineField type="time" label="To" />}
+                </form.AppField>
+                <form.AppField name="deliveryDate" validators={{ onChange: required }}>
+                  {(field) => <field.InlineField type="date" label="Delivery" />}
+                </form.AppField>
+              </Row>
+              <Row>
+                <form.AppField
+                  name="pallets"
+                  validators={{
+                    onChange: ({ value }) =>
+                      value === null
+                        ? 'Required'
+                        : value < 1 || value > 33
+                          ? 'A trailer takes 1 to 33 pallets'
+                          : undefined,
+                  }}
+                >
+                  {(field) => <field.InlineField type="integer" label="Pallets" />}
+                </form.AppField>
+                <form.AppField name="weight">
+                  {(field) => (
+                    <field.InlineField type="decimal" label="Weight (t)" fractionDigits={1} />
+                  )}
+                </form.AppField>
+              </Row>
+              <form.AppField name="handling">
+                {(field) => (
+                  <field.InlineField type="badges" label="Handling" options={handlingOptions} />
+                )}
+              </form.AppField>
+            </Panel>
+          </Grid>
+
+          {/* A list inside the order: rows are added and removed; each row's fields bind by index. */}
+          <form.AppField
+            name="consignments"
+            mode="array"
+            validators={{
+              onChange: ({ value }) =>
+                value.length === 0 ? 'Add at least one consignment' : undefined,
+            }}
+          >
+            {(list) => (
+              <Grid columns={2}>
+                <Panel
+                  title={`Consignments (${list.state.value.length})`}
+                  actions={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      intent="neutral"
+                      size="sm"
+                      onClick={() =>
+                        list.pushValue({
+                          id: crypto.randomUUID(),
+                          description: null,
+                          pallets: null,
+                          weight: null,
+                        })
+                      }
+                    >
+                      Add
+                    </Button>
+                  }
+                >
+                  {list.state.value.map((consignment, index) => (
+                    <Row key={consignment.id} columns={[3, 1, 1, 'auto']}>
+                      <form.AppField name={`consignments[${index}].description`}>
+                        {(field) => (
+                          <field.InlineField
+                            type="string"
+                            aria-label={`Consignment ${index + 1}: description`}
+                            placeholder="Description"
+                          />
+                        )}
+                      </form.AppField>
+                      <form.AppField
+                        name={`consignments[${index}].pallets`}
+                        validators={{ onChange: required }}
+                      >
+                        {(field) => (
+                          <field.InlineField
+                            type="integer"
+                            aria-label={`Consignment ${index + 1}: pallets`}
+                            placeholder="Pallets"
+                          />
+                        )}
+                      </form.AppField>
+                      <form.AppField name={`consignments[${index}].weight`}>
+                        {(field) => (
+                          <field.InlineField
+                            type="decimal"
+                            aria-label={`Consignment ${index + 1}: weight (t)`}
+                            placeholder="Weight (t)"
+                            fractionDigits={1}
+                          />
+                        )}
+                      </form.AppField>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        intent="neutral"
+                        size="sm"
+                        onClick={() => list.removeValue(index)}
+                      >
+                        Remove
+                      </Button>
+                    </Row>
+                  ))}
+                  <list.FieldError />
+                </Panel>
+              </Grid>
+            )}
+          </form.AppField>
+
+          <form.FormActions isNew={!stored} />
+        </form.Form>
+      </form.Annotate>
+    </form.AppForm>
+  )
+}
+
+const meta = {
+  title: 'Skelett/Form',
+  component: OrderForm,
+} satisfies Meta<typeof OrderForm>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+const saveAfter = (ms: number) =>
+  fn(async (order: OrderDraft) => {
+    await wait(ms)
+    return order
+  })
+
+/** A new order: nothing is flagged until a field is edited or Save is pressed. */
+export const NewOrder: Story = {
+  args: { initial: emptyOrder, save: saveAfter(800) },
+}
+
+/**
+ * A new order proposed with its values, such as one read from a message: Save is enabled before
+ * any change, since nothing is stored yet. Discard waits for a change, as ever.
+ */
+export const ProposedOrder: Story = {
+  args: { initial: existingOrder, save: saveAfter(800), isNew: true },
+}
+
+/**
+ * An existing order. Change values to see "Unsaved changes"; Discard restores the loaded order,
+ * Save makes the edited one the new baseline, and fields are read-only while it saves. The price
+ * is above the agreed rate and 33 pallets nearly fill a trailer: both are annotated, and neither
+ * blocks saving. Move delivery before pickup for the cross-field rule, or type "abc" into
+ * Pallets and save: the save waits and the field gets focus.
+ */
+export const EditOrder: Story = {
+  args: { initial: existingOrder, save: saveAfter(800) },
+}
+
+/**
+ * The backend rejects every save, as with a 422: issues land on Price and on the second
+ * consignment's weight, one names a field this form does not show, and one is about the order
+ * as a whole. Price gets focus; editing a field clears its error. Any error carrying issues
+ * works; an app's API client throws its own.
+ */
+export const ServerRejects: Story = {
+  args: {
+    initial: existingOrder,
+    save: fn(async () => {
+      await wait(800)
+      throw Object.assign(new Error('Validation failed'), {
+        detail: 'Validation failed',
+        issues: [
+          { path: ['price'], message: 'Exceeds the credit limit' },
+          { path: ['consignments', 1, 'weight'], message: 'Over the axle limit' },
+          { path: ['carrierId'], message: 'Does not exist' },
+          { path: [], message: 'Order is already dispatched' },
+        ],
+      })
+    }),
+  },
+}

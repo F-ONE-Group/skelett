@@ -1,0 +1,170 @@
+@layer components {
+  /*
+   * A fixed stack at the bottom inline end: full width less the margins on small screens,
+   * a column from --viewport-sm. Insetting both edges, rather than a width from 100vw,
+   * keeps the margins even when a scrollbar takes up space. Toasts sit absolutely at its bottom
+   * and Base UI's --toast-* variables fan them out; hovering or focusing the stack
+   * (data-expanded) spreads them apart.
+   */
+  .viewport {
+    position: fixed;
+    inset-block-end: var(--space-6);
+    inset-inline: var(--space-6);
+    z-index: var(--z-toast);
+  }
+
+  /* --_toast-* aliases are private implementation details, not theme tokens. */
+  .root {
+    --_toast-gap: var(--space-5);
+    --_toast-peek: var(--space-5);
+    --_toast-scale: max(0, 1 - var(--toast-index) * 0.05);
+    --_toast-height: var(--toast-frontmost-height, var(--toast-height));
+    --_toast-offset-y: calc(
+      var(--toast-offset-y) * -1 - var(--toast-index) * var(--_toast-gap) +
+        var(--toast-swipe-movement-y)
+    );
+
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    z-index: calc(1000 - var(--toast-index));
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--_toast-height);
+    border: var(--border-width) solid var(--border-default);
+    border-radius: var(--radius-overlay);
+    background-color: var(--surface-overlay);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-lg);
+    font-family: var(--font-family);
+    transform-origin: bottom center;
+    /* Behind the front toast, each one peeks out above it and shrinks a little more. */
+    transform: translateX(var(--toast-swipe-movement-x))
+      translateY(
+        calc(
+          var(--toast-swipe-movement-y) - var(--toast-index) * var(--_toast-peek) -
+            (1 - var(--_toast-scale)) * var(--_toast-height)
+        )
+      )
+      scale(var(--_toast-scale));
+    transition:
+      transform var(--duration-slow) var(--ease-standard),
+      opacity var(--duration-slow) var(--ease-standard),
+      block-size var(--duration-fast) var(--ease-standard);
+    user-select: none;
+  }
+
+  /* Fills the gap below an expanded toast, so the pointer moving between toasts keeps the stack open. */
+  .root::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    block-size: calc(var(--_toast-gap) + var(--border-width));
+  }
+
+  .root[data-expanded] {
+    block-size: var(--toast-height);
+    transform: translateX(var(--toast-swipe-movement-x)) translateY(var(--_toast-offset-y));
+  }
+
+  .root[data-starting-style],
+  .root[data-ending-style] {
+    transform: translateY(150%);
+  }
+
+  /* Toasts beyond the provider's limit stay mounted and inert until the ones in front close. */
+  .root[data-limited] {
+    opacity: 0;
+  }
+
+  /* A swiped toast leaves the way it was swiped. */
+  .root[data-ending-style] {
+    opacity: 0;
+  }
+
+  .root[data-ending-style][data-swipe-direction='down'] {
+    transform: translateY(calc(var(--toast-swipe-movement-y) + 150%));
+  }
+
+  .root[data-ending-style][data-swipe-direction='right'] {
+    transform: translateX(calc(var(--toast-swipe-movement-x) + 150%))
+      translateY(var(--_toast-offset-y));
+  }
+
+  .root:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .content {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-5);
+    box-sizing: border-box;
+    padding: var(--space-5);
+    padding-inline-end: var(--space-4);
+    overflow: hidden;
+    transition: opacity var(--duration-normal) var(--ease-standard);
+  }
+
+  /* Toasts behind the front one show only their edge while the stack is collapsed. */
+  .content[data-behind] {
+    opacity: 0;
+  }
+
+  .content[data-expanded] {
+    opacity: 1;
+  }
+
+  /* Centered on the title's first line; the control height of the close button sets the row. */
+  .icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    block-size: calc(var(--font-size-sm) * var(--line-height-body));
+    margin-block-start: calc(
+      (var(--control-height-sm) - var(--font-size-sm) * var(--line-height-body)) / 2
+    );
+    color: var(--intent-solid);
+    font-size: var(--icon-size-lg);
+  }
+
+  .text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    min-block-size: var(--control-height-sm);
+    overflow-wrap: break-word;
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-body);
+  }
+
+  .description {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-body);
+  }
+
+  @media (--viewport-sm) {
+    .viewport {
+      inset-inline-start: auto;
+      inline-size: 22.5rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .root {
+      border-color: CanvasText;
+    }
+  }
+}

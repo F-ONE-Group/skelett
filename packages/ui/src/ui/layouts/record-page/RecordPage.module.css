@@ -1,0 +1,177 @@
+@layer components {
+  /*
+   * The page answers to its own width, not the screen's: beside a sidebar or in a narrow pane
+   * it lays out as it would on a screen that wide.
+   *
+   * One set of columns for the whole page, each a panel wide: at least a phone's width, at most
+   * --_column. The record's panels, the context and the sections all span whole columns, so
+   * their edges line up down the page.
+   *
+   * --_fit is how many columns the width has room for, --_needed how many the content can fill:
+   * a column for each of the record's panels and one for the context, and room for a section's
+   * table. The page is no wider than that, so no column stands empty.
+   */
+  .root {
+    --_gap: var(--space-6);
+    --_column: 24rem;
+    --_fit: 1;
+    --_panels: 1;
+    --_context: 0;
+    --_sections: 1;
+    --_widest: 1;
+    --_needed: min(4, max(max(var(--_panels), var(--_widest)) + var(--_context), var(--_sections)));
+
+    container: record-page / inline-size;
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: calc(var(--_needed) * var(--_column) + (var(--_needed) - 1) * var(--_gap));
+    margin-inline: auto;
+  }
+
+  /* Counted through a form around them, which is no panel itself. */
+  .root:has(> .body > .own > :nth-child(2), > .body > .own > form > :nth-child(2)) {
+    --_panels: 2;
+  }
+
+  .root:has(> .body > .own > :nth-child(3), > .body > .own > form > :nth-child(3)) {
+    --_panels: 3;
+  }
+
+  .root:has(> .body > .own > :nth-child(4), > .body > .own > form > :nth-child(4)) {
+    --_panels: 4;
+  }
+
+  /* A wide panel is given two columns to take. */
+  .root:has(> .body > .own > [data-wide], > .body > .own > form > [data-wide]) {
+    --_widest: 2;
+  }
+
+  /* A context whose panels all turned out empty takes no column. */
+  .root:has(> .body > .aside > .context > *) {
+    --_context: 1;
+  }
+
+  /* A section holds what is wide, such as a table: the page keeps three columns for it. */
+  .root:has(> .body > .sections) {
+    --_sections: 3;
+  }
+
+  .notice {
+    margin-block-end: var(--_gap);
+  }
+
+  /*
+   * --_beside is 1 where the context is a column of its own, and --_own is what that leaves
+   * the record's panels and the sections.
+   */
+  .body {
+    --_columns: min(var(--_fit), var(--_needed));
+    --_beside: 0;
+    --_own: calc(var(--_columns) - var(--_beside));
+
+    display: grid;
+    grid-template-columns: repeat(var(--_columns), minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-8) var(--_gap);
+  }
+
+  .own,
+  .aside,
+  .sections {
+    grid-column: 1 / span var(--_own);
+    min-inline-size: 0;
+  }
+
+  /*
+   * The panels fill the columns top to bottom, then across, in their order and at their own
+   * heights: no panel waits for a taller neighbour, and none is left alone on a row.
+   */
+  .own,
+  .context {
+    column-count: var(--_own);
+    column-gap: var(--_gap);
+    /* The last panel's margin would otherwise add to the gap below the columns. */
+    margin-block-end: calc(-1 * var(--_gap));
+  }
+
+  /* A form around panels of its own is no box: its panels flow as the page's. */
+  .own > form,
+  .context > form {
+    display: contents;
+  }
+
+  .own > :not(form),
+  .own > form > *,
+  .context > :not(form),
+  .context > form > * {
+    break-inside: avoid;
+    margin-block-end: var(--_gap);
+  }
+
+  .aside:not(:has(> .context > *)) {
+    display: none;
+  }
+
+  /* A section's panels stand on the same columns as the record's own. */
+  .own > [data-wide],
+  .own > form > [data-wide] {
+    column-span: all;
+  }
+
+  .sections {
+    --section-columns: var(--_own);
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  @container record-page (width >= 44rem) {
+    .body {
+      --_fit: 2;
+    }
+  }
+
+  @container record-page (width >= 68rem) {
+    .body {
+      --_fit: 3;
+    }
+
+    /*
+     * The context takes the last column, beside the record's panels and its sections, and
+     * stays in sight while they scroll.
+     */
+    .body:has(> .aside > .context > *) {
+      --_beside: 1;
+    }
+
+    .aside {
+      position: sticky;
+      inset-block-start: 0;
+      grid-row: 1;
+      grid-column: -2 / -1;
+    }
+
+    .body:has(> .sections) > .aside {
+      grid-row: 1 / span 2;
+    }
+
+    .context {
+      column-count: 1;
+    }
+
+    .own {
+      grid-row: 1;
+    }
+
+    .sections {
+      grid-row: 2;
+    }
+  }
+
+  @container record-page (width >= 92rem) {
+    .body {
+      --_fit: 4;
+    }
+  }
+}

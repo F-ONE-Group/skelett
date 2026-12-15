@@ -1,0 +1,3 @@
+# Text is checked out with LF on every machine, whatever core.autocrlf says there, so the
+# formatters, CI and the images see the same bytes everywhere.
+* text=auto eol=lf

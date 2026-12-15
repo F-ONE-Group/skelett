@@ -1,0 +1,10 @@
+/*
+ * Mobile-first viewport breakpoints as standard @custom-media: @media (--viewport-md) { … }
+ * Custom properties cannot appear in media queries, so the PostCSS setup in vite.config.ts
+ * makes these definitions available to every stylesheet and inlines them at build time.
+ * This file is build input only; tokens/index.css does not import it.
+ */
+@custom-media --viewport-sm (width >= 40rem);
+@custom-media --viewport-md (width >= 48rem);
+@custom-media --viewport-lg (width >= 64rem);
+@custom-media --viewport-xl (width >= 80rem);

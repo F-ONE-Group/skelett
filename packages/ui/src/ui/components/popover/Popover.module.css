@@ -1,0 +1,35 @@
+@layer components {
+  /* popup.module.css's .surface supplies color, border, radius, shadow, and enter/exit motion. */
+  .content {
+    inline-size: 18rem;
+    /* Base UI measures the room beside the trigger; taller content scrolls inside the panel. */
+    max-inline-size: var(--available-width);
+    max-block-size: var(--available-height);
+    padding: var(--space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--font-size-sm);
+  }
+
+  /* Title renders an <h2>; reset the browser's heading size and margins. */
+  .title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: inherit;
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-heading);
+  }
+
+  .description {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: inherit;
+    line-height: var(--line-height-body);
+  }
+}

@@ -1,0 +1,26 @@
+@layer components {
+  /* grid-template-columns comes from the columns prop; further children take equal shares. */
+  .root {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: stretch;
+    min-inline-size: 0;
+  }
+
+  /* Cells fill their column; an inline width, such as InlineField's width prop, still wins. */
+  .root > * {
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+
+  /* Neighbours overlap their borders into one. */
+  .root > * + * {
+    margin-inline-start: calc(-1 * var(--border-width));
+  }
+
+  /* A focused cell shows all of its ring above the shared borders. */
+  .root > :is(:focus-visible, :focus-within) {
+    z-index: 1;
+  }
+}

@@ -1,0 +1,223 @@
+@layer components {
+  /*
+   * The shared field box (.control) supplies the group's border, radius, font, height and
+   * invalid and disabled states. The group is not focusable itself, so it takes the focus
+   * ring and the invalid border from the input inside it.
+   */
+  .inputGroup {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    inline-size: 100%;
+    padding-inline-end: var(--space-1);
+    cursor: text;
+  }
+
+  .inputGroup:focus-within {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .inputGroup:has([aria-invalid='true']) {
+    border-color: var(--danger-solid);
+  }
+
+  .inputGroup:has([aria-invalid='true']):focus-within {
+    outline-color: var(--danger-solid);
+  }
+
+  .input {
+    flex: 1;
+    min-inline-size: 4rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+
+  .input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  /* Trigger and clear: compact icon buttons at the group's end. */
+  .iconButton {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--icon-size-md);
+    block-size: var(--icon-size-md);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--icon-size-sm);
+    cursor: default;
+  }
+
+  .iconButton:hover {
+    color: var(--text-primary);
+  }
+
+  .iconButton:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+  }
+
+  /* Chips and the input share the row and wrap onto further lines; the group grows. */
+  .chips {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding-block: calc(var(--space-1) / 2);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--space-1) / 2);
+    max-inline-size: 100%;
+    padding-inline: var(--space-2) var(--space-1);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-subtle);
+    color: var(--text-primary);
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
+    cursor: default;
+    outline: none;
+  }
+
+  /* Base UI highlights the chip that arrow keys moved to. */
+  .chip[data-highlighted],
+  .chip:focus-visible {
+    background-color: var(--surface-hover);
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+  }
+
+  .chipText {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chipRemove {
+    display: flex;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--icon-size-sm);
+    cursor: default;
+  }
+
+  .chipRemove:hover {
+    color: var(--text-primary);
+  }
+
+  /* .surface supplies the overlay look and transition; the list inside scrolls. */
+  .content {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: var(--anchor-width);
+    max-inline-size: var(--available-width);
+    max-block-size: min(22.5rem, var(--available-height));
+    overflow: hidden;
+  }
+
+  .list {
+    box-sizing: border-box;
+    flex: 0 1 auto;
+    min-block-size: 0;
+    padding: var(--space-1);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--space-1);
+    outline: none;
+  }
+
+  .list[data-empty] {
+    padding: 0;
+  }
+
+  /* .item supplies the row, highlight and disabled state; the check takes the inline end. */
+  .item {
+    padding-inline-end: var(--space-8);
+  }
+
+  .itemText {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  .itemLabel,
+  .itemDescription {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .itemDescription {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .indicator {
+    position: absolute;
+    inset-inline-end: var(--space-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--icon-size-sm);
+    block-size: var(--icon-size-sm);
+    color: var(--text-muted);
+    font-size: var(--icon-size-md);
+    pointer-events: none;
+  }
+
+  .empty {
+    padding-block: var(--space-2);
+    padding-inline: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  /* Base UI keeps Empty mounted; it only has content while nothing matches. */
+  .empty:empty {
+    display: none;
+  }
+
+  .label {
+    padding-block: calc(var(--space-1) * 1.5);
+    padding-inline: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    line-height: 1rem;
+    cursor: default;
+    user-select: none;
+  }
+
+  @media (forced-colors: active) {
+    .iconButton,
+    .chipRemove,
+    .indicator,
+    .itemDescription {
+      color: inherit;
+    }
+
+    .chip {
+      border: var(--border-width) solid CanvasText;
+    }
+  }
+}

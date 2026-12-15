@@ -1,0 +1,27 @@
+@layer components {
+  .root {
+    border-radius: var(--radius-control);
+    background-color: var(--surface-hover);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  /* Placeholders stay visible; only the continuous pulse stops. */
+  @media (prefers-reduced-motion: reduce) {
+    .root {
+      animation: none;
+    }
+  }
+
+  /* Forced colors drop the fill, which would hide the placeholder shape. */
+  @media (forced-colors: active) {
+    .root {
+      background-color: GrayText;
+    }
+  }
+
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}

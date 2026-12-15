@@ -1,0 +1,541 @@
+@layer components {
+  /*
+   * A field is a frame: its label as a caption at the top, then the value. The display and the
+   * inline editors are frameless and share one box (height, padding), so entering edit mode
+   * moves nothing; the frame shows hover, focus, errors and annotations. Square, a field sits
+   * flush against its neighbours in a Row, which overlaps their borders into one.
+   * Rules that restyle the parts (Input, Textarea, Combobox, Popover) are more specific than the
+   * parts' own, as the stylesheets load in no fixed order.
+   */
+  .root {
+    /* --_* aliases are private implementation details, not theme tokens. */
+    --_padding: var(--space-3);
+    /* The value line: a control's height inside the frame, lower under a caption. */
+    --_line: calc(var(--control-height-sm) - 2 * var(--border-width));
+    --_frame: var(--border-strong);
+    --_fill: var(--surface-panel);
+
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    vertical-align: top;
+    border: var(--border-width) solid var(--_frame);
+    background-color: var(--_fill);
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  /* Without specificity, so a layout such as Row can size the field; width still wins. */
+  :where(.root) {
+    inline-size: 14rem;
+  }
+
+  .root[data-labelled] {
+    --_line: 1.125rem;
+  }
+
+  .root:not([data-readonly], [data-disabled]):hover {
+    --_fill: var(--surface-hover);
+  }
+
+  /* The active field, focused or editing, shows above its neighbours' shared borders. */
+  .root:is(:focus-within, [data-editing]) {
+    z-index: 1;
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: calc(-1 * var(--border-width));
+  }
+
+  .root[data-readonly] {
+    --_fill: var(--surface-subtle);
+  }
+
+  .root[data-disabled] {
+    opacity: var(--control-disabled-opacity);
+  }
+
+  .label {
+    padding-block-start: var(--space-2);
+    padding-inline: var(--_padding);
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Takes the height a Row stretches the field to, so all of it is the value's. */
+  .box {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  /* The value line stays at the top, however tall the frame; its padding centers one line. */
+  .display {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--_line);
+    margin: 0;
+    padding-block: max(0px, (var(--_line) - 1.25em) / 2);
+    padding-inline: var(--_padding);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+    text-align: start;
+  }
+
+  button.display {
+    cursor: text;
+    /* The frame shows focus. */
+    outline: none;
+  }
+
+  button.display:disabled {
+    cursor: not-allowed;
+  }
+
+  .valueSlot,
+  .value {
+    display: block;
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .value[data-empty] {
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+  }
+
+  /* Badges wrap within the fixed width; one too long for a line truncates. */
+  .badges {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: var(--_line);
+    padding: var(--space-1) var(--_padding);
+  }
+
+  .badge {
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .badge:focus-visible {
+    outline-offset: 0;
+  }
+
+  /* Off badges recede so the set attributes read first. */
+  .badge:not([data-on]) {
+    color: var(--text-muted);
+  }
+
+  /* Forced colors drop the fills, so set badges take the highlight, as pressed toggles do. */
+  @media (forced-colors: active) {
+    .badges > .badge[data-on],
+    .badges > .badge[data-on]:hover {
+      border-color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+
+  /* Inline editor ---------------------------------------------------------------------------- */
+
+  /* Below 16px, iOS Safari zooms the page when an editor gains focus; as .control does. */
+  .editor {
+    position: relative;
+    font-size: 1rem;
+  }
+
+  @media (--viewport-md) {
+    .editor {
+      font-size: var(--font-size-sm);
+    }
+  }
+
+  /* Inline editors take the display's place without a box of their own: the frame stays. */
+  .root .editor > input,
+  .root .editor .selectGroup {
+    min-block-size: var(--_line);
+    padding-block: 0;
+    padding-inline: var(--_padding);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+    font-size: inherit;
+    /* The line's height, whatever the editor's text size. */
+    line-height: var(--_line);
+  }
+
+  .root .editor > input[data-suffix] {
+    padding-inline-end: calc(var(--_padding) + 3ch);
+  }
+
+  .suffix {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--_padding);
+    display: flex;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    pointer-events: none;
+  }
+
+  /*
+   * Long text is always its lines tall (--_lines, set inline), so editing moves nothing. The
+   * value shows up to them with an ellipsis, keeping the text's own line breaks; the editor
+   * scrolls.
+   */
+  .root {
+    --_lines: 3;
+  }
+
+  .root[data-type='longText'] .value {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--_lines);
+    min-block-size: calc(var(--_lines) * 1.25em);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .root .editor > .longText {
+    box-sizing: border-box;
+    /* In the display's text size, so that editing moves nothing at any size of the editor's. */
+    block-size: calc(
+      var(--_lines) * 1.25 * var(--font-size-sm) + 2 *
+        max(0px, (var(--_line) - 1.25 * var(--font-size-sm)) / 2)
+    );
+    min-block-size: 0;
+    padding-block: max(0px, (var(--_line) - 1.25em) / 2);
+    padding-inline: var(--_padding);
+    overflow-y: auto;
+    field-sizing: fixed;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+    font-size: inherit;
+    line-height: 1.25;
+    resize: none;
+  }
+
+  .selectMore {
+    margin: 0;
+    padding: var(--space-2) var(--space-5) var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  /* Popover editors -------------------------------------------------------------------------- */
+
+  /* Base UI always sets data-side; it lifts these rules above the Popover's own sizing. */
+  .popover[data-side] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    inline-size: auto;
+  }
+
+  /* The larger box for long text: a plain textarea, many lines tall. */
+  .popover .longText {
+    inline-size: min(36rem, calc(100vw - 2rem));
+    block-size: 16rem;
+    field-sizing: fixed;
+    resize: vertical;
+  }
+
+  /* Annotations ------------------------------------------------------------------------------ */
+
+  /* A value to check or a hint tints the field; an error's red frame wins over both. */
+  .root[data-status='danger'] {
+    --_fill: var(--danger-soft);
+  }
+
+  .root[data-status='danger']:not([data-readonly], [data-disabled]):hover {
+    --_fill: var(--danger-soft-hover);
+  }
+
+  .root[data-status='warning'] {
+    --_fill: var(--warning-soft);
+  }
+
+  .root[data-status='warning']:not([data-readonly], [data-disabled]):hover {
+    --_fill: var(--warning-soft-hover);
+  }
+
+  .root[data-status='info'] {
+    --_fill: var(--info-soft);
+  }
+
+  .root[data-status='info']:not([data-readonly], [data-disabled]):hover {
+    --_fill: var(--info-soft-hover);
+  }
+
+  .root[data-status='success'] {
+    --_fill: var(--success-soft);
+  }
+
+  .root[data-status='success']:not([data-readonly], [data-disabled]):hover {
+    --_fill: var(--success-soft-hover);
+  }
+
+  /* Over its neighbours, so the shared borders show all of the red frame. */
+  .root[data-status='error'] {
+    --_frame: var(--danger-solid);
+
+    z-index: 1;
+  }
+
+  .root[data-status='error']:is(:focus-within, [data-editing]) {
+    outline-color: var(--danger-solid);
+  }
+
+  /* Small visuals on the value line, such as confidence bars, beside the value. */
+  .adornment {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 1.25em;
+    color: var(--text-muted);
+  }
+
+  /* An adornment at the end follows the value instead of the field's edge. */
+  .display > :is(.valueSlot, .value):not(:last-child) {
+    flex: 0 1 auto;
+  }
+
+  /* Messages placed below the value, lined up with it; they wrap even in narrow fields. */
+  .notes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-block-end: var(--space-2);
+    padding-inline: var(--_padding);
+    white-space: normal;
+  }
+
+  /* The message, then its actions; an action that does not fit wraps whole onto the next line. */
+  .note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-4);
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-tight);
+  }
+
+  .note[data-intent='danger'] {
+    color: var(--danger-text);
+  }
+
+  .note[data-intent='warning'] {
+    color: var(--warning-text);
+  }
+
+  .note[data-intent='info'] {
+    color: var(--info-text);
+  }
+
+  .note[data-intent='success'] {
+    color: var(--success-text);
+  }
+
+  .noteAction {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: var(--font-weight-medium);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
+  }
+
+  .noteAction:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .noteAction:disabled {
+    opacity: var(--control-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  /* End slot: adornment buttons and the marker ------------------------------------------ */
+
+  /* By the value line, at the frame's end. */
+  .status {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    block-size: var(--_line);
+  }
+
+  /* The marker takes the color of what it flags: an error, a value to check, or a hint. */
+  .marker {
+    display: flex;
+    color: var(--text-muted);
+    font-size: var(--icon-size-md);
+    cursor: help;
+  }
+
+  .marker[data-intent='danger'] {
+    color: var(--danger-solid);
+  }
+
+  .marker[data-intent='warning'] {
+    color: var(--warning-text);
+  }
+
+  .marker[data-intent='info'] {
+    color: var(--info-text);
+  }
+
+  .marker[data-intent='success'] {
+    color: var(--success-text);
+  }
+
+  .markerMessage {
+    display: block;
+  }
+
+  /* An adornment that is a button, such as one opening a dialog to review the value. */
+  .adornmentAction {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: var(--_adornment-action-size);
+    block-size: var(--_adornment-action-size);
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--icon-size-md);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+
+  .adornmentAction[data-intent='danger'] {
+    color: var(--danger-text);
+  }
+
+  .adornmentAction[data-intent='warning'] {
+    color: var(--warning-text);
+  }
+
+  .adornmentAction[data-intent='info'] {
+    color: var(--info-text);
+  }
+
+  .adornmentAction[data-intent='success'] {
+    color: var(--success-text);
+  }
+
+  .adornmentAction:hover:not(:disabled) {
+    background-color: var(--neutral-soft-hover);
+    color: var(--text-primary);
+  }
+
+  .adornmentAction:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  .adornmentAction:disabled {
+    cursor: default;
+  }
+
+  /*
+   * Room for the end slot, so it never covers the value or the currency suffix: its buttons
+   * (their number set inline as --_adornment-actions) and the marker, a gap apart.
+   */
+  .root {
+    --_adornment-action-size: 1.125rem;
+    --_adornment-actions: 0;
+    --_markers: 0;
+  }
+
+  .root[data-marker] {
+    --_markers: 1;
+  }
+
+  .root:is([data-marker], [data-adornment-actions]) {
+    --_end-room: calc(
+      var(--space-3) + var(--_padding) + var(--_adornment-actions) *
+        (var(--_adornment-action-size) + var(--space-2)) + var(--_markers) *
+        (var(--icon-size-md) + var(--space-2))
+    );
+  }
+
+  .root:is([data-marker], [data-adornment-actions]) :is(.display, .editor > input, .badges) {
+    padding-inline-end: var(--_end-room);
+  }
+
+  .root:is([data-marker], [data-adornment-actions]) .editor .selectGroup {
+    padding-inline-end: var(--_end-room);
+  }
+
+  /* Narrower rather than padded, so its scrollbar stays clear of the end slot too. */
+  .root:is([data-marker], [data-adornment-actions]) .editor > .longText {
+    inline-size: calc(100% - var(--_end-room) + var(--_padding));
+  }
+
+  .root:is([data-marker], [data-adornment-actions]) .editor > input[data-suffix] {
+    padding-inline-end: calc(var(--_end-room) + 3ch + var(--space-4));
+  }
+
+  .root:is([data-marker], [data-adornment-actions]) .suffix {
+    inset-inline-end: var(--_end-room);
+  }
+
+  .visuallyHidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

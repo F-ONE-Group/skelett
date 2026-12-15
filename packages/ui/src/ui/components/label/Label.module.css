@@ -1,0 +1,36 @@
+@layer components {
+  .root {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    user-select: none;
+  }
+
+  /* The label sits apart from its disabled control, so the whole label dims.
+     Covers Field.Label's own attribute, a data-disabled container such as Field.Root,
+     and a disabled control directly after the label. */
+  .root:not(:has(:disabled)):is([data-disabled], :has(+ :is(:disabled, [data-disabled]))),
+  :where([data-disabled]) > .root:not(:has(:disabled)) {
+    opacity: var(--control-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  /* A wrapped control dims itself; dimming the label as well would compound the opacity,
+     so only the label text fades. */
+  .root:has(:disabled) {
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    .root:not(:has(:disabled)):is([data-disabled], :has(+ :is(:disabled, [data-disabled]))),
+    :where([data-disabled]) > .root:not(:has(:disabled)),
+    .root:has(:disabled) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
+}

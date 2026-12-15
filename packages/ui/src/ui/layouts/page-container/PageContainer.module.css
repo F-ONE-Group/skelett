@@ -1,0 +1,62 @@
+@layer components {
+  /*
+   * Border-box with an explicit full width: auto margins center it in a block or a flex column
+   * alike, where a flex item would otherwise shrink to its content.
+   */
+  /* In a column of a set height, such as a WorkspacePane's or a SidebarInset's: what is left of it, scrolling. */
+  .scroller {
+    flex: 1 1 0;
+    min-block-size: 0;
+    overflow-y: auto;
+  }
+
+  /* A column at least as tall as the scroller, so a Grid that fills has a height to share out. */
+  .root {
+    --_gutter: var(--space-4);
+    --_width: var(--page-container-width, 72rem);
+
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 100%;
+    max-inline-size: calc(var(--_width) + 2 * var(--_gutter));
+    margin-inline: auto;
+    padding: var(--_gutter);
+  }
+
+  .root[data-wide] {
+    max-inline-size: none;
+  }
+
+  /* A page that is an archetype is as wide as its content needs, and says so itself. */
+  .root:has([data-slot='record-page'], [data-slot='list-page']) {
+    max-inline-size: none;
+  }
+
+  /*
+   * As tall as its frame where nothing else sets its height. In a column of a set height, the
+   * flex basis of 0 wins over this, and it keeps to what is left of the column.
+   */
+  .scroller[data-centered] {
+    block-size: 100cqb;
+  }
+
+  .root[data-centered] {
+    --_width: var(--page-container-width, 24rem);
+
+    justify-content: center;
+  }
+
+  @media (--viewport-md) {
+    .root {
+      --_gutter: var(--space-6);
+    }
+  }
+
+  @media (--viewport-lg) {
+    .root {
+      --_gutter: var(--space-8);
+    }
+  }
+}

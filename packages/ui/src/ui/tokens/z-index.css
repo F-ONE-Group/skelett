@@ -1,0 +1,11 @@
+/*
+ * Stacking order for floating layers. Anchored popups (popovers, menus, and select lists)
+ * sit above modals so they work inside dialogs; tooltips sit above everything.
+ */
+:root {
+  --z-sticky: 100;
+  --z-modal: 300;
+  --z-popover: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+}

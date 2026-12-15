@@ -1,0 +1,74 @@
+@layer components {
+  /* Items carry Toggle's class as well; these rules are more specific, so they win
+     regardless of stylesheet order. */
+  .root {
+    display: flex;
+    inline-size: fit-content;
+    align-items: center;
+    border-radius: var(--radius-control);
+  }
+
+  .root[data-orientation='vertical'] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .root[data-spacing='spaced'] {
+    gap: var(--space-1);
+  }
+
+  /* New York pads grouped items wider than standalone toggles. */
+  .root > .item {
+    padding-inline: var(--space-3);
+  }
+
+  /* Lift the focus ring above neighbors that would cover it. */
+  .root > .item:focus-visible {
+    z-index: 1;
+  }
+
+  /* Joined: neighbors share one border and only the group's outer corners are rounded.
+     The group carries the outline shadow so it does not stack between items. */
+  .root[data-spacing='joined'] > .item {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .root[data-spacing='joined'][data-variant='outline'] {
+    box-shadow: var(--shadow-sm);
+  }
+
+  .root[data-spacing='joined'][data-orientation='horizontal'] > .item:not(:first-child) {
+    border-inline-start-width: 0;
+  }
+
+  .root[data-spacing='joined'][data-orientation='horizontal'] > .item:first-child {
+    border-start-start-radius: var(--radius-control);
+    border-end-start-radius: var(--radius-control);
+  }
+
+  .root[data-spacing='joined'][data-orientation='horizontal'] > .item:last-child {
+    border-start-end-radius: var(--radius-control);
+    border-end-end-radius: var(--radius-control);
+  }
+
+  .root[data-spacing='joined'][data-orientation='vertical'] > .item:not(:first-child) {
+    border-block-start-width: 0;
+  }
+
+  .root[data-spacing='joined'][data-orientation='vertical'] > .item:first-child {
+    border-start-start-radius: var(--radius-control);
+    border-start-end-radius: var(--radius-control);
+  }
+
+  .root[data-spacing='joined'][data-orientation='vertical'] > .item:last-child {
+    border-end-start-radius: var(--radius-control);
+    border-end-end-radius: var(--radius-control);
+  }
+
+  @media (forced-colors: active) {
+    .root {
+      box-shadow: none;
+    }
+  }
+}

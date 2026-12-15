@@ -1,0 +1,162 @@
+# skelett: the intended architecture. Scan the repo root.
+#
+# One zone is one package, a folder of packages. ui is @skelett/ui.
+#
+# One district is one folder, with everything in it: a component's CSS belongs with the component.
+#
+# Only what's listed here is permitted, and a link stays off the list until code needs it.
+#
+# An app enters the ui through its Public API alone, the rail on the left: the package's exports
+# name nothing else of src. Build is what an app's build runs in Node, beside the sources.
+#
+# A file's case says what it is: a component is Pascal case, a hook or plain code is camel case.
+name: skelett
+roots: []
+ignore:
+  - '**/*.stories.*'
+  # Tool config: it runs in Node for Vite, Storybook and the linters, and src never imports it.
+  - 'packages/ui/*.config.ts'
+  - 'packages/ui/*.config.js'
+  - 'packages/ui/.storybook/**'
+
+# What a file of the ui's sources may be called, said once for its modules.
+meta:
+  ui_files:
+    &ui_files [
+      '{Pascal}.tsx',
+      '{camel}.ts',
+      '{Pascal}.module.css',
+      '{camel}.module.css',
+      '{kebab}.css',
+      'index.ts',
+    ]
+
+zones:
+  ui: { at: [0, 0], size: [61, 75] }
+
+modules:
+  - id: public_api
+    label: Public API
+    zone: ui
+    lang: typescript
+    # What an app gets by importing Skelett, including its global styles.
+    folder: packages/ui/src/public
+    entry: true
+    components:
+      file: *ui_files
+    at: [2, 4]
+    size: [8, 69]
+  - id: appearance
+    label: UI appearance
+    zone: ui
+    lang: typescript
+    folder: packages/ui/src/ui/appearance
+    components:
+      file: *ui_files
+    at: [13, 4]
+    size: [24, 6]
+  - id: layouts
+    label: UI layouts
+    zone: ui
+    lang: typescript
+    folder: packages/ui/src/ui/layouts
+    components:
+      file: *ui_files
+    at: [13, 58]
+    size: [20, 6]
+  - id: form
+    label: Form
+    zone: ui
+    lang: typescript
+    # Form state and submission, with no UI of its own.
+    folder: packages/ui/src/form
+    components:
+      file: *ui_files
+    at: [13, 13]
+    size: [24, 6]
+  - id: form_ui
+    label: Form UI
+    zone: ui
+    lang: typescript
+    # Where Form and UI components meet, so neither depends on the other.
+    folder: packages/ui/src/form-ui
+    components:
+      file: *ui_files
+    at: [13, 22]
+    size: [24, 6]
+  - id: components
+    label: UI components
+    zone: ui
+    lang: typescript
+    folder: packages/ui/src/ui/components
+    components:
+      file: *ui_files
+    at: [13, 31]
+    size: [24, 15]
+  - id: format
+    label: UI format
+    zone: ui
+    lang: typescript
+    folder: packages/ui/src/ui/format
+    components:
+      file: *ui_files
+    at: [13, 49]
+    size: [20, 6]
+  - id: ui_utils
+    label: UI utils
+    zone: ui
+    lang: typescript
+    folder: packages/ui/src/ui/utils
+    components:
+      file: *ui_files
+    at: [13, 67]
+    size: [24, 6]
+  - id: tokens
+    label: UI tokens
+    zone: ui
+    lang: css
+    folder: packages/ui/src/ui/tokens
+    components:
+      file: ['{kebab}.css', 'index.css']
+    at: [40, 4]
+    size: [8, 69]
+  - id: build
+    label: Build
+    zone: ui
+    lang: typescript
+    # What an app's build takes from Skelett: plain JavaScript that Node runs from node_modules,
+    # each file with its types beside it.
+    folder: packages/ui/build
+    components:
+      file: ['{camel}.js', '{camel}.d.ts']
+    at: [51, 4]
+    size: [8, 6]
+
+rules:
+  # A module may always import itself. Anything not listed here is a deviation.
+  imports:
+    public_api: [form, form_ui, layouts, components, format, appearance]
+    form_ui: [form, components]
+    form: []
+    components: [format, ui_utils]
+    layouts: [ui_utils]
+    format: []
+    ui_utils: []
+    appearance: [tokens]
+    tokens: []
+    build: []
+
+  # For the reviewer, through `tomography complexity`: `check` doesn't look at these.
+  limits:
+    file_lines: 500
+    function_lines: 50
+    complexity: 20
+
+# The ui's CSS reads tokens through var(--x). That isn't an import, so these are drawn but can't be
+# confirmed. Appearance is the one district that imports them. It also takes the script that
+# applies the saved appearance from Build, which injects it: JavaScript, which is not scanned.
+links:
+  - { from: appearance, to: build }
+  - { from: form_ui, to: tokens }
+  - { from: components, to: tokens }
+  - { from: layouts, to: tokens }

@@ -1,0 +1,44 @@
+@layer components {
+  /*
+   * In the page's column, it takes the height left over and gives it to the list. As wide as a
+   * record page at its widest, so the two kinds of page share their edges.
+   */
+  .root {
+    --_gap: var(--space-6);
+
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 99rem;
+    min-block-size: 28rem;
+    margin-inline: auto;
+  }
+
+  .root[data-wide] {
+    max-inline-size: none;
+  }
+
+  /* Panels at a panel's width, as many beside each other as fit. */
+  .lead {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 24rem));
+    align-items: start;
+    gap: var(--_gap);
+    margin-block-end: var(--_gap);
+  }
+
+  .lead > [data-wide] {
+    grid-column: 1 / -1;
+  }
+
+  /* The list is as tall as what is left, and never less than a few rows of a table. */
+  .list {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 0;
+  }
+}

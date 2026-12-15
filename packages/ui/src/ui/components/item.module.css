@@ -1,0 +1,91 @@
+@layer components {
+  /*
+   * Shared rows for menus and select lists. Components import this module before their own,
+   * add .item to Base UI items next to their class, and keep indicators and labels local.
+   */
+  .item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-block-size: var(--control-height-sm);
+    padding-block: var(--space-1);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-item);
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    line-height: 1.25;
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+    outline: none;
+  }
+
+  /* Aligns a row without an icon or indicator with rows that have one. */
+  .item[data-inset] {
+    padding-inline-start: var(--space-8);
+  }
+
+  .item[data-highlighted] {
+    background-color: var(--surface-hover);
+  }
+
+  /* Intent rows, such as destructive actions, take the family's text and soft fill. */
+  .item[data-intent] {
+    color: var(--intent-text);
+  }
+
+  .item[data-intent][data-highlighted] {
+    background-color: var(--intent-soft);
+    color: var(--intent-soft-foreground);
+  }
+
+  .item[data-disabled] {
+    opacity: var(--control-disabled-opacity);
+    pointer-events: none;
+  }
+
+  /* Marked icons, as on Button; unmarked SVG content is left alone. */
+  .item > :where([data-icon]) {
+    inline-size: var(--icon-size-md);
+    block-size: var(--icon-size-md);
+    flex-shrink: 0;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .item[data-intent] > :where([data-icon]) {
+    color: currentColor;
+  }
+
+  .separator {
+    block-size: var(--border-width);
+    margin-block: var(--space-1);
+    margin-inline: calc(var(--space-1) * -1);
+    background-color: var(--border-default);
+  }
+
+  .shortcut {
+    margin-inline-start: auto;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.1em;
+  }
+
+  @media (forced-colors: active) {
+    .item[data-highlighted] {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .item > :where([data-icon]),
+    .shortcut {
+      color: inherit;
+    }
+
+    .separator {
+      background-color: CanvasText;
+    }
+  }
+}

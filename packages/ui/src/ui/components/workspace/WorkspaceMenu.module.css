@@ -1,0 +1,127 @@
+@layer components {
+  /* popup.module.css's .surface supplies color, border, radius, shadow, and enter/exit motion;
+     item.module.css's .item supplies the rows. */
+  .trigger {
+    appearance: none;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--space-5) var(--space-4);
+    border: 0;
+    border-inline-end: var(--border-width) solid var(--border-default);
+    background: none;
+    color: var(--text-primary);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .trigger[data-popup-open] {
+    background-color: var(--surface-hover);
+  }
+
+  @media (hover: hover) {
+    .trigger:hover {
+      background-color: var(--surface-hover);
+    }
+  }
+
+  /* Inside the button, which is flush with the bar's edges. */
+  .trigger:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  .trigger > :where([data-icon]) {
+    inline-size: var(--icon-size-lg);
+    block-size: var(--icon-size-lg);
+    flex-shrink: 0;
+    color: var(--action-solid);
+  }
+
+  .chevron {
+    inline-size: var(--icon-size-sm);
+    block-size: var(--icon-size-sm);
+    flex-shrink: 0;
+    color: var(--text-muted);
+  }
+
+  /* As wide as its sections side by side, up to the room Base UI measures beside the trigger. */
+  .content {
+    inline-size: 48rem;
+    max-inline-size: var(--available-width);
+    max-block-size: var(--available-height);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border-block-end: var(--border-width) solid var(--border-default);
+  }
+
+  .actionsLabel {
+    margin-inline-end: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  /* A menu item is highlighted, by the pointer or the keys, where a button is hovered. */
+  .action {
+    cursor: default;
+    outline: none;
+  }
+
+  .action[data-highlighted] {
+    background-color: var(--intent-soft-hover);
+  }
+
+  .sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: var(--space-6) var(--space-5);
+    padding: var(--space-5);
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  .sectionTitle {
+    padding-block: var(--space-2) var(--space-3);
+    padding-inline: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .item {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    padding: var(--space-3) var(--space-5);
+    border-block-start: var(--border-width) solid var(--border-default);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  /* A key to press, as a small keycap. */
+  .footer kbd {
+    padding-inline: var(--space-2);
+    border: var(--border-width) solid var(--border-default);
+    border-radius: var(--radius-item);
+    background-color: var(--surface-subtle);
+    font: inherit;
+  }
+}

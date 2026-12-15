@@ -1,0 +1,108 @@
+@import './palette.css';
+
+/*
+ * Public semantic color roles consumed by components and application styles.
+ * The palette keeps step meanings equal across appearances, so one mapping serves both.
+ */
+:root {
+  color-scheme: light;
+
+  --surface-page: var(--palette-gray-1);
+  --surface-panel: var(--palette-gray-1);
+  --surface-subtle: var(--palette-gray-2);
+  --surface-hover: var(--palette-gray-3);
+  /* High-contrast surface for tooltips and toasts; pair with --text-inverse. */
+  --surface-inverse: var(--palette-gray-12);
+  --text-primary: var(--palette-gray-12);
+  --text-secondary: var(--palette-gray-10);
+  --text-muted: var(--palette-gray-9);
+  --text-inverse: var(--palette-gray-1);
+  /* Links match body text and rely on their underline, as in shadcn/ui. */
+  --text-link: var(--palette-gray-12);
+  --border-default: var(--palette-gray-4);
+  --border-strong: var(--palette-gray-6);
+  /* Input boundaries meet the 3:1 non-text contrast minimum. */
+  --border-input: var(--palette-gray-8);
+
+  /*
+   * Each intent family: solid and soft fills with states, text on the page, and a border.
+   * The accent is shadcn/ui's neutral primary; applications override it with their brand.
+   */
+  --action-solid: var(--palette-gray-12);
+  --action-solid-hover: var(--palette-gray-11);
+  --action-solid-active: var(--palette-gray-10);
+  --action-solid-foreground: var(--palette-gray-1);
+  --action-soft: var(--palette-gray-2);
+  --action-soft-hover: var(--palette-gray-3);
+  --action-soft-active: var(--palette-gray-4);
+  --action-soft-foreground: var(--palette-gray-12);
+  --action-text: var(--palette-gray-12);
+  --action-border: var(--palette-gray-4);
+
+  --neutral-solid: var(--palette-gray-12);
+  --neutral-solid-hover: var(--palette-gray-11);
+  --neutral-solid-active: var(--palette-gray-10);
+  --neutral-solid-foreground: var(--surface-panel);
+  --neutral-soft: var(--palette-gray-2);
+  --neutral-soft-hover: var(--palette-gray-3);
+  --neutral-soft-active: var(--palette-gray-4);
+  --neutral-soft-foreground: var(--palette-gray-12);
+  --neutral-text: var(--text-primary);
+  --neutral-border: var(--border-strong);
+
+  --danger-solid: var(--palette-red-9);
+  --danger-solid-hover: var(--palette-red-10);
+  --danger-solid-active: var(--palette-red-11);
+  --danger-solid-foreground: var(--palette-red-contrast);
+  --danger-soft: var(--palette-red-3);
+  --danger-soft-hover: var(--palette-red-4);
+  --danger-soft-active: var(--palette-red-5);
+  --danger-soft-foreground: var(--palette-red-12);
+  --danger-text: var(--palette-red-12);
+  --danger-border: var(--palette-red-6);
+
+  --success-solid: var(--palette-green-9);
+  --success-solid-hover: var(--palette-green-10);
+  --success-solid-active: var(--palette-green-11);
+  --success-solid-foreground: var(--palette-green-contrast);
+  --success-soft: var(--palette-green-3);
+  --success-soft-hover: var(--palette-green-4);
+  --success-soft-active: var(--palette-green-5);
+  --success-soft-foreground: var(--palette-green-12);
+  --success-text: var(--palette-green-12);
+  --success-border: var(--palette-green-6);
+
+  --warning-solid: var(--palette-amber-9);
+  --warning-solid-hover: var(--palette-amber-10);
+  --warning-solid-active: var(--palette-amber-11);
+  --warning-solid-foreground: var(--palette-amber-contrast);
+  --warning-soft: var(--palette-amber-3);
+  --warning-soft-hover: var(--palette-amber-4);
+  --warning-soft-active: var(--palette-amber-5);
+  --warning-soft-foreground: var(--palette-amber-12);
+  --warning-text: var(--palette-amber-12);
+  --warning-border: var(--palette-amber-6);
+
+  --info-solid: var(--palette-blue-9);
+  --info-solid-hover: var(--palette-blue-10);
+  --info-solid-active: var(--palette-blue-11);
+  --info-solid-foreground: var(--palette-blue-contrast);
+  --info-soft: var(--palette-blue-3);
+  --info-soft-hover: var(--palette-blue-4);
+  --info-soft-active: var(--palette-blue-5);
+  --info-soft-foreground: var(--palette-blue-12);
+  --info-text: var(--palette-blue-12);
+  --info-border: var(--palette-blue-6);
+
+  /* Floating layers: popovers, menus, dialogs, and the backdrop behind modals. */
+  --surface-overlay: var(--palette-gray-1);
+  --overlay-backdrop: var(--palette-backdrop);
+
+  --focus-ring: var(--palette-gray-12);
+  --selection-background: var(--palette-gray-5);
+  --selection-foreground: var(--palette-gray-12);
+}
+
+:root[data-appearance='dark'] {
+  color-scheme: dark;
+}

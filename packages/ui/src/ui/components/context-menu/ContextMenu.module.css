@@ -1,0 +1,22 @@
+@layer components {
+  /*
+   * The trigger is the consumer's target area, so it keeps their layout. A right click or
+   * long press must not select text first; Base UI already suppresses the touch callout.
+   */
+  .trigger {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Applies only when the consumer makes the area focusable, e.g. with tabIndex={0}. */
+  .trigger:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  @media (forced-colors: active) {
+    .trigger:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

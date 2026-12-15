@@ -1,0 +1,99 @@
+@layer components {
+  /* Wide tables scroll horizontally instead of widening the layout. */
+  .container {
+    position: relative;
+    inline-size: 100%;
+    overflow-x: auto;
+  }
+
+  /* Only focusable when regionLabel makes the container a region. */
+  .container:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    caption-side: bottom;
+    font-size: var(--font-size-sm);
+  }
+
+  .row {
+    border-block-end: var(--border-width) solid var(--border-default);
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .body > tr:last-child,
+  .footer > tr:last-child {
+    border-block-end: 0;
+  }
+
+  .footer {
+    border-block-start: var(--border-width) solid var(--border-default);
+    background-color: var(--surface-subtle);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* Touch devices would keep the hover color after a tap. */
+  @media (hover: hover) {
+    .row:hover {
+      background-color: var(--surface-subtle);
+    }
+  }
+
+  /* Rows containing an open control, such as a row menu, keep the hover highlight. */
+  .row:has([aria-expanded='true']) {
+    background-color: var(--surface-subtle);
+  }
+
+  .row[data-selected] {
+    background-color: var(--surface-hover);
+  }
+
+  .head {
+    block-size: var(--control-height-lg);
+    padding-block: 0;
+    padding-inline: var(--space-2);
+    color: var(--text-primary);
+    font-weight: var(--font-weight-medium);
+    text-align: start;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .cell {
+    padding: var(--space-2);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  /* Selection checkboxes sit flush against the next column. */
+  .head:has([role='checkbox'], input[type='checkbox']),
+  .cell:has([role='checkbox'], input[type='checkbox']) {
+    padding-inline-end: 0;
+  }
+
+  .caption {
+    margin-block-start: var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .row[data-selected] {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .container:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

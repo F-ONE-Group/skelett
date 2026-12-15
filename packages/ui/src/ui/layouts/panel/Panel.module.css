@@ -1,0 +1,60 @@
+@layer components {
+  /* Children fill the panel's width and overlap their borders into one, as a Row's do. */
+  .root {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-inline-size: 0;
+  }
+
+  .root > * {
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+
+  .root > * + * {
+    margin-block-start: calc(-1 * var(--border-width));
+  }
+
+  .root > :is(:focus-visible, :focus-within) {
+    z-index: 1;
+  }
+
+  /* A bar of a field's height, framed like the fields below it. */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    min-block-size: var(--control-height-sm);
+    padding-inline-start: var(--space-3);
+    border: var(--border-width) solid var(--border-strong);
+    background-color: var(--surface-subtle);
+  }
+
+  .title {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Buttons fill the bar's height, flush with its end. */
+  .actions {
+    display: flex;
+    flex: none;
+    align-self: stretch;
+    margin-inline-start: auto;
+  }
+
+  .actions > * {
+    min-block-size: 0;
+    block-size: auto;
+  }
+}

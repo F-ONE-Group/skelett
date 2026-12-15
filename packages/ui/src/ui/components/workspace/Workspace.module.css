@@ -1,0 +1,290 @@
+@layer components {
+  /*
+   * --_workspace-* aliases are private implementation details, not theme tokens.
+   * Set --workspace-bar-height on the Workspace or an ancestor for another bar height.
+   */
+  .root {
+    --_workspace-bar-height: var(--workspace-bar-height, 2.5rem);
+
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    /* The nearest size container's block size, or the small viewport height when there is none.
+       A set height, not a least one: the pages scroll inside their panes, not the document. */
+    block-size: 100cqb;
+    background-color: var(--surface-page);
+    color: var(--text-primary);
+  }
+
+  /* The line under the bar is drawn here, so the active tab can stand in front of it. */
+  .bar {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: stretch;
+    block-size: var(--_workspace-bar-height);
+    background-color: var(--surface-subtle);
+    box-shadow: inset 0 calc(var(--border-width) * -1) 0 var(--border-default);
+  }
+
+  .barActions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+    padding-inline: var(--space-4);
+  }
+
+  /* The window's own buttons end the bar; the room before them is where the window is held. */
+  .windowControls {
+    display: flex;
+    flex-shrink: 0;
+    align-items: stretch;
+    padding-inline-start: var(--space-9);
+  }
+
+  .windowControl {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2.875rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-secondary);
+    font-size: var(--icon-size-md);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Thinner than the app's icons, as a frame draws its own. */
+  .windowControl > svg {
+    stroke-width: 1.5;
+  }
+
+  /* Inside the button, which is flush with its neighbours and the bar's edges. */
+  .windowControl:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  @media (hover: hover) {
+    .windowControl:hover {
+      background-color: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .windowControl[data-close]:hover {
+      background-color: var(--danger-solid);
+      color: var(--danger-solid-foreground);
+    }
+  }
+
+  /* Scrolls sideways without a scrollbar: the active tab brings itself into sight. */
+  .tabs {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: stretch;
+    min-inline-size: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .tab {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    max-inline-size: 15rem;
+    border-inline-end: var(--border-width) solid var(--border-default);
+    color: var(--text-secondary);
+  }
+
+  /* In front of the bar's line, with the accent along its top: the tab the pane below belongs to. */
+  .tab[data-active] {
+    background-color: var(--surface-page);
+    box-shadow: inset 0 2px 0 var(--action-solid);
+    color: var(--text-primary);
+  }
+
+  @media (hover: hover) {
+    .tab:not([data-active]):hover {
+      background-color: var(--surface-hover);
+      color: var(--text-primary);
+    }
+  }
+
+  /* The whole tab is its button; the close button lies over its end. */
+  .tabButton {
+    /* The room at the tab's end for its close button, or its unsaved mark. */
+    --_workspace-tab-end: var(--icon-size-lg);
+
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    block-size: 100%;
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--space-5) calc(var(--space-5) + var(--_workspace-tab-end));
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Inside the tab, which is flush with its neighbours and the bar's edges. */
+  .tabButton:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  .tabButton > :where([data-icon]) {
+    inline-size: var(--icon-size-md);
+    block-size: var(--icon-size-md);
+    flex-shrink: 0;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .tabLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tab[data-preview] .tabLabel {
+    font-style: italic;
+  }
+
+  /* The unsaved mark and the close button share the tab's end: the mark while the tab is left
+     alone, the button while it is pointed at or focused. */
+  .unsaved,
+  .tabClose {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: var(--space-4);
+    translate: 0 -50%;
+  }
+
+  .unsaved {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    margin-inline-end: calc((var(--icon-size-lg) - 0.5rem) / 2);
+    border-radius: 50%;
+    background-color: currentColor;
+    pointer-events: none;
+  }
+
+  .tabClose {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--icon-size-lg);
+    block-size: var(--icon-size-lg);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-item);
+    background: none;
+    color: var(--text-muted);
+    font-size: var(--icon-size-sm);
+    cursor: pointer;
+    opacity: 0;
+  }
+
+  .tab[data-active]:not([data-unsaved]) > .tabClose,
+  .tabClose:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .tab:hover > .tabClose {
+      opacity: 1;
+    }
+
+    .tab:hover .unsaved {
+      visibility: hidden;
+    }
+
+    .tabClose:hover {
+      background-color: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .tab:not([data-active]) > .tabClose:hover {
+      background-color: var(--border-default);
+    }
+  }
+
+  /* Touch has no hover: the active tab shows its close button, and its mark before it. */
+  @media (hover: none) {
+    .tab[data-active] > .tabClose {
+      opacity: 1;
+    }
+
+    .tab[data-active] .unsaved {
+      inset-inline-end: calc(var(--space-4) + var(--icon-size-lg));
+    }
+
+    .tab[data-active][data-unsaved] > .tabButton {
+      --_workspace-tab-end: calc(2 * var(--icon-size-lg));
+    }
+  }
+
+  .panes {
+    position: relative;
+    flex: 1 1 0;
+    min-block-size: 0;
+  }
+
+  /*
+   * Every pane fills the area and stays laid out; only the active one is visible, so showing
+   * another is a repaint and nothing else. Contained, so a pane out of sight costs nothing
+   * outside itself, and so it is what its page's fixed layers are placed in: a sheet or a
+   * dialog's backdrop covers the pane, not the bar.
+   */
+  .pane {
+    position: absolute;
+    inset: 0;
+    contain: strict;
+    visibility: hidden;
+  }
+
+  .pane[data-active] {
+    visibility: visible;
+  }
+
+  /* A column of a set height, which a PageContainer fills and scrolls in. */
+  .page {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+  }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    block-size: 100%;
+    padding: var(--space-6);
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  @media (forced-colors: active) {
+    .tab[data-active] {
+      box-shadow: inset 0 2px 0 Highlight;
+    }
+  }
+}

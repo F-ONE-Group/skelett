@@ -1,0 +1,140 @@
+@layer components {
+  /* --_switch-* aliases are private implementation details, not theme tokens. */
+  .root {
+    /* Default size: New York's 1.15rem by 2rem track with a 1rem thumb. */
+    --_switch-height: 1.15rem;
+    --_switch-width: 2rem;
+    --_switch-thumb-size: 1rem;
+    /* The thumb travels the track's inner width; the border sits on both sides. */
+    --_switch-travel: calc(
+      var(--_switch-width) - var(--_switch-thumb-size) - 2 * var(--border-width)
+    );
+    /* Unchecked: the input-border track meets 3:1 against the page in both appearances,
+       and the page-colored thumb meets 3:1 against the track. */
+    --_switch-track: var(--border-input);
+    --_switch-thumb: var(--surface-page);
+    --_switch-border: transparent;
+
+    appearance: none;
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    box-sizing: border-box;
+    inline-size: var(--_switch-width);
+    block-size: var(--_switch-height);
+    margin: 0;
+    padding: 0;
+    border: var(--border-width) solid var(--_switch-border);
+    /* Half the height or more rounds the track into a pill. */
+    border-radius: var(--_switch-height);
+    background-color: var(--_switch-track);
+    box-shadow: var(--shadow-sm);
+    vertical-align: middle;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  /* New York's small switch keeps the default proportions. */
+  .root[data-size='sm'] {
+    --_switch-height: 0.875rem;
+    --_switch-width: 1.5rem;
+    --_switch-thumb-size: 0.75rem;
+  }
+
+  /* Checked colors come from --intent-*, which tokens/intents.css resolves from data-intent. */
+  .root[data-checked] {
+    --_switch-track: var(--intent-solid);
+    --_switch-thumb: var(--intent-solid-foreground);
+  }
+
+  /* Consumers set aria-invalid; Base UI's Field sets data-invalid. */
+  .root:is([aria-invalid='true'], [data-invalid]) {
+    --_switch-border: var(--danger-solid);
+  }
+
+  .thumb {
+    display: block;
+    flex-shrink: 0;
+    inline-size: var(--_switch-thumb-size);
+    block-size: var(--_switch-thumb-size);
+    border-radius: 50%;
+    background-color: var(--_switch-thumb);
+    pointer-events: none;
+    transition:
+      transform var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  /* The thumb starts at the inline start, so it slides toward the inline end. */
+  .thumb[data-checked] {
+    transform: translateX(var(--_switch-travel));
+  }
+
+  .thumb[data-checked]:dir(rtl) {
+    transform: translateX(calc(-1 * var(--_switch-travel)));
+  }
+
+  .root:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .root[data-disabled] {
+    opacity: var(--control-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  .root[data-readonly] {
+    cursor: default;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .root,
+    .thumb {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .root {
+      border-color: ButtonText;
+      background-color: ButtonFace;
+      box-shadow: none;
+    }
+
+    .thumb {
+      background-color: ButtonText;
+    }
+
+    .root[data-checked] {
+      border-color: Highlight;
+      background-color: Highlight;
+    }
+
+    .thumb[data-checked] {
+      background-color: HighlightText;
+    }
+
+    .root[data-disabled] {
+      border-color: GrayText;
+      opacity: 1;
+    }
+
+    .root[data-disabled][data-checked],
+    .thumb[data-disabled] {
+      background-color: GrayText;
+    }
+
+    .thumb[data-disabled][data-checked] {
+      background-color: ButtonFace;
+    }
+
+    .root:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

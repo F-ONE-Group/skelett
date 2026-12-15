@@ -1,0 +1,26 @@
+@layer components {
+  .root {
+    display: inline-block;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    inline-size: 1em;
+    block-size: 1em;
+    border: 2px solid currentColor;
+    border-inline-start-color: transparent;
+    border-radius: 50%;
+    animation: spin 750ms linear infinite;
+  }
+
+  /* A slower spin still communicates progress without constant motion. */
+  @media (prefers-reduced-motion: reduce) {
+    .root {
+      animation-duration: 1.5s;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
