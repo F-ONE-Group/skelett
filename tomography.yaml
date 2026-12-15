@@ -1,6 +1,6 @@
 # skelett: the intended architecture. Scan the repo root.
 #
-# One zone is one package, a folder of packages. ui is @skelett/ui.
+# One zone is one package, a folder of packages. ui is @f-one/skelett.
 #
 # One district is one folder, with everything in it: a component's CSS belongs with the component.
 #

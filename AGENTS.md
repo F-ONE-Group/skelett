@@ -6,7 +6,7 @@ skelett is what the apps are made of: packages an app depends on, so that what t
 
 each package is a folder of `packages` and complete in it: its manifest, its tooling and its checks are there and are run from there. the repository's folder holds what the packages share and nothing that is installed or run: these instructions, the map, the licence, and how text is checked out and edited. a package for another side of an app, such as its backend, goes beside the others, in its own language and with its own tooling, and no package imports another.
 
-- `packages/ui`: `@skelett/ui`, for npm. what the apps' pages are made of.
+- `packages/ui`: `@f-one/skelett`, for npm. what the apps' pages are made of.
 
 ## coding guidelines
 
@@ -19,14 +19,14 @@ what the apps' pages are made of: its fields, components, layouts and form layer
 
 ### how an app takes it
 
-it is the package `@skelett/ui`. it ships its sources, typescript and css as they are, and the app's vite compiles them: there is no build of its own. an app takes what the package exports and nothing else of `src`:
+it is the package `@f-one/skelett`. it ships its sources, typescript and css as they are, and the app's vite compiles them: there is no build of its own. an app takes what the package exports and nothing else of `src`:
 
-- `@skelett/ui`: what an app gets by importing skelett, including its global styles.
-- `@skelett/ui/form`: the form layer, from which an app builds its own form hook.
-- `@skelett/ui/vite`: the plugin for the app's `vite.config.ts`. it keeps skelett out of vite's pre-bundling and names what skelett imports from other packages, runs the react compiler over skelett's sources, gives every stylesheet the `@custom-media` breakpoints, declares the order of the cascade layers ahead of every stylesheet, and applies the saved appearance before first paint.
-- `@skelett/ui/stylelint`: the styling contract as a stylelint config, to which an app names the folders of its theme.
+- `@f-one/skelett`: what an app gets by importing skelett, including its global styles.
+- `@f-one/skelett/form`: the form layer, from which an app builds its own form hook.
+- `@f-one/skelett/vite`: the plugin for the app's `vite.config.ts`. it keeps skelett out of vite's pre-bundling and names what skelett imports from other packages, runs the react compiler over skelett's sources, gives every stylesheet the `@custom-media` breakpoints, declares the order of the cascade layers ahead of every stylesheet, and applies the saved appearance before first paint.
+- `@f-one/skelett/stylelint`: the styling contract as a stylelint config, to which an app names the folders of its theme.
 
-an app pins a version of the package as that version's packed file, checked in beside its frontend (`"@skelett/ui": "file:vendor/skelett-ui-0.2.0.tgz"`), so an install asks nothing of this repository: not in ci, not in an image's build, not on a machine without access to it. a version is a commit here that sets `version` in `packages/ui/package.json`, tagged `v<version>`. `.github/workflows/release.yml` packs each tag, and publishes it to npm once that is set up, as the file says. until then an app takes one from its `frontend`, with this repository checked out at the tag: `npm pack <this checkout>/packages/ui --pack-destination vendor`, then `npm install ./vendor/skelett-ui-<version>.tgz`, and removes the file it replaces.
+an app pins a version of the package as that version's packed file, checked in beside its frontend (`"@f-one/skelett": "file:vendor/f-one-skelett-0.2.2.tgz"`), so an install asks nothing of this repository: not in ci, not in an image's build, not on a machine without access to it. a version is a commit here that sets `version` in `packages/ui/package.json`, tagged `v<version>`. `.github/workflows/release.yml` packs each tag, and publishes it to npm once that is set up, as the file says. until then an app takes one from its `frontend`, with this repository checked out at the tag: `npm pack <this checkout>/packages/ui --pack-destination vendor`, then `npm install ./vendor/f-one-skelett-<version>.tgz`, and removes the file it replaces.
 
 ### coding guidelines
 

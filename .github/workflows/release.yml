@@ -2,9 +2,9 @@
 #
 # A run started by hand only packs. A version tag also publishes, once the repository variable PUBLISH_NPM
 # is "true". npm trusts this workflow, so no token is stored. It can only trust it for a package that exists,
-# so the first version is published by hand, by an owner of the npm organisation skelett: download the
+# so the first version is published by hand, by an owner of the npm organisation f-one: download the
 # artifact npm-ui of a tag's run, `npm publish ./<file>`, and then
-#   npm trust github @skelett/ui --repo F-ONE-Group/skelett --file release.yml --allow-publish
+#   npm trust github @f-one/skelett --repo F-ONE-Group/skelett --file release.yml --allow-publish
 # npm drops a trust that has not published within two days, so do this before a release.
 name: Release
 

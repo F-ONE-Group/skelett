@@ -61,8 +61,8 @@ export function skelett() {
         // with packages of its own beside it.
         resolve: { dedupe: ['react', 'react-dom', '@tanstack/react-form'] },
         optimizeDeps: {
-          exclude: ['@skelett/ui'],
-          include: dependencies.map((dependency) => `@skelett/ui > ${dependency}`),
+          exclude: ['@f-one/skelett'],
+          include: dependencies.map((dependency) => `@f-one/skelett > ${dependency}`),
         },
         css: {
           postcss: {
