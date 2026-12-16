@@ -51,11 +51,11 @@ export type {
  */
 export function InlineField(props: InlineFieldProps) {
   const appLocale = useLocale()
-  const { locale = appLocale } = props
-  // A date or time shows how to write one, with the values of the moment the field appeared.
+  const { locale = appLocale, placeholder = '—' } = props
+  // A date or time's empty editor shows how to write one, with the values of the moment the
+  // field appeared. The display keeps its placeholder: an example there would read as a value.
   const [now] = useState(() => new Date())
   const hint = writingHint(props.type, locale, now)
-  const placeholder = props.placeholder ?? hint ?? '—'
   const labelId = useId()
   const edit = useFieldEdit(props)
   const view = fieldView(props, edit.parseError ?? props.error, labelId)
