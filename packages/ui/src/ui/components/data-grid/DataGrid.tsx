@@ -61,7 +61,10 @@ export interface DataGridProps<Row> {
  * columns of: by a column's header, and in the toolbar above. With views, the user saves that as
  * named views and picks among them. It works on the rows it is given, all of them at once,
  * unless they are paged. Where the grid is given a height, such as in a Grid that fills the
- * page, the table scrolls inside it, under its header.
+ * page, the table scrolls inside it, under its header. Narrower than 40rem, each row is a card:
+ * its first column leads it, and every other column follows as a line under its header, so
+ * nothing scrolls sideways on a phone. The headers stand over the cards as a line that wraps,
+ * so the columns sort and filter there too.
  */
 export function DataGrid<Row>({
   label,
@@ -173,6 +176,7 @@ export function DataGrid<Row>({
                 {visible.map((column) => (
                   <TableCell
                     key={column.id}
+                    data-label={column.header}
                     data-align={column.kind === 'number' ? 'end' : undefined}
                   >
                     {column.cell ? column.cell(row) : (cellText(column, row, locale) ?? '—')}

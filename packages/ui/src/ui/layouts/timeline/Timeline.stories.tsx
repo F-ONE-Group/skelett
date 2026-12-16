@@ -83,3 +83,20 @@ export const Progress: Story = {
     ],
   },
 }
+
+/** Named stops, each holding its items under its name, and a band for the stretch between. */
+export const Named: Story = {
+  args: {
+    children: [
+      <TimelineStep key="fr" marker="FR" title="Leaving France" subtitle="Calais">
+        <Field label="Declaration" initial="ELO" />
+      </TimelineStep>,
+      <TimelineStep key="sea" marker="→" band title="Ferry · Calais → Dover">
+        <Field label="Departs" initial="17.12.2026 06:00" />
+      </TimelineStep>,
+      <TimelineStep key="uk" marker="UK" title="Arriving in the UK" subtitle="Dover">
+        <Field label="Declaration" initial="GMR" />
+      </TimelineStep>,
+    ],
+  },
+}

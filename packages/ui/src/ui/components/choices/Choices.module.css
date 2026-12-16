@@ -1,0 +1,125 @@
+@layer components {
+  /*
+   * Columns of at least 11rem, as many as fit: three side by side at a FlowPage's width, one
+   * under the other on a phone. Two choices stand side by side down to a phone.
+   */
+  .root {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .root[data-count='two'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: var(--space-6);
+    border: 2px solid var(--border-default);
+    border-radius: var(--radius-panel);
+    background-color: var(--surface-panel);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
+  }
+
+  .choice:hover:not([data-disabled]) {
+    border-color: var(--border-strong);
+  }
+
+  .choice[data-checked] {
+    border-color: var(--action-solid);
+    box-shadow: 0 0 0 3px var(--action-soft);
+  }
+
+  .choice[data-disabled] {
+    opacity: var(--control-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  .choice:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  /* Two side by side stack their parts, so a phone's half width still holds them. */
+  .root[data-count='two'] > .choice {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-inline-end: calc(var(--space-6) + var(--icon-size-md));
+  }
+
+  .root[data-count='two'] > .choice > .check {
+    position: absolute;
+    inset-block-start: var(--space-5);
+    inset-inline-end: var(--space-5);
+  }
+
+  .icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-inline-size: var(--control-height-lg);
+    min-block-size: var(--control-height-lg);
+    padding-inline: var(--space-3);
+    box-sizing: border-box;
+    border-radius: var(--radius-control);
+    background-color: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-size: var(--icon-size-lg, 1.25rem);
+  }
+
+  .choice[data-checked] .icon {
+    background-color: var(--action-soft);
+    color: var(--action-soft-foreground);
+  }
+
+  .text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
+  }
+
+  .badge {
+    padding: var(--space-1) var(--space-4);
+    border-radius: 999px;
+    background-color: var(--action-soft);
+    color: var(--action-soft-foreground);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .description {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-tight);
+  }
+
+  .check {
+    display: flex;
+    flex: none;
+    color: var(--action-solid);
+    font-size: var(--icon-size-md);
+  }
+}

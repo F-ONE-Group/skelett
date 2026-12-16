@@ -97,12 +97,22 @@ function textSettings(field: InlineFieldProps, locale: string): TextSettings | n
 
 interface FieldEditorProps extends FieldParts {
   locale: string
+  /** Shown in the empty editor. */
+  placeholder?: string
   options: SelectOption[]
   onCreated: (option: SelectOption) => void
 }
 
 /** The editor that takes the value's place, by the field's type. */
-export function FieldEditor({ field, view, edit, locale, options, onCreated }: FieldEditorProps) {
+export function FieldEditor({
+  field,
+  view,
+  edit,
+  locale,
+  placeholder,
+  options,
+  onCreated,
+}: FieldEditorProps) {
   const { seed, commit, finish, setParseError } = edit
   const shared = { name: view.name, describedBy: view.describedBy, error: Boolean(view.error) }
 
@@ -144,6 +154,7 @@ export function FieldEditor({ field, view, edit, locale, options, onCreated }: F
     <TextEditor
       {...shared}
       {...text}
+      placeholder={placeholder}
       seed={seed}
       onCommit={commit}
       onCancel={finish}

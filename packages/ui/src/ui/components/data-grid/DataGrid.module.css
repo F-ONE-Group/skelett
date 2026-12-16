@@ -5,6 +5,7 @@
    * tall as its rows.
    */
   .root {
+    container: data-grid / inline-size;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
@@ -63,7 +64,8 @@
     justify-content: flex-end;
   }
 
-  [data-align='end'] {
+  /* Cells only: a popover's popup has a data-align of its own, and is no number. */
+  :is(th, td)[data-align='end'] {
     text-align: end;
   }
 
@@ -173,5 +175,99 @@
     gap: var(--space-2);
     min-inline-size: 0;
     font-size: var(--font-size-sm);
+  }
+
+  /*
+   * Narrow, each row is a card: the first column leads it, and every other column follows as a
+   * line, its header beside its value. The header row stands over the cards as a line that
+   * wraps, each column's name with its sorting and its filter. It and the card's frame are the
+   * table's own, so the rows keep their semantics, and the cards scroll where the rows did.
+   */
+  @container data-grid (width < 40rem) {
+    .root table,
+    .root thead,
+    .root tbody {
+      display: block;
+    }
+
+    /* The names line up with what the cards hold, inside their frame and padding. */
+    .root thead > tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-5);
+      padding-inline: calc(var(--border-width) + var(--space-2));
+      padding-block-end: var(--space-3);
+      border-block-end: 0;
+    }
+
+    /* The Table tints a row under the pointer or with an open control: the line is no such row. */
+    .root thead > tr,
+    .root thead > tr:hover,
+    .root thead > tr:has([aria-expanded='true']) {
+      background-color: transparent;
+    }
+
+    /* In the line, a header is as wide as its name, and scrolls away with the cards. */
+    .root th {
+      position: static;
+      display: block;
+      block-size: auto;
+      padding: 0;
+      box-shadow: none;
+    }
+
+    .root tbody {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .root tbody > tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+      padding: var(--space-5);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-panel);
+      background-color: var(--surface-panel);
+    }
+
+    /* The table drops the last row's line; a card keeps its frame. */
+    .root tbody > tr:last-child {
+      border-block-end: var(--border-width) solid var(--border-default);
+    }
+
+    .root tbody > tr > td {
+      display: block;
+      padding: 0;
+      border: 0;
+      text-align: start;
+      white-space: normal;
+    }
+
+    /* A row's first column, not a message that stands in the rows' place. */
+    .root tbody > tr > td[data-label]:first-child {
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .root tbody > tr > td[data-label]:not(:first-child) {
+      display: grid;
+      grid-template-columns: minmax(5rem, 35%) minmax(0, 1fr);
+      gap: var(--space-4);
+      align-items: start;
+    }
+
+    .root tbody > tr > td[data-label]:not(:first-child)::before {
+      content: attr(data-label);
+      color: var(--text-muted);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
+      line-height: var(--line-height-body);
+    }
+
+    .root tbody > tr > td.actions {
+      inline-size: auto;
+      text-align: start;
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { dateText, dateTimeText, toDateString } from '../../format'
 import type { Annotation, InlineFieldProps } from './types'
 
 /** The annotation intents, strongest first. */
@@ -44,4 +45,20 @@ export type FieldView = ReturnType<typeof fieldView>
 
 export function strongestIntent(annotations: readonly Annotation[]) {
   return annotationIntents.find((i) => annotations.some((a) => a.intent === i))
+}
+
+/**
+ * How a value of the type is written, as an example with now's values: "16.12.2026 11:47" for a
+ * date-time in de-AT. None for a type whose writing is plain.
+ */
+export function writingHint(
+  type: InlineFieldProps['type'],
+  locale: string,
+  now: Date,
+): string | undefined {
+  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  if (type === 'date') return dateText(toDateString(now), locale)
+  if (type === 'time') return time
+  if (type === 'dateTime') return dateTimeText(now.toISOString(), locale)
+  return undefined
 }

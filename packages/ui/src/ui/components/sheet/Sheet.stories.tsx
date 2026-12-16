@@ -2,9 +2,11 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from '../button'
 import {
   Sheet,
+  SheetClose,
   SheetBody,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -43,6 +45,25 @@ export const NonModal: Story = {
           <SheetDescription>The page beside stays usable.</SheetDescription>
         </SheetHeader>
         <SheetBody>{body}</SheetBody>
+      </SheetContent>
+    </Sheet>
+  ),
+}
+
+/** side="auto": from the bottom on a phone, from the end on a desk, with Done in its footer. */
+export const Auto: Story = {
+  render: () => (
+    <Sheet>
+      <SheetTrigger render={<Button />}>Open sheet</SheetTrigger>
+      <SheetContent side="auto">
+        <SheetHeader>
+          <SheetTitle>Crossing</SheetTitle>
+          <SheetDescription>Your ferry or tunnel booking</SheetDescription>
+        </SheetHeader>
+        <SheetBody>{body.slice(0, 6)}</SheetBody>
+        <SheetFooter>
+          <SheetClose render={<Button size="lg" />}>Done</SheetClose>
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   ),

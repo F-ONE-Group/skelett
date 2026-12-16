@@ -12,7 +12,7 @@ export function Timeline({ className, ...props }: TimelineProps) {
   return <ol data-slot="timeline" {...props} className={cx(styles.root, className)} />
 }
 
-export interface TimelineStepProps extends ComponentPropsWithRef<'li'> {
+export interface TimelineStepProps extends Omit<ComponentPropsWithRef<'li'>, 'title'> {
   /**
    * The step's mark on the line, such as a number or an icon. Without one it is a minor step, with
    * a small hollow mark; consecutive minor steps share their borders, as rows in a panel do.
@@ -29,12 +29,27 @@ export interface TimelineStepProps extends ComponentPropsWithRef<'li'> {
    * such as data-intent="warning" for a step running late.
    */
   progress?: 'todo' | 'underway' | 'done'
+  /**
+   * Names the step beside its mark, such as a place: "Leaving France". Its panels or items
+   * follow under the name.
+   */
+  title?: ReactNode
+  /** A line under the title, such as the town. */
+  subtitle?: ReactNode
+  /**
+   * The step is a stretch between two others, such as a crossing: its title stands in a band
+   * across the line.
+   */
+  band?: boolean
 }
 
 export function TimelineStep({
   marker,
   markerStyle = 'outline',
   progress,
+  title,
+  subtitle,
+  band,
   className,
   children,
   ...props
@@ -45,6 +60,7 @@ export function TimelineStep({
       data-slot="timeline-step"
       data-minor={minor || undefined}
       data-progress={progress}
+      data-band={band || undefined}
       {...props}
       className={cx(styles.step, className)}
     >
@@ -55,7 +71,15 @@ export function TimelineStep({
           {marker}
         </span>
       )}
-      <div className={styles.content}>{children}</div>
+      <div className={styles.content}>
+        {title && (
+          <div className={styles.heading}>
+            <span className={styles.title}>{title}</span>
+            {subtitle && <span className={styles.subtitle}>{subtitle}</span>}
+          </div>
+        )}
+        {title && children ? <div className={styles.items}>{children}</div> : children}
+      </div>
     </li>
   )
 }

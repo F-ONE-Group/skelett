@@ -13,7 +13,7 @@ import { Badge } from '../badge'
 import { FieldEditor } from './FieldEditor'
 import { FieldEnd } from './FieldEnd'
 import { FieldFrame } from './FieldFrame'
-import { fieldView } from './fieldView'
+import { fieldView, writingHint } from './fieldView'
 import type { CreateOption, SearchOptions, SelectOption } from './SelectEditor'
 import type {
   Annotation,
@@ -52,6 +52,10 @@ export type {
 export function InlineField(props: InlineFieldProps) {
   const appLocale = useLocale()
   const { locale = appLocale, placeholder = '—' } = props
+  // A date or time's empty editor shows how to write one, with the values of the moment the
+  // field appeared. The display keeps its placeholder: an example there would read as a value.
+  const [now] = useState(() => new Date())
+  const hint = writingHint(props.type, locale, now)
   const labelId = useId()
   const edit = useFieldEdit(props)
   const view = fieldView(props, edit.parseError ?? props.error, labelId)
@@ -90,6 +94,7 @@ export function InlineField(props: InlineFieldProps) {
           field={props}
           locale={locale}
           placeholder={placeholder}
+          hint={hint}
           displayRef={displayRef}
           onExpand={view.canExpand ? expand : undefined}
         />
@@ -155,13 +160,15 @@ function fieldOptions(field: ValueFieldProps, created: SelectOption[]) {
 interface FieldValueProps extends FieldParts<ValueFieldProps> {
   locale: string
   placeholder: string
+  /** How a value of the type is written, for the editor while it is empty. */
+  hint?: string
   displayRef: RefObject<HTMLButtonElement | null>
   onExpand?: () => void
 }
 
 /** The value, or the editor taking its place while the field edits. */
 function FieldValue(props: FieldValueProps) {
-  const { field, view, edit, locale, placeholder, displayRef, onExpand } = props
+  const { field, view, edit, locale, placeholder, hint, displayRef, onExpand } = props
   const [created, setCreated] = useState<SelectOption[]>([])
   const options = fieldOptions(field, created)
   const text = formatValue(field, locale, options)
@@ -193,6 +200,7 @@ function FieldValue(props: FieldValueProps) {
         view={view}
         edit={edit}
         locale={locale}
+        placeholder={hint}
         options={options}
         onCreated={(option) =>
           setCreated((current) => [
