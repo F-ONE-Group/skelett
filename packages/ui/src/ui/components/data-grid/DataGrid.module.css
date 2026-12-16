@@ -64,7 +64,8 @@
     justify-content: flex-end;
   }
 
-  [data-align='end'] {
+  /* Cells only: a popover's popup has a data-align of its own, and is no number. */
+  :is(th, td)[data-align='end'] {
     text-align: end;
   }
 
@@ -178,21 +179,41 @@
 
   /*
    * Narrow, each row is a card: the first column leads it, and every other column follows as a
-   * line, its header beside its value. The header row and the card's frame are the table's
-   * own, so the rows keep their semantics.
+   * line, its header beside its value. The header row stands over the cards as a line that
+   * wraps, each column's name with its sorting and its filter. It and the card's frame are the
+   * table's own, so the rows keep their semantics, and the cards scroll where the rows did.
    */
   @container data-grid (width < 40rem) {
-    .root > [data-slot='table-container'] {
-      overflow: visible;
-    }
-
     .root table,
+    .root thead,
     .root tbody {
       display: block;
     }
 
-    .root thead {
-      display: none;
+    /* The names line up with what the cards hold, inside their frame and padding. */
+    .root thead > tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-5);
+      padding-inline: calc(var(--border-width) + var(--space-2));
+      padding-block-end: var(--space-3);
+      border-block-end: 0;
+    }
+
+    /* The Table tints a row under the pointer or with an open control: the line is no such row. */
+    .root thead > tr,
+    .root thead > tr:hover,
+    .root thead > tr:has([aria-expanded='true']) {
+      background-color: transparent;
+    }
+
+    /* In the line, a header is as wide as its name, and scrolls away with the cards. */
+    .root th {
+      position: static;
+      display: block;
+      block-size: auto;
+      padding: 0;
+      box-shadow: none;
     }
 
     .root tbody {
@@ -224,7 +245,8 @@
       white-space: normal;
     }
 
-    .root tbody > tr > td:first-child {
+    /* A row's first column, not a message that stands in the rows' place. */
+    .root tbody > tr > td[data-label]:first-child {
       font-weight: var(--font-weight-semibold);
     }
 

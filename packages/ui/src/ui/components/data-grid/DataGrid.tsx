@@ -63,7 +63,8 @@ export interface DataGridProps<Row> {
  * unless they are paged. Where the grid is given a height, such as in a Grid that fills the
  * page, the table scrolls inside it, under its header. Narrower than 40rem, each row is a card:
  * its first column leads it, and every other column follows as a line under its header, so
- * nothing scrolls sideways on a phone.
+ * nothing scrolls sideways on a phone. The headers stand over the cards as a line that wraps,
+ * so the columns sort and filter there too.
  */
 export function DataGrid<Row>({
   label,
