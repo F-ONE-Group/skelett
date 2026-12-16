@@ -5,6 +5,7 @@
    * tall as its rows.
    */
   .root {
+    container: data-grid / inline-size;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
@@ -173,5 +174,78 @@
     gap: var(--space-2);
     min-inline-size: 0;
     font-size: var(--font-size-sm);
+  }
+
+  /*
+   * Narrow, each row is a card: the first column leads it, and every other column follows as a
+   * line, its header beside its value. The header row and the card's frame are the table's
+   * own, so the rows keep their semantics.
+   */
+  @container data-grid (width < 40rem) {
+    .root > [data-slot='table-container'] {
+      overflow: visible;
+    }
+
+    .root table,
+    .root tbody {
+      display: block;
+    }
+
+    .root thead {
+      display: none;
+    }
+
+    .root tbody {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .root tbody > tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+      padding: var(--space-5);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-panel);
+      background-color: var(--surface-panel);
+    }
+
+    /* The table drops the last row's line; a card keeps its frame. */
+    .root tbody > tr:last-child {
+      border-block-end: var(--border-width) solid var(--border-default);
+    }
+
+    .root tbody > tr > td {
+      display: block;
+      padding: 0;
+      border: 0;
+      text-align: start;
+      white-space: normal;
+    }
+
+    .root tbody > tr > td:first-child {
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .root tbody > tr > td[data-label]:not(:first-child) {
+      display: grid;
+      grid-template-columns: minmax(5rem, 35%) minmax(0, 1fr);
+      gap: var(--space-4);
+      align-items: start;
+    }
+
+    .root tbody > tr > td[data-label]:not(:first-child)::before {
+      content: attr(data-label);
+      color: var(--text-muted);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
+      line-height: var(--line-height-body);
+    }
+
+    .root tbody > tr > td.actions {
+      inline-size: auto;
+      text-align: start;
+    }
   }
 }

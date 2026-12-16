@@ -1,0 +1,184 @@
+@layer components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  /* What is expected, as chips with "or" between them. */
+  .expects {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .caption {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .optionWrap {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .or {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+  }
+
+  .option {
+    padding: var(--space-2) var(--space-4);
+    border-radius: 999px;
+    background-color: var(--action-soft);
+    color: var(--action-soft-foreground);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .hint {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-body);
+  }
+
+  .files {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .file {
+    --_tone: var(--border-default);
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border: var(--border-width) solid var(--_tone);
+    border-radius: var(--radius-panel);
+    background-color: var(--surface-panel);
+  }
+
+  .file[data-state='accepted'] {
+    --_tone: var(--success-border);
+  }
+
+  .file:is([data-state='doubtful'], [data-state='forced']) {
+    --_tone: var(--warning-border);
+
+    background-color: var(--warning-soft);
+  }
+
+  .mark {
+    display: flex;
+    flex: none;
+    margin-block-start: 0.125rem;
+    color: var(--text-muted);
+    font-size: var(--icon-size-lg);
+  }
+
+  .file[data-state='accepted'] .mark {
+    color: var(--success-solid);
+  }
+
+  .file:is([data-state='doubtful'], [data-state='forced']) .mark {
+    color: var(--warning-solid);
+  }
+
+  .fileText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .name {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .line {
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-body);
+    overflow-wrap: anywhere;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block-start: var(--space-2);
+  }
+
+  /* The zone: a framed area taken by a tap or a drop. */
+  .drop {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-7) var(--space-6);
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius-panel);
+    background-color: var(--surface-subtle);
+    text-align: center;
+    cursor: pointer;
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .drop:hover,
+  .over {
+    border-color: var(--action-solid);
+    background-color: var(--action-soft);
+  }
+
+  .drop:has(.input:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .drop[data-disabled] {
+    opacity: var(--control-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  .dropIcon {
+    color: var(--action-text);
+    font-size: var(--icon-size-lg);
+  }
+
+  .dropTitle {
+    color: var(--action-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* Hidden, still focusable: the zone is its label. */
+  .input {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    opacity: 0;
+  }
+}

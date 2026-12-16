@@ -1,0 +1,172 @@
+@layer components {
+  /*
+   * One column at a reading width, centred in what frames the page. The bar at the bottom sticks
+   * to the bottom of whatever scrolls the page, so the step's action is in sight at every height.
+   */
+  .root {
+    --_gap: var(--space-8);
+    --_number: var(--control-height-sm);
+
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 40rem;
+    min-block-size: 100%;
+    margin-inline: auto;
+  }
+
+  /* The steps in a line, each its number over its name, joined by a line through the numbers. */
+  .steps {
+    display: flex;
+    margin: 0 0 var(--_gap);
+    padding: 0;
+    list-style: none;
+  }
+
+  .step {
+    position: relative;
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  .step + .step::before {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(var(--_number) / 2 - 1px);
+    inset-inline: calc(-50% + var(--_number) / 2 + var(--space-2))
+      calc(50% + var(--_number) / 2 + var(--space-2));
+    block-size: 2px;
+    background-color: var(--border-strong);
+  }
+
+  /* The line into a step reached so far. */
+  .step:not([data-state='next'])::before {
+    background-color: var(--action-solid);
+  }
+
+  .stepButton {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    inline-size: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .stepButton:disabled {
+    cursor: not-allowed;
+  }
+
+  .stepButton:focus-visible {
+    outline: none;
+  }
+
+  .stepButton:focus-visible > .number {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .number {
+    position: relative;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: var(--_number);
+    block-size: var(--_number);
+    border: 2px solid var(--border-strong);
+    border-radius: 50%;
+    background-color: var(--surface-panel);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .step:is([data-state='past'], [data-state='current']) .number {
+    border-color: var(--action-solid);
+    background-color: var(--action-solid);
+    color: var(--action-solid-foreground);
+  }
+
+  .step[data-state='current'] .number {
+    box-shadow: 0 0 0 4px var(--action-soft);
+  }
+
+  .label {
+    max-inline-size: 100%;
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-tight);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .step[data-state='current'] .label {
+    color: var(--text-primary);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .notice {
+    margin-block-end: var(--_gap);
+  }
+
+  /* The step's parts, one under the other. */
+  .body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--_gap);
+    min-inline-size: 0;
+  }
+
+  /* Over the page's own background, so what scrolls under it does not show through. */
+  .bar {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    gap: var(--space-4);
+    margin-block-start: var(--_gap);
+    padding-block: var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
+    border-block-start: var(--border-width) solid var(--border-default);
+    background-color: var(--surface-page);
+  }
+
+  .back {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--control-height-lg);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-secondary);
+    font-size: var(--font-size-lg);
+    cursor: pointer;
+  }
+
+  .back:hover {
+    background-color: var(--surface-hover);
+  }
+
+  .back:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  /* The action takes the bar's width, so it is the one thing to tap. */
+  .action {
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .action > * {
+    flex: 1;
+  }
+}

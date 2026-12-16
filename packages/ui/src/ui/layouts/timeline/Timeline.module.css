@@ -123,4 +123,50 @@
   .step[data-progress='done'] > .minorMark {
     background-color: var(--intent-solid);
   }
+
+  /* A named step: its name level with its mark, its items under it. */
+  .heading {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-block-size: var(--_marker);
+  }
+
+  .title {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-block-start: var(--space-4);
+  }
+
+  /* A stretch between steps: its name in a band across the line, the mark sitting on it. */
+  .step[data-band] {
+    row-gap: var(--space-4);
+  }
+
+  .step[data-band] > .content > .heading {
+    margin-inline-start: calc(-1 * (var(--_marker) + var(--space-4)));
+    padding-inline: calc(var(--_marker) + var(--space-4) + var(--space-2)) var(--space-5);
+    border-radius: var(--radius-panel);
+    background-color: var(--info-soft);
+    color: var(--info-soft-foreground);
+  }
+
+  .step[data-band] > .marker {
+    z-index: 1;
+    border-color: var(--info-border);
+    border-radius: 50%;
+    color: var(--info-text);
+  }
 }

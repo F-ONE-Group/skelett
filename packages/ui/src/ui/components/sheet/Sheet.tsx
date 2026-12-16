@@ -46,18 +46,27 @@ export interface SheetContentProps extends BaseDialog.Popup.Props {
    * @default true
    */
   showCloseButton?: boolean
+  /**
+   * Where it comes from. end: the inline end, at every width. auto: the bottom on a phone,
+   * as tall as its content up to most of the screen, for something settled with a thumb, and
+   * the inline end from 40rem.
+   * @default 'end'
+   */
+  side?: 'end' | 'auto'
 }
 
 /**
  * The sheet surface: a full-height panel that slides in from the inline end. It takes the
  * whole width on small screens and half the viewport on large ones, so content such as a
  * map grows with the screen. Set --sheet-width through className for another width.
- * Children are laid out as a column: a SheetHeader, then a SheetBody that scrolls.
+ * Children are laid out as a column: a SheetHeader, a SheetBody that scrolls, then an
+ * optional SheetFooter. With side="auto" it rises from the bottom on a phone.
  */
 export function SheetContent({
   className,
   children,
   showCloseButton = true,
+  side = 'end',
   ...props
 }: SheetContentProps) {
   const modal = use(ModalContext)
@@ -66,6 +75,7 @@ export function SheetContent({
       {modal && <BaseDialog.Backdrop data-slot="sheet-overlay" className={styles.overlay} />}
       <BaseDialog.Popup
         data-slot="sheet-content"
+        data-side={side}
         {...props}
         className={mergeClassName(styles.content, className)}
       >
@@ -97,6 +107,13 @@ export type SheetBodyProps = ComponentPropsWithRef<'div'>
 /** Fills the rest of the sheet and scrolls when its content is taller. */
 export function SheetBody({ className, ...props }: SheetBodyProps) {
   return <div data-slot="sheet-body" {...props} className={cx(styles.body, className)} />
+}
+
+export type SheetFooterProps = ComponentPropsWithRef<'div'>
+
+/** What ends the sheet, such as Done, under the body and in sight while it scrolls. */
+export function SheetFooter({ className, ...props }: SheetFooterProps) {
+  return <div data-slot="sheet-footer" {...props} className={cx(styles.footer, className)} />
 }
 
 export type SheetTitleProps = BaseDialog.Title.Props

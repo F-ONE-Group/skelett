@@ -111,6 +111,16 @@ export function CircleAlertIcon(props: IconProps) {
   )
 }
 
+/** Lucide's circle-check: what is done, or chosen. */
+export function CircleCheckIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </Icon>
+  )
+}
+
 /** Lucide's columns-3: a table's columns. */
 export function ColumnsIcon(props: IconProps) {
   return (
@@ -206,12 +216,36 @@ export function SquareIcon(props: IconProps) {
   )
 }
 
+/** Lucide's trash-2: removes what it stands by. */
+export function TrashIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 6h18" />
+      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+      <line x1="10" x2="10" y1="11" y2="17" />
+      <line x1="14" x2="14" y1="11" y2="17" />
+    </Icon>
+  )
+}
+
 export function TriangleAlertIcon(props: IconProps) {
   return (
     <Icon {...props}>
       <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
       <path d="M12 9v4" />
       <path d="M12 17h.01" />
+    </Icon>
+  )
+}
+
+/** Lucide's upload: where a file goes in. */
+export function UploadIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" x2="12" y1="3" y2="15" />
     </Icon>
   )
 }

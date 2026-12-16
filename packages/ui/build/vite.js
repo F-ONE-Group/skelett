@@ -27,6 +27,8 @@ const dependencies = [
   '@base-ui/react/menu',
   '@base-ui/react/merge-props',
   '@base-ui/react/popover',
+  '@base-ui/react/radio',
+  '@base-ui/react/radio-group',
   '@base-ui/react/scroll-area',
   '@base-ui/react/select',
   '@base-ui/react/separator',

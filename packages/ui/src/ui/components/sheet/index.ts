@@ -5,6 +5,7 @@ export {
   SheetContent,
   SheetHeader,
   SheetBody,
+  SheetFooter,
   SheetTitle,
   SheetDescription,
 } from './Sheet'
@@ -15,6 +16,7 @@ export type {
   SheetContentProps,
   SheetHeaderProps,
   SheetBodyProps,
+  SheetFooterProps,
   SheetTitleProps,
   SheetDescriptionProps,
 } from './Sheet'
