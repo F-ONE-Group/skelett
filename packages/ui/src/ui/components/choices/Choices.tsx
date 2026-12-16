@@ -49,7 +49,8 @@ export function Choices<Value extends string = string>({
       {...props}
       data-slot="choices"
       data-count={options.length === 2 ? 'two' : undefined}
-      value={value ?? undefined}
+      // null, not undefined, while none is chosen: the group then follows the app's value.
+      value={value}
       onValueChange={(next) => onValueChange(next as Value)}
       disabled={disabled}
       className={cx(styles.root, className)}
