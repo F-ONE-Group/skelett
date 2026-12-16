@@ -1,17 +1,20 @@
-# Packs what a release is made of and uploads it as an artifact of the run.
+# Packs a release, uploads the packed file as an artifact of the run, and publishes it to npm.
 #
-# A run started by hand only packs. A version tag also publishes, once the repository variable PUBLISH_NPM
-# is "true". npm trusts this workflow, so no token is stored. It can only trust it for a package that exists,
-# so the first version is published by hand, by an owner of the npm organisation f-one: download the
-# artifact npm-ui of a tag's run, `npm publish ./<file>`, and then
+# A release is published on GitHub, under Releases, on a tag named v<version>, such as v0.3.0. The tag is
+# the version: packages/ui/package.json keeps 0.0.0, and the package takes the tag's number as it is packed.
+# A version with a hyphen, such as 0.3.0-beta.1, or a release marked as a pre-release goes to npm under the
+# tag next, so an install without a version does not take it. A run started by hand only packs, as 0.0.0.
+#
+# It publishes once the repository variable PUBLISH_NPM is "true". npm trusts this workflow, so no token is
+# stored. An owner of the npm organisation f-one sets that up:
 #   npm trust github @f-one/skelett --repo F-ONE-Group/skelett --file release.yml --allow-publish
 # npm drops a trust that has not published within two days, so do this before a release.
 name: Release
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -30,9 +33,17 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: The package has the tag's version
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      # Only v and a version's digits: npm would read a word such as "patch" as the next version to count up to.
+      - name: The package takes the tag's version
+        if: github.event_name == 'release'
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::The tag $GITHUB_REF_NAME is not v<version>, such as v0.3.0"
+            exit 1
+          fi
+          npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version
+          # npm tidies a number such as 01.2.3: what is packed is the tag, to the letter.
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       # It ships its sources, so there is nothing to install or build.
       - run: npm pack
       - uses: actions/upload-artifact@v7
@@ -43,7 +54,7 @@ jobs:
 
   publish-ui:
     needs: [test, pack-ui]
-    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_NPM == 'true'
+    if: github.event_name == 'release' && vars.PUBLISH_NPM == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -57,4 +68,10 @@ jobs:
         with:
           name: npm-ui
           path: built
-      - run: npm publish ./built/*.tgz
+      - name: Publish, a version before a release under the tag next
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          tag=latest
+          if [[ "$GITHUB_REF_NAME" == *-* || "$PRERELEASE" == true ]]; then tag=next; fi
+          npm publish ./built/*.tgz --tag "$tag"

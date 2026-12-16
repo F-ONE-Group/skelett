@@ -1,6 +1,6 @@
 {
   "name": "@f-one/skelett",
-  "version": "0.2.2",
+  "version": "0.0.0",
   "description": "Skelett's components, layouts and form layer, shipped as sources that the app's Vite compiles.",
   "license": "MIT",
   "author": "F-One Future of Work GmbH (https://f-one.group)",
