@@ -2,12 +2,15 @@
   /*
    * One column at a reading width, centred in what frames the page. The bar at the bottom sticks
    * to the bottom of whatever scrolls the page, so the step's action is in sight at every height.
+   * In a column, such as a PageContainer's, it takes the height left over, so the bar stands at
+   * the bottom under a short step too; the least height does the same in a frame of a set height.
    */
   .root {
     --_gap: var(--space-8);
     --_number: var(--control-height-sm);
 
     display: flex;
+    flex: 1 0 auto;
     flex-direction: column;
     box-sizing: border-box;
     inline-size: 100%;

@@ -16,6 +16,7 @@ import {
   SheetTitle,
 } from '../../components/sheet'
 import { SummaryItem } from '../../components/summary-item'
+import { PageContainer } from '../page-container'
 import { Panel } from '../panel'
 import { Question } from '../question'
 import { Timeline, TimelineStep } from '../timeline'
@@ -25,7 +26,14 @@ const meta = {
   title: 'Skelett/Layouts/FlowPage',
   component: FlowPage,
   parameters: { layout: 'fullscreen' },
-  decorators: [(Story) => <div style={{ padding: '1rem', blockSize: '100dvh' }}>{Story()}</div>],
+  // Framed as an app frames a page: a PageContainer in a column of a set height.
+  decorators: [
+    (Story) => (
+      <div style={{ display: 'flex', flexDirection: 'column', blockSize: '100dvh' }}>
+        <PageContainer>{Story()}</PageContainer>
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof FlowPage>
 
 export default meta
