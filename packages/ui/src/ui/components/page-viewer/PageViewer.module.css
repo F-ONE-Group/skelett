@@ -1,5 +1,5 @@
 @layer components {
-  /* The paper's name and its pages above, where the value was read, then the page itself. */
+  /* The document's name and its pages above, the highlight's caption, then the page itself. */
   .root {
     display: flex;
     flex-direction: column;
@@ -49,7 +49,7 @@
     color: var(--text-secondary);
   }
 
-  /* The page as wide as the viewer, its height following, and the mark on it in shares. */
+  /* The page as wide as the viewer, its height following, and the highlight on it in shares. */
   .page {
     position: relative;
     border: var(--border-width) solid var(--border-default);
@@ -64,7 +64,7 @@
     block-size: auto;
   }
 
-  .mark {
+  .highlight {
     position: absolute;
     box-sizing: border-box;
     border: 2px solid var(--info-solid);
@@ -74,7 +74,7 @@
   }
 
   @media (forced-colors: active) {
-    .mark {
+    .highlight {
       border-color: Highlight;
       background-color: transparent;
       mix-blend-mode: normal;

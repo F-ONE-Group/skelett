@@ -2,9 +2,9 @@ import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
 import { Button } from '../button'
 import { ChevronLeftIcon, ChevronRightIcon } from '../Icons'
-import styles from './PaperViewer.module.css'
+import styles from './PageViewer.module.css'
 
-export interface PaperViewerPage {
+export interface PageViewerPage {
   /** The page as an image the browser shows. */
   src: string
   /** Its size in pixels, so the page holds its place before the image has come. */
@@ -13,52 +13,52 @@ export interface PaperViewerPage {
 }
 
 /** A place on a page, as shares of its width and height from its top left, each from 0 to 1. */
-export interface PaperViewerRegion {
+export interface PageViewerRegion {
   x: number
   y: number
   width: number
   height: number
 }
 
-export interface PaperViewerMark {
+export interface PageViewerHighlight {
   /** The page it is on, from 1. */
   page: number
   /** Where on the page it is. Without one, the page is shown and `label` says where. */
-  region?: PaperViewerRegion
-  /** What was read there and where, in words: "Gross mass, box 35". */
+  region?: PageViewerRegion
+  /** What the area is and where, in words: "Gross mass, box 35". */
   label: ReactNode
 }
 
-export interface PaperViewerProps extends Omit<ComponentPropsWithRef<'figure'>, 'title'> {
-  /** The paper's name, such as its file's. */
+export interface PageViewerProps extends Omit<ComponentPropsWithRef<'figure'>, 'title'> {
+  /** The document's name, such as its file's. */
   title: ReactNode
-  pages: PaperViewerPage[]
-  /** The page shown, from 1. */
+  pages: PageViewerPage[]
+  /** The page shown, from 1 to the number of pages. */
   page: number
   onPageChange: (page: number) => void
-  /** Where a value was read: the page it is on is the one to show. */
-  mark?: PaperViewerMark
+  /** An area to point out, with a caption that says what and where. */
+  highlight?: PageViewerHighlight
 }
 
 /**
- * A page of a paper, as wide as it is given, with the place a value was read on it marked: what
- * a member looks at to see whether the value was read right. The app turns its pages, and shows
- * the marked one by setting `page` to the mark's. The page scales with its width, so it fits a
- * phone; the member zooms it as any image.
+ * The pages of a document, one at a time, as wide as it is given, with an area of a page
+ * highlighted and a caption that says what and where. The app turns its pages, and shows the
+ * highlighted one by setting `page` to the highlight's. The page scales with its width, so it fits
+ * a phone; it zooms as any image.
  */
-export function PaperViewer({
+export function PageViewer({
   title,
   pages,
   page,
   onPageChange,
-  mark,
+  highlight,
   className,
   ...props
-}: PaperViewerProps) {
+}: PageViewerProps) {
   const shown = pages[page - 1]
-  const marked = mark !== undefined && mark.page === page
+  const onPage = highlight !== undefined && highlight.page === page
   return (
-    <figure data-slot="paper-viewer" {...props} className={cx(styles.root, className)}>
+    <figure data-slot="page-viewer" {...props} className={cx(styles.root, className)}>
       <figcaption className={styles.bar}>
         <span className={styles.title}>{title}</span>
         {pages.length > 1 && (
@@ -91,14 +91,14 @@ export function PaperViewer({
           </span>
         )}
       </figcaption>
-      {mark && (
-        <p className={styles.where} data-elsewhere={!marked || undefined}>
-          {mark.label}
-          {!marked && (
+      {highlight && (
+        <p className={styles.where} data-elsewhere={!onPage || undefined}>
+          {highlight.label}
+          {!onPage && (
             <>
               {' · '}
-              <Button size="sm" variant="ghost" onClick={() => onPageChange(mark.page)}>
-                Show page {mark.page}
+              <Button size="sm" variant="ghost" onClick={() => onPageChange(highlight.page)}>
+                Show page {highlight.page}
               </Button>
             </>
           )}
@@ -113,15 +113,15 @@ export function PaperViewer({
             alt={`Page ${page} of ${pages.length}`}
             className={styles.image}
           />
-          {marked && mark.region && (
+          {onPage && highlight.region && (
             <span
               aria-hidden="true"
-              className={styles.mark}
+              className={styles.highlight}
               style={{
-                insetInlineStart: `${mark.region.x * 100}%`,
-                insetBlockStart: `${mark.region.y * 100}%`,
-                inlineSize: `${mark.region.width * 100}%`,
-                blockSize: `${mark.region.height * 100}%`,
+                insetInlineStart: `${highlight.region.x * 100}%`,
+                insetBlockStart: `${highlight.region.y * 100}%`,
+                inlineSize: `${highlight.region.width * 100}%`,
+                blockSize: `${highlight.region.height * 100}%`,
               }}
             />
           )}

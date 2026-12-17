@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { PaperViewer } from './PaperViewer'
-import type { PaperViewerMark } from './PaperViewer'
+import { PageViewer } from './PageViewer'
+import type { PageViewerHighlight } from './PageViewer'
 
 /** A drawn page of an export accompanying document, so the stories need no file. */
 function drawnPage(number: number): string {
@@ -25,35 +25,35 @@ function drawnPage(number: number): string {
 
 const pages = [1, 2].map((number) => ({ src: drawnPage(number), width: 800, height: 1131 }))
 
-const grossMass: PaperViewerMark = {
+const grossMass: PageViewerHighlight = {
   page: 1,
   region: { x: 420 / 800, y: 320 / 1131, width: 340 / 800, height: 70 / 1131 },
-  label: 'Gross mass, read in box 35',
+  label: 'Gross mass, box 35',
 }
 
 const meta = {
-  title: 'Skelett/Components/PaperViewer',
-  component: PaperViewer,
+  title: 'Skelett/Components/PageViewer',
+  component: PageViewer,
   args: { title: 'ead-26AT320000E0418275.pdf', pages, page: 1, onPageChange: () => {} },
   render: function Render(args) {
     const [page, setPage] = useState(args.page)
     return (
       <div style={{ maxWidth: 480 }}>
-        <PaperViewer {...args} page={page} onPageChange={setPage} />
+        <PageViewer {...args} page={page} onPageChange={setPage} />
       </div>
     )
   },
-} satisfies Meta<typeof PaperViewer>
+} satisfies Meta<typeof PageViewer>
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Where a value was read, marked on its page. */
-export const Marked: Story = { args: { mark: grossMass } }
+/** An area highlighted on its page. */
+export const Highlighted: Story = { args: { highlight: grossMass } }
 
-/** On another page than the mark's: the place says where, and takes the member there. */
-export const MarkElsewhere: Story = { args: { mark: grossMass, page: 2 } }
+/** On another page than the highlight's: the caption says where, and offers that page. */
+export const HighlightElsewhere: Story = { args: { highlight: grossMass, page: 2 } }
 
-/** Where the app knows the page and the place in words, but not where on the page. */
+/** Where the app knows the page and the place in words, but not the area on it. */
 export const PlaceInWords: Story = {
-  args: { mark: { page: 1, label: 'Gross mass, read in box 35' } },
+  args: { highlight: { page: 1, label: 'Gross mass, box 35' } },
 }
