@@ -1,0 +1,54 @@
+@layer components {
+  /* A ring a little taller than a heading and its line under it, with the count in its middle. */
+  .root {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+  }
+
+  .root > * {
+    grid-area: 1 / 1;
+  }
+
+  .ring {
+    inline-size: 100%;
+    block-size: 100%;
+    /* The bar starts at the top and fills clockwise. */
+    transform: rotate(-90deg);
+  }
+
+  .ring circle {
+    fill: none;
+    stroke-width: 6;
+  }
+
+  .track {
+    stroke: var(--surface-subtle);
+  }
+
+  .bar {
+    stroke: var(--intent-solid);
+    stroke-linecap: round;
+    transition: stroke-dashoffset var(--duration-slow) var(--ease-standard);
+  }
+
+  .count {
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  @media (forced-colors: active) {
+    .track {
+      stroke: GrayText;
+    }
+
+    .bar {
+      stroke: Highlight;
+    }
+  }
+}

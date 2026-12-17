@@ -55,13 +55,20 @@
     justify-self: end;
   }
 
+  /* What it holds, such as Fields one after another, one under the other and apart. */
   .content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
     padding-inline: var(--space-6);
   }
 
+  /* Its actions wrap onto a second line where they do not fit beside each other. */
   .footer {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    row-gap: var(--space-2);
     padding-inline: var(--space-6);
   }
 

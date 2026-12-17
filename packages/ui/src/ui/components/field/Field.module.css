@@ -1,0 +1,13 @@
+@layer components {
+  /* The label, the control and what explains it, one under the other, each as wide as the field. */
+  .root {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  /* The label keeps its line, and a long one wraps. */
+  .root > [data-slot='label'] {
+    line-height: var(--line-height-tight);
+  }
+}

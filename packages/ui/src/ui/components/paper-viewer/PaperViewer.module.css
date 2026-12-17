@@ -1,0 +1,83 @@
+@layer components {
+  /* The paper's name and its pages above, where the value was read, then the page itself. */
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .title {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .pager {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .count {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .where {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--info-text);
+    font-size: var(--font-size-sm);
+  }
+
+  .where[data-elsewhere] {
+    color: var(--text-secondary);
+  }
+
+  /* The page as wide as the viewer, its height following, and the mark on it in shares. */
+  .page {
+    position: relative;
+    border: var(--border-width) solid var(--border-default);
+    border-radius: var(--radius-item);
+    overflow: hidden;
+    background-color: var(--surface-subtle);
+  }
+
+  .image {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  .mark {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px solid var(--info-solid);
+    border-radius: var(--radius-item);
+    background-color: var(--info-soft);
+    mix-blend-mode: multiply;
+  }
+
+  @media (forced-colors: active) {
+    .mark {
+      border-color: Highlight;
+      background-color: transparent;
+      mix-blend-mode: normal;
+    }
+  }
+}
