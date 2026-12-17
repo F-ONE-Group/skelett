@@ -4,6 +4,7 @@ import { Button } from '../../components/button'
 import { DataGrid } from '../../components/data-grid'
 import type { DataGridColumn } from '../../components/data-grid'
 import { InlineField } from '../../components/inline-field'
+import { PageContainer } from '../page-container'
 import { Panel } from '../panel'
 import { Row } from '../row'
 import { ListPage } from './ListPage'
@@ -12,13 +13,12 @@ const meta = {
   title: 'Skelett/Layouts/ListPage',
   component: ListPage,
   parameters: { layout: 'fullscreen' },
-  // A frame of a set height, as a page's frame has: the list fills what the heading leaves.
+  // Framed as an app frames a page: a PageContainer in a column of a set height. The list fills
+  // what the heading leaves.
   decorators: [
     (Story) => (
-      <div
-        style={{ display: 'flex', flexDirection: 'column', blockSize: '100vh', padding: '1rem' }}
-      >
-        {Story()}
+      <div style={{ display: 'flex', flexDirection: 'column', blockSize: '100dvh' }}>
+        <PageContainer>{Story()}</PageContainer>
       </div>
     ),
   ],

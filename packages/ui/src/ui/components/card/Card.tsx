@@ -62,7 +62,7 @@ export function CardAction({ className, ...props }: CardActionProps) {
 
 export type CardContentProps = ComponentPropsWithRef<'div'>
 
-/** The card's main content with the card's inline padding. */
+/** The card's main content with the card's inline padding: what it holds, one under the other. */
 export function CardContent({ className, ...props }: CardContentProps) {
   return <div data-slot="card-content" {...props} className={cx(styles.content, className)} />
 }
@@ -72,7 +72,7 @@ export interface CardFooterProps extends ComponentPropsWithRef<'div'> {
   bordered?: boolean
 }
 
-/** A row of actions or summary content at the bottom of the card. */
+/** A row of actions or summary content at the bottom of the card, which wraps where it must. */
 export function CardFooter({ bordered = false, className, ...props }: CardFooterProps) {
   return (
     <div

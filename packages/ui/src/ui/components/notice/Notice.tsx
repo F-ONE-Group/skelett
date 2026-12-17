@@ -11,6 +11,8 @@ export interface NoticeProps extends Omit<ComponentPropsWithRef<'div'>, 'title'>
   intent?: Extract<Intent, 'info' | 'success' | 'warning' | 'danger'>
   /** What to do about it, in a line or two. */
   children?: ReactNode
+  /** What stands in place of the intent's icon, such as a ProgressRing of what is settled. */
+  icon?: ReactNode
 }
 
 const icons = {
@@ -25,7 +27,14 @@ const icons = {
  * record was refused: for an archetype's notice slot. Status, not news: it stays while it is
  * true, where a toast says once what just happened.
  */
-export function Notice({ title, intent = 'info', className, children, ...props }: NoticeProps) {
+export function Notice({
+  title,
+  intent = 'info',
+  icon,
+  className,
+  children,
+  ...props
+}: NoticeProps) {
   const Icon = icons[intent]
   return (
     <div
@@ -35,7 +44,7 @@ export function Notice({ title, intent = 'info', className, children, ...props }
       {...props}
       className={cx(styles.root, className)}
     >
-      <Icon className={styles.icon} />
+      {icon ?? <Icon className={styles.icon} />}
       <div className={styles.text}>
         <p className={styles.title}>{title}</p>
         {children && <div className={styles.body}>{children}</div>}

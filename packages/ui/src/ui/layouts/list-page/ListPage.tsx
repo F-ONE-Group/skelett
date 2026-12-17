@@ -24,8 +24,8 @@ export interface ListPageProps extends Omit<ComponentPropsWithRef<'div'>, 'title
 /**
  * The page of many rows: its name and actions, what narrows the rows or sums them up, and the list itself,
  * which takes the height the page has left and scrolls inside it, so the heading and the
- * list's own header stay in sight. On a short screen the list keeps a least height and the
- * page scrolls.
+ * list's own header stay in sight. Where the screen is short, or what leads into the list is
+ * tall, the list keeps most of the screen and the page scrolls to it.
  */
 export function ListPage({
   title,
