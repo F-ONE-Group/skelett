@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, KeyboardEvent } from 'react'
 import { Input } from '../input'
 import { Textarea } from '../textarea'
@@ -26,6 +26,8 @@ export interface TextEditorProps<T> {
   onCancel: (end: EditEnd) => void
   /** Any edit clears the parse error until the next commit. */
   onTextChange: () => void
+  /** The value the text typed so far parses to, as it is typed. */
+  onDraft?: (value: T) => void
   /** Marks the input invalid: a parse error, or the error the field was given. */
   error?: boolean
   name: AccessibleName
@@ -86,8 +88,17 @@ function useTextEdit<T>({
   onInvalid,
   onCancel,
   onTextChange,
+  onDraft,
 }: TextEditorProps<T>) {
   const [text, setText] = useState(seed ?? initialText)
+  // The text typed to start the edit is a draft as well.
+  const [seeded] = useState(() => seed !== undefined)
+  useEffect(() => {
+    if (!seeded) return
+    const parsed = parse(seed ?? '')
+    if (parsed !== undefined) onDraft?.(parsed)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the edit starts
+  }, [seeded])
   // The text last committed, so a blur after Enter does not commit it again.
   const submitted = useRef<string | null>(null)
   // Escape unmounts the input; the guard keeps a late blur from committing afterwards.
@@ -106,9 +117,12 @@ function useTextEdit<T>({
   return {
     value: text,
     onChange: (event: ChangeEvent<HTMLInputElement>) => {
-      setText(event.currentTarget.value)
+      const typed = event.currentTarget.value
+      setText(typed)
       submitted.current = null
       onTextChange()
+      const parsed = parse(typed)
+      if (parsed !== undefined) onDraft?.(parsed)
     },
     onBlur: () => commit('pointer'),
     onKeyDown: (event: KeyboardEvent) => {
@@ -129,6 +143,8 @@ export interface LongTextEditorProps {
   /** Empty or blank text commits as null. */
   onCommit: (value: string | null, end: EditEnd) => void
   onCancel: (end: EditEnd) => void
+  /** The value the text typed so far commits as, as it is typed. */
+  onDraft?: (value: string | null) => void
   name: AccessibleName
   describedBy?: string
   error?: boolean
@@ -143,6 +159,7 @@ export function LongTextEditor({
   initialText,
   onCommit,
   onCancel,
+  onDraft,
   name,
   describedBy,
   error,
@@ -168,7 +185,11 @@ export function LongTextEditor({
         autoFocus
         // The caret goes to the end, where text is usually added.
         onFocus={(event) => event.currentTarget.setSelectionRange(text.length, text.length)}
-        onChange={(event) => setText(event.currentTarget.value)}
+        onChange={(event) => {
+          const typed = event.currentTarget.value
+          setText(typed)
+          onDraft?.(typed.trim() ? typed : null)
+        }}
         onBlur={() => commit('pointer')}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {

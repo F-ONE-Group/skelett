@@ -76,6 +76,31 @@ export const LongTextReadOnly: Story = {
   },
 }
 
+function NextAsTyped() {
+  const [reference, setReference] = useState<string | null>(null)
+  const [typed, setTyped] = useState<string | null>(null)
+  return (
+    <div style={{ display: 'grid', gap: '1rem', maxWidth: '20rem' }}>
+      <InlineField
+        type="string"
+        label="Your reference"
+        placeholder="Tour number"
+        width="100%"
+        value={reference}
+        onValueChange={setReference}
+        onDraftChange={setTyped}
+      />
+      <Button disabled={!typed?.trim()}>Next</Button>
+    </div>
+  )
+}
+
+/** Next waits for the field, and follows it as it is typed, without leaving the field first. */
+export const DraftAsTyped: Story = {
+  args: Text.args,
+  render: () => <NextAsTyped />,
+}
+
 export const Currency: Story = {
   args: {
     type: 'currency',

@@ -57,6 +57,13 @@ type Typed<Type extends string, Value, Extra = object> = {
   value: Value | null
   /** Called once per committed edit, not per keystroke; null clears the value. */
   onValueChange: (value: Value | null) => void
+  /**
+   * Called as text is typed, with the value it would commit, and with the value again when the
+   * edit is cancelled: for what follows the field as it is typed, such as a step's Next that
+   * waits for a required field. Text that does not parse reports nothing. The value changes only
+   * through onValueChange.
+   */
+  onDraftChange?: (value: Value | null) => void
 } & Extra
 
 interface CommonProps {
