@@ -69,3 +69,18 @@ export const Untitled: Story = {
     ],
   },
 }
+
+/**
+ * Empty, a panel is one line: its title, its count and what adds to it. Its hint, that it is
+ * loading and why it could not be read are lines of their own, so none reads as empty.
+ */
+export const EmptyLoadingFailed: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gap: '1.5rem' }}>
+      <Panel title="Keys" count={0} actions={<button type="button">Add</button>} />
+      <Panel title="Keys" count={0} hint="A key lets another system act for this account." />
+      <Panel title="Keys" loading />
+      <Panel title="Keys" error="The keys could not be read." />
+    </div>
+  ),
+}

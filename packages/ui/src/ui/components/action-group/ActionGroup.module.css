@@ -1,0 +1,9 @@
+@layer components {
+  /* One line that never wraps: what has no room as a button is in the menu. */
+  .root {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}

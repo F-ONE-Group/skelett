@@ -60,6 +60,40 @@
     margin-block-end: var(--_gap);
   }
 
+  /* The record's few values in a line, each under its name, wrapping where they do not fit. */
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-8);
+    margin: 0 0 var(--_gap);
+    padding: var(--space-4) var(--space-5);
+    border: var(--border-width) solid var(--border-default);
+    border-radius: var(--radius-panel);
+    background-color: var(--surface-subtle);
+  }
+
+  .summaryItem {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .summaryItem > dt {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-tight);
+  }
+
+  .summaryItem > dd {
+    margin: 0;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
   /*
    * --_beside is 1 where the context is a column of its own, and --_own is what that leaves
    * the record's panels and the sections.

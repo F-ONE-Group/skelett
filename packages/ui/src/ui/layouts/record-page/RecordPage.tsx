@@ -3,15 +3,29 @@ import { cx } from '../../utils/classNames'
 import { PageHeader } from '../page-header'
 import styles from './RecordPage.module.css'
 
+/** One value of a record's summary, under its name. */
+export interface RecordSummaryItem {
+  label: string
+  value: ReactNode
+}
+
 export interface RecordPageProps extends Omit<ComponentPropsWithRef<'div'>, 'title'> {
   /** The record's name, as the page's heading. */
   title: ReactNode
   /** Where the record is, before its name: links to the pages above it. */
   trail?: ReactNode
-  /** What is done to the record as a whole, such as a form's Save. */
+  /** How the record stands, beside its name: Badges, apart from what is done to it. */
+  status?: ReactNode
+  /** What is done to the record as a whole, such as a form's Save or an ActionGroup. */
   actions?: ReactNode
   /** What has to be read before anything else, such as why the record was refused. */
   notice?: ReactNode
+  /**
+   * What the record comes to, in a line across the page above its panels, so a long record is
+   * reviewed without scrolling through it: a few values, such as where it goes and its total.
+   * Where the line is too narrow for them, the values wrap.
+   */
+  summary?: readonly RecordSummaryItem[]
   /**
    * Panels that give the record its context without being it: what is known about it, where it
    * came from, what is linked to it. They stay in sight beside the record where there is room.
@@ -37,8 +51,10 @@ export interface RecordPageProps extends Omit<ComponentPropsWithRef<'div'>, 'tit
 export function RecordPage({
   title,
   trail,
+  status,
   actions,
   notice,
+  summary,
   aside,
   sections,
   className,
@@ -47,10 +63,20 @@ export function RecordPage({
 }: RecordPageProps) {
   return (
     <div data-slot="record-page" {...props} className={cx(styles.root, className)}>
-      <PageHeader title={title} actions={actions}>
+      <PageHeader title={title} status={status} actions={actions}>
         {trail}
       </PageHeader>
       {notice && <div className={styles.notice}>{notice}</div>}
+      {summary && summary.length > 0 && (
+        <dl className={styles.summary}>
+          {summary.map((item) => (
+            <div key={item.label} className={styles.summaryItem}>
+              <dt>{item.label}</dt>
+              <dd>{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <div className={styles.body}>
         <div className={styles.own}>{children}</div>
         {aside && (

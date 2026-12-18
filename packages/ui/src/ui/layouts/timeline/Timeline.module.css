@@ -50,6 +50,17 @@
     min-inline-size: 0;
   }
 
+  /* The step's action in a column of its own after what the step holds, level with its mark. */
+  .step[data-action] {
+    grid-template-columns: var(--_marker) minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+  }
+
+  .action {
+    display: flex;
+    align-items: flex-start;
+  }
+
   .marker {
     position: relative;
     display: flex;

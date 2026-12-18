@@ -237,6 +237,42 @@ function Needs() {
 }
 
 /**
+ * Each step says how far its work is, whichever step is shown: nothing settled yet, changed
+ * since it was settled, being settled now, settled with something left to put right, settled.
+ * Where the steps have room, the words stand under the names; they are read out always.
+ */
+export const StepStatus: Story = {
+  args: { title: '', steps: [], step: '', onStep: () => {}, action: null },
+  render: function Render() {
+    const [step, setStep] = useState<Step>('check')
+    return (
+      <FlowPage
+        title="Tour 48300"
+        steps={[
+          { key: 'trip', label: 'Trip', status: { state: 'done', label: 'Ready' } },
+          {
+            key: 'needs',
+            label: 'What you need',
+            status: { state: 'stale', label: 'Changed since the last check' },
+          },
+          {
+            key: 'check',
+            label: 'Check',
+            status: { state: 'attention', label: 'Checked with findings' },
+          },
+          { key: 'file', label: 'File', status: { state: 'working', label: 'Checking' } },
+        ]}
+        step={step}
+        onStep={setStep}
+        action={<Button size="lg">Next</Button>}
+      >
+        <Question title="What does the truck carry?" />
+      </FlowPage>
+    )
+  },
+}
+
+/**
  * A step that can be left for later: Skip at its end, quieter than its action, with what leaving
  * it means under it.
  */

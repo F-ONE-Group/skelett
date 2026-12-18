@@ -1,0 +1,126 @@
+@layer components {
+  /* It answers to its own width: in a sheet or a narrow pane it shows one side at a time. */
+  .root {
+    --_gap: var(--space-6);
+
+    container: inspector / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .root[data-fill] {
+    flex: 1 1 0;
+    min-block-size: min(36rem, 85dvh);
+  }
+
+  /* The sides' names, as one control of two halves: only where one side shows at a time. */
+  .views {
+    display: flex;
+    flex: none;
+    padding: var(--space-1);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-subtle);
+  }
+
+  .view {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    min-block-size: var(--control-height-sm);
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-item);
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+  }
+
+  .view[aria-selected='true'] {
+    background-color: var(--surface-panel);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .view:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .sides {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--_gap);
+    min-inline-size: 0;
+  }
+
+  .root[data-fill] > .sides {
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+  }
+
+  .fields,
+  .source {
+    min-inline-size: 0;
+  }
+
+  /* The fields' panels, one under the other. */
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--_gap);
+  }
+
+  .root[data-fill] :is(.fields, .source) {
+    min-block-size: 0;
+    overflow-y: auto;
+  }
+
+  /*
+   * One side at a time. The other stays laid out under it, only out of sight: it keeps its
+   * draft, and where it was scrolled to.
+   */
+  .root[data-view='fields'] .source,
+  .root[data-view='source'] .fields {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    overflow: hidden;
+  }
+
+  /* Both fit: the source beside the fields, in sight while they scroll. */
+  @container inspector (width >= 52rem) {
+    .views {
+      display: none;
+    }
+
+    .sides {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .root[data-fill] > .sides {
+      align-items: stretch;
+    }
+
+    .root[data-view] :is(.fields, .source) {
+      position: static;
+      visibility: visible;
+      overflow: visible;
+    }
+
+    .root[data-fill][data-view] :is(.fields, .source) {
+      overflow-y: auto;
+    }
+
+    .root[data-view]:not([data-fill]) .source {
+      position: sticky;
+      inset-block-start: 0;
+    }
+  }
+}

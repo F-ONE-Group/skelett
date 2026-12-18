@@ -12,16 +12,30 @@
   }
 
   .title {
+    min-inline-size: 0;
     margin: 0;
     font-size: var(--font-size-xl);
     font-weight: var(--font-weight-semibold);
     line-height: var(--line-height-heading);
+    overflow-wrap: anywhere;
+  }
+
+  /* One group beside the title: its badges wrap among themselves before the group leaves it. */
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
   }
 
   .actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--space-2);
+    min-inline-size: 0;
     margin-inline-start: auto;
   }
 }

@@ -1,10 +1,14 @@
-import { use, useId } from 'react'
+import { Children, use, useId } from 'react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
+import { headingLine } from '../../utils/headingLine'
 import { LevelContext } from '../level'
+import { StateLines } from '../state-lines'
+import type { StateLinesProps } from '../state-lines'
 import styles from './Section.module.css'
 
-export interface SectionProps extends Omit<ComponentPropsWithRef<'section'>, 'title'> {
+export interface SectionProps
+  extends Omit<ComponentPropsWithRef<'section'>, 'title'>, StateLinesProps {
   /** Names the section, as a heading over it and to screen readers as a region. */
   title: ReactNode
   /** A number beside the title, such as how many items the section holds. */
@@ -17,8 +21,20 @@ export interface SectionProps extends Omit<ComponentPropsWithRef<'section'>, 'ti
  * A part of a page under its own heading, for what is long or wide: a list of the record's
  * related rows, a route's stops, a table. It takes the whole width its page gives it. Below the
  * heading its panels fill the page's columns, and anything else is as wide as the section.
+ * With nothing in it, it is its heading alone, with its count and what adds to it; its hint,
+ * that it is loading and why it could not be read are lines of their own under the heading.
  */
-export function Section({ title, count, actions, className, children, ...props }: SectionProps) {
+export function Section({
+  title,
+  count,
+  actions,
+  hint,
+  loading,
+  error,
+  className,
+  children,
+  ...props
+}: SectionProps) {
   const level = use(LevelContext)
   const titleId = useId()
   const Heading = `h${Math.min(level, 6)}` as 'h2'
@@ -29,7 +45,7 @@ export function Section({ title, count, actions, className, children, ...props }
       {...props}
       className={cx(styles.root, className)}
     >
-      <div className={styles.header}>
+      <div {...headingLine} className={styles.header}>
         <Heading id={titleId} className={styles.title}>
           {title}
           {/* The space keeps the count a separate word in the section's accessible name. */}
@@ -42,9 +58,12 @@ export function Section({ title, count, actions, className, children, ...props }
         </Heading>
         {actions && <div className={styles.actions}>{actions}</div>}
       </div>
-      <LevelContext value={level + 1}>
-        <div className={styles.content}>{children}</div>
-      </LevelContext>
+      <StateLines hint={hint} loading={loading} error={error} />
+      {Children.toArray(children).length > 0 && (
+        <LevelContext value={level + 1}>
+          <div className={styles.content}>{children}</div>
+        </LevelContext>
+      )}
     </section>
   )
 }

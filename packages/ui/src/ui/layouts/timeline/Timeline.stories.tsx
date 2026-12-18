@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+import { ActionMenu } from '../../components/action-group'
+import { Disclosure } from '../../components/disclosure'
 import { InlineField } from '../../components/inline-field'
 import { Panel } from '../panel'
 import { Row } from '../row'
@@ -99,4 +101,43 @@ export const Named: Story = {
       </TimelineStep>,
     ],
   },
+}
+
+/**
+ * A step's action stands at its end, beside what the step holds: it works while that is closed,
+ * as these stops are until they are opened. Several stay open at once.
+ */
+export const WithActions: Story = {
+  render: () => (
+    <Timeline>
+      {['Kufstein', 'Verona', 'Calais'].map((place, index) => (
+        <TimelineStep
+          key={place}
+          marker={index + 1}
+          action={
+            <ActionMenu
+              label={`Stop ${index + 1}: actions`}
+              actions={[
+                { key: 'up', label: 'Move up', disabled: index === 0 },
+                { key: 'down', label: 'Move down', disabled: index === 2 },
+                { key: 'remove', label: 'Remove', intent: 'danger', section: 'remove' },
+              ]}
+            />
+          }
+        >
+          <Disclosure summary={`${place} · ${index === 0 ? 'Loading' : 'Unloading'}`}>
+            <Panel>
+              <InlineField
+                type="string"
+                label="Place"
+                readOnly
+                value={place}
+                onValueChange={() => {}}
+              />
+            </Panel>
+          </Disclosure>
+        </TimelineStep>
+      ))}
+    </Timeline>
+  ),
 }

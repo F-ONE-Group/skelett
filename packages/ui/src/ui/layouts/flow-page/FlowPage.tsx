@@ -3,6 +3,20 @@ import { cx } from '../../utils/classNames'
 import { PageHeader } from '../page-header'
 import styles from './FlowPage.module.css'
 
+/**
+ * How far a step's work is, whichever step is shown and whether or not it can be opened:
+ * open, nothing of it is settled yet; stale, it changed since it was last settled; working, it
+ * is being settled now; attention, it is settled and something is left to put right; done, it
+ * is settled.
+ */
+export type FlowStepState = 'open' | 'stale' | 'working' | 'attention' | 'done'
+
+export interface FlowStepStatus {
+  state: FlowStepState
+  /** The state in the app's words, such as "Changed since the last check". */
+  label: string
+}
+
 export interface FlowStep<Key extends string = string> {
   /** Names the step to the app, such as in the URL. */
   key: Key
@@ -10,6 +24,11 @@ export interface FlowStep<Key extends string = string> {
   label: ReactNode
   /** Not reachable yet, such as every step after one that is not answered. */
   disabled?: boolean
+  /**
+   * How far the step's work is, shown on its mark. Where any step says it, no step is ticked
+   * for having been passed: a mark then says how its step stands, not where the page is.
+   */
+  status?: FlowStepStatus
 }
 
 export interface FlowPageProps<Key extends string = string> extends Omit<
@@ -20,7 +39,9 @@ export interface FlowPageProps<Key extends string = string> extends Omit<
   title: ReactNode
   /** Where the task was started from, before its name: links to the pages above it. */
   trail?: ReactNode
-  /** At the header's end, such as how the record stands, as a Badge. */
+  /** How the record stands, beside its name: Badges. */
+  status?: ReactNode
+  /** At the header's end, such as what else is done to the record: an ActionGroup. */
   actions?: ReactNode
   /**
    * The steps, in order. The app decides which there are and which can be reached: a branch is
@@ -65,6 +86,7 @@ export interface FlowSkip {
 export function FlowPage<Key extends string = string>({
   title,
   trail,
+  status,
   actions,
   steps,
   step,
@@ -78,33 +100,49 @@ export function FlowPage<Key extends string = string>({
 }: FlowPageProps<Key>) {
   const at = steps.findIndex((s) => s.key === step)
   const previous = at > 0 ? steps[at - 1] : undefined
+  // Where the steps say how they stand, a mark is its step's status; else a passed step is ticked.
+  const tracked = steps.some((s) => s.status)
   return (
     <div data-slot="flow-page" {...props} className={cx(styles.root, className)}>
-      <PageHeader title={title} actions={actions}>
+      <PageHeader title={title} status={status} actions={actions}>
         {trail}
       </PageHeader>
       <nav aria-label="Steps">
         <ol className={styles.steps}>
-          {steps.map((s, index) => (
-            <li
-              key={s.key}
-              className={styles.step}
-              data-state={index < at ? 'past' : index === at ? 'current' : 'next'}
-            >
-              <button
-                type="button"
-                className={styles.stepButton}
-                disabled={s.disabled}
-                aria-current={index === at ? 'step' : undefined}
-                onClick={() => onStep(s.key)}
+          {steps.map((s, index) => {
+            const state = tracked ? (s.status?.state ?? 'open') : index < at ? 'done' : undefined
+            return (
+              <li
+                key={s.key}
+                className={styles.step}
+                data-state={index < at ? 'past' : index === at ? 'current' : 'next'}
+                data-status={state}
+                data-tracked={tracked || undefined}
+                data-intent={
+                  !tracked
+                    ? undefined
+                    : state === 'done'
+                      ? 'success'
+                      : stateIntents[state ?? 'open']
+                }
               >
-                <span className={styles.number} aria-hidden>
-                  {index < at ? <Tick /> : index + 1}
-                </span>
-                <span className={styles.label}>{s.label}</span>
-              </button>
-            </li>
-          ))}
+                <button
+                  type="button"
+                  className={styles.stepButton}
+                  disabled={s.disabled}
+                  aria-current={index === at ? 'step' : undefined}
+                  title={s.status?.label}
+                  onClick={() => onStep(s.key)}
+                >
+                  <span className={styles.number} aria-hidden>
+                    {state === 'done' ? <Tick /> : state === 'attention' ? '!' : index + 1}
+                  </span>
+                  <span className={styles.label}>{s.label}</span>
+                  {s.status && <span className={styles.status}>{s.status.label}</span>}
+                </button>
+              </li>
+            )
+          })}
         </ol>
       </nav>
       {notice && <div className={styles.notice}>{notice}</div>}
@@ -136,6 +174,15 @@ export function FlowPage<Key extends string = string>({
       </div>
     </div>
   )
+}
+
+// The colour family of a mark whose step says how it stands.
+const stateIntents: Record<FlowStepState, 'neutral' | 'accent' | 'warning' | 'success'> = {
+  open: 'neutral',
+  stale: 'neutral',
+  working: 'accent',
+  attention: 'warning',
+  done: 'success',
 }
 
 // Layouts import no components, so the page draws its marks itself, on Lucide's grid.

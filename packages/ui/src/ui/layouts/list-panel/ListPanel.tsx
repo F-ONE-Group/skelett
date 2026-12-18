@@ -6,7 +6,10 @@ import type { PanelProps } from '../panel'
 import styles from './ListPanel.module.css'
 
 export interface ListPanelProps extends PanelProps {
-  /** Shown in a framed line while the list has no items. */
+  /**
+   * Shown in a framed line while the list has no items. Without it, an empty list is its
+   * header alone: say how many it holds as count, and what it is for as hint.
+   */
   emptyText?: ReactNode
   /** Below the items, such as a total: rows or fields, as in a Panel. */
   footer?: ReactNode
