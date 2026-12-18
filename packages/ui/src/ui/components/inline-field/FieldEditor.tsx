@@ -113,16 +113,18 @@ export function FieldEditor({
   options,
   onCreated,
 }: FieldEditorProps) {
-  const { seed, commit, finish, setParseError } = edit
+  const { seed, commit, finish, cancel, draft, setParseError } = edit
   const shared = { name: view.name, describedBy: view.describedBy, error: Boolean(view.error) }
 
   if (field.type === 'longText') {
     return (
       <LongTextEditor
         {...shared}
-        initialText={seed ?? field.value ?? ''}
+        initialText={field.value ?? ''}
+        seed={seed}
         onCommit={commit}
-        onCancel={finish}
+        onCancel={cancel}
+        onDraft={draft}
       />
     )
   }
@@ -157,7 +159,8 @@ export function FieldEditor({
       placeholder={placeholder}
       seed={seed}
       onCommit={commit}
-      onCancel={finish}
+      onCancel={cancel}
+      onDraft={draft}
       onTextChange={() => setParseError(null)}
       onInvalid={() => invalid && setParseError(invalid)}
     />
