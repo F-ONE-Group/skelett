@@ -60,6 +60,22 @@ export const LongText: Story = {
   },
 }
 
+/** Read-only, a text longer than its lines scrolls within them, so all of it can be read. */
+export const LongTextReadOnly: Story = {
+  args: {
+    type: 'longText',
+    label: 'Terms of carriage',
+    lines: 4,
+    readOnly: true,
+    onValueChange: fn(),
+    value: Array.from(
+      { length: 8 },
+      (_, index) =>
+        `${index + 1}. The carrier takes the goods over as the consignment note describes them and delivers them to the consignee named in it, in the state in which they were taken over.`,
+    ).join('\n\n'),
+  },
+}
+
 export const Currency: Story = {
   args: {
     type: 'currency',
