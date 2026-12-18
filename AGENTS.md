@@ -45,7 +45,8 @@ an app pins a version of the package as that version's packed file, checked in b
   - a page that fits no archetype is a sign: a new archetype here, or a component of the app with its own css, as a planning board is.
 - responsiveness contract: nothing scrolls horizontally at 320px, and a panel looks right from there to 24rem.
 - stories: each component has its stories beside it, shown without an app's theme. from `packages/ui`, `npm run storybook`.
-- checks, from `packages/ui`: `npm run typecheck`, `npm run lint`, `npm run format:check`.
+- tests: plain logic, such as parsing and formatting, has its tests beside it as `*.test.ts`, run by node's own test runner without a dependency: `npm test`.
+- checks, from `packages/ui`: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`.
 
 ## modules
 

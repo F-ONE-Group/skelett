@@ -166,7 +166,20 @@ export type InlineFieldProps = CommonProps &
     /** Typed on the 24-hour clock, the minutes 00 when left out: "8" is 08:00. */
     | Written<'time', string>
     /** A date and a time, typed a space apart: "3.11 8". */
-    | Written<'dateTime', string>
+    | Written<
+        'dateTime',
+        string,
+        {
+          /**
+           * An IANA time zone, such as "Europe/London": the value is typed, picked and shown as
+           * its clocks show it, with the zone's name for the time of year, and is still an exact
+           * instant. Without it, the browser's own. A time its clocks skip as they go forward does
+           * not parse; one they show twice as they go back is the first. Say on the label whose
+           * time it is.
+           */
+          timeZone?: string
+        }
+      >
     /** One option from a list, stored as its value, such as a customer's id. */
     | Typed<'select', string, SelectProps>
     /** Several options from a list, stored as their values in list order of picking. */

@@ -55,7 +55,12 @@ export function InlineField(props: InlineFieldProps) {
   // A date or time's empty editor shows how to write one, with the values of the moment the
   // field appeared. The display keeps its placeholder: an example there would read as a value.
   const [now] = useState(() => new Date())
-  const hint = writingHint(props.type, locale, now)
+  const hint = writingHint(
+    props.type,
+    locale,
+    now,
+    props.type === 'dateTime' ? props.timeZone : undefined,
+  )
   const labelId = useId()
   const edit = useFieldEdit(props)
   const view = fieldView(props, edit.parseError ?? props.error, labelId)
@@ -294,7 +299,7 @@ function formatValue(props: ValueFieldProps, locale: string, options: SelectOpti
     case 'time':
       return formatTime(props.value, locale)
     case 'dateTime':
-      return formatDateTime(props.value, locale)
+      return formatDateTime(props.value, locale, props.timeZone)
     case 'select':
       return label(props.value)
     case 'multiSelect':

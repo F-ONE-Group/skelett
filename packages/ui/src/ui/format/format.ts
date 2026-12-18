@@ -95,26 +95,90 @@ export function parseTimeText(text: string): string | undefined {
   return hours < 24 && minutes < 60 ? `${pad(hours)}:${pad(minutes)}` : undefined
 }
 
+/** What a clock in an IANA time zone, such as "Europe/London", shows at an instant. */
+function wallClock(instant: number, timeZone: string): { date: string; clock: string } {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(instant)
+      .map(({ type, value }) => [type, value]),
+  )
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    clock: `${parts.hour}:${parts.minute}`,
+  }
+}
+
+/** How far ahead of UTC the zone's clocks are at an instant, in milliseconds. */
+function offsetAt(instant: number, timeZone: string): number {
+  const minute = instant - (((instant % 60_000) + 60_000) % 60_000)
+  const { date, clock } = wallClock(minute, timeZone)
+  return Date.parse(`${date}T${clock}:00Z`) - minute
+}
+
+/**
+ * The instant a zone's clocks show a date ("YYYY-MM-DD") and a time ("HH:mm") at. Where they show
+ * it twice, as they go back, it is the first time; where they skip it, as they go forward, there
+ * is none.
+ */
+function zonedInstant(date: string, clock: string, timeZone: string): number | undefined {
+  const asUtc = Date.parse(`${date}T${clock}:00Z`)
+  const day = 86_400_000
+  // The offsets before and after a change of the clocks near it: one of them is in force.
+  const offsets = new Set([offsetAt(asUtc - day, timeZone), offsetAt(asUtc + day, timeZone)])
+  const shown = [...offsets]
+    .map((offset) => asUtc - offset)
+    .filter((instant) => {
+      const at = wallClock(instant, timeZone)
+      return at.date === date && at.clock === clock
+    })
+  return shown.length > 0 ? Math.min(...shown) : undefined
+}
+
 /**
  * Reads a typed date and time a space apart, each as parseDateText and parseTimeText do: "3.11 8"
- * is 08:00 on 3 November. Without a time, it is the start of the day. Returns an ISO string, or
- * undefined.
+ * is 08:00 on 3 November. Without a time, it is the start of the day. It is the time the clocks
+ * of timeZone show, an IANA time zone such as "Europe/London", and the browser's own without one;
+ * what is left out of the date is filled in from today there. Returns an ISO string, or undefined,
+ * as for a time the clocks skip as they go forward. A time they show twice as they go back is the
+ * first.
  */
 export function parseDateTimeText(
   text: string,
   locale: string,
   today = new Date(),
+  timeZone?: string,
 ): string | undefined {
   const [day = '', time = '0', ...rest] = text.trim().split(/[\s,]+/)
-  const date = parseDateText(day, locale, today)
+  const date = parseDateText(
+    day,
+    locale,
+    timeZone ? parseDate(wallClock(today.getTime(), timeZone).date) : today,
+  )
   const clock = parseTimeText(time)
   if (rest.length > 0 || !date || !clock) return undefined
-  // Without an offset, the text reads as local time.
-  return new Date(`${date}T${clock}`).toISOString()
+  // Without a time zone, the text reads as local time.
+  if (!timeZone) return new Date(`${date}T${clock}`).toISOString()
+  const instant = zonedInstant(date, clock, timeZone)
+  return instant === undefined ? undefined : new Date(instant).toISOString()
 }
 
-/** A date-time in the locale's digits, for editing: "03.11.2026 08:30" in de-AT. */
-export function dateTimeText(iso: string, locale: string): string {
+/**
+ * A date-time in the locale's digits, for editing: "03.11.2026 08:30" in de-AT, as the clocks of
+ * timeZone show it, and the browser's own without one.
+ */
+export function dateTimeText(iso: string, locale: string, timeZone?: string): string {
+  if (timeZone) {
+    const { date, clock } = wallClock(Date.parse(iso), timeZone)
+    return `${dateText(date, locale)} ${clock}`
+  }
   const date = new Date(iso)
   return `${dateText(toDateString(date), locale)} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
@@ -192,10 +256,26 @@ export function formatTime(value: string, locale: string): string {
   )
 }
 
-export function formatDateTime(value: string, locale: string): string {
+/**
+ * As the clocks of timeZone show it, with the zone's name for the time of year, such as BST, so
+ * an hour the clocks show twice reads as which it is. The browser's own time without one.
+ */
+export function formatDateTime(value: string, locale: string, timeZone?: string): string {
+  if (!timeZone)
+    return new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      hourCycle: 'h23',
+    }).format(new Date(value))
+  // dateStyle and timeStyle take no timeZoneName, so the parts are named.
   return new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    timeZone,
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
     hourCycle: 'h23',
+    timeZoneName: 'short',
   }).format(new Date(value))
 }

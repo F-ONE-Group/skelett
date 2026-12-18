@@ -55,10 +55,12 @@ export function writingHint(
   type: InlineFieldProps['type'],
   locale: string,
   now: Date,
+  /** The date-time's time zone, whose clocks the example shows. */
+  timeZone?: string,
 ): string | undefined {
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
   if (type === 'date') return dateText(toDateString(now), locale)
   if (type === 'time') return time
-  if (type === 'dateTime') return dateTimeText(now.toISOString(), locale)
+  if (type === 'dateTime') return dateTimeText(now.toISOString(), locale, timeZone)
   return undefined
 }
