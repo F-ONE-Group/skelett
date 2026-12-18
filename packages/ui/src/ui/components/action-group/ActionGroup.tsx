@@ -78,7 +78,6 @@ export function ActionMenu({
             className={className}
           />
         }
-        data-slot="action-menu"
         aria-label={label}
         title={label}
         disabled={disabled}
@@ -141,7 +140,7 @@ const roomForSecond = 40
 /**
  * What is done to a record or a part of a page, as a group at the end of its heading: the main
  * action as a button, the second as a button where there is room for it, and the rest under
- * More actions. The group answers to the width of the heading it is in, not the screen's, so
+ * More actions. An action of the danger intent is outlined wherever it stands. The group answers to the width of the heading it is in, not the screen's, so
  * it is the same in a narrow pane as on a phone: every action stays reachable, by the menu.
  */
 export function ActionGroup({ actions, label = moreActions, size, className }: ActionGroupProps) {
@@ -169,7 +168,8 @@ export function ActionGroup({ actions, label = moreActions, size, className }: A
           key={action.key}
           type="button"
           size={size}
-          variant={index === 0 ? 'solid' : 'outline'}
+          // What cannot be undone never stands as the main button, even when it is the first.
+          variant={index === 0 && action.intent !== 'danger' ? 'solid' : 'outline'}
           intent={action.intent ?? (index === 0 ? 'accent' : 'neutral')}
           disabled={action.disabled}
           loading={action.loading}
