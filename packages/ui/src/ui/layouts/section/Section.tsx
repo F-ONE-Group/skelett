@@ -1,6 +1,7 @@
 import { Children, use, useId } from 'react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
+import { headingLine } from '../../utils/headingLine'
 import { LevelContext } from '../level'
 import { StateLines } from '../state-lines'
 import type { StateLinesProps } from '../state-lines'
@@ -44,7 +45,7 @@ export function Section({
       {...props}
       className={cx(styles.root, className)}
     >
-      <div className={styles.header}>
+      <div {...headingLine} className={styles.header}>
         <Heading id={titleId} className={styles.title}>
           {title}
           {/* The space keeps the count a separate word in the section's accessible name. */}

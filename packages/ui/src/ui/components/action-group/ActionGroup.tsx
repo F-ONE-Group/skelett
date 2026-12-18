@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
+import { headingLineOf } from '../../utils/headingLine'
 import { Button } from '../button'
 import type { ButtonSize } from '../button'
 import {
@@ -140,16 +141,17 @@ const roomForSecond = 40
 /**
  * What is done to a record or a part of a page, as a group at the end of its heading: the main
  * action as a button, the second as a button where there is room for it, and the rest under
- * More actions. An action of the danger intent is outlined wherever it stands. The group answers to the width of the heading it is in, not the screen's, so
- * it is the same in a narrow pane as on a phone: every action stays reachable, by the menu.
+ * More actions. An action of the danger intent is outlined wherever it stands. The group answers
+ * to the width of the heading it is in, a page's, a section's or an open record's, not the
+ * screen's, so it is the same in a narrow pane as on a phone: every action stays reachable, by
+ * the menu. Anywhere else it answers to the width of what holds it.
  */
 export function ActionGroup({ actions, label = moreActions, size, className }: ActionGroupProps) {
   const [roomy, setRoomy] = useState(false)
-  // Measured on what holds the group: a page's heading, or else its parent.
+  // Measured on the heading line the group stands in, or else on its parent.
   const measure = (element: HTMLDivElement | null) => {
     if (!element) return
-    const bounds =
-      element.closest<HTMLElement>('[data-slot="page-header"]') ?? element.parentElement
+    const bounds = headingLineOf(element) ?? element.parentElement
     if (!bounds) return
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     const observer = new ResizeObserver(([entry]) =>

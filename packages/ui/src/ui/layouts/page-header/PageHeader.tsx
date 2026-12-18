@@ -1,6 +1,7 @@
 import { use, useEffect } from 'react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
+import { headingLine } from '../../utils/headingLine'
 import { PageTitleContext } from './context'
 import styles from './PageHeader.module.css'
 
@@ -39,6 +40,7 @@ export function PageHeader({
     <header
       data-slot="page-header"
       data-titled={title ? '' : undefined}
+      {...headingLine}
       {...props}
       className={cx(styles.root, className)}
     >

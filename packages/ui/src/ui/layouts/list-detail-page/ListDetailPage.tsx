@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
+import { headingLine } from '../../utils/headingLine'
 import { PageHeader } from '../page-header'
 import styles from './ListDetailPage.module.css'
 
@@ -100,7 +101,7 @@ export function ListDetailPage({
         </div>
         {open && (
           <section ref={pane} tabIndex={-1} aria-label="Open record" className={styles.detail}>
-            <div className={styles.bar}>
+            <div {...headingLine} className={styles.bar}>
               <button type="button" className={styles.back} onClick={onClose}>
                 <BackArrow />
                 Back
