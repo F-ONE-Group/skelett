@@ -37,6 +37,11 @@
     transition: translate var(--duration-normal) var(--ease-standard);
   }
 
+  /* As wide as a form, whatever the screen. */
+  .content[data-width='narrow'] {
+    inline-size: min(100%, var(--sheet-width, 30rem));
+  }
+
   /* Base UI sets these while the sheet enters and leaves; motion tokens drop to 0ms when reduced. */
   .overlay[data-starting-style],
   .overlay[data-ending-style] {
