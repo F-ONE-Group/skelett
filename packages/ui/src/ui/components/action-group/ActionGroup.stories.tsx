@@ -32,7 +32,7 @@ export const InHeading: Story = {
 export const Narrow: Story = {
   args: { actions },
   render: (args) => (
-    <div style={{ inlineSize: '20rem' }}>
+    <div style={{ inlineSize: '20rem', maxInlineSize: '100%' }}>
       <PageHeader title="Shipment SHP-1042" actions={<ActionGroup {...args} />} />
     </div>
   ),

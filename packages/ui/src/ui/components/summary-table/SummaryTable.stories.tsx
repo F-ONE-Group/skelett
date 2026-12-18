@@ -65,7 +65,7 @@ export const Wide: Story = {
 export const InAPanelColumn: Story = {
   args: { label: '', rows: [], rowKey: () => '', columns: [] },
   render: () => (
-    <div style={{ inlineSize: '20rem' }}>
+    <div style={{ inlineSize: '20rem', maxInlineSize: '100%' }}>
       <TablePanel title="To invoice" count={lines.length}>
         {table}
       </TablePanel>
@@ -102,7 +102,7 @@ export const WithActions: Story = {
 export const EmptyLoadingFailed: Story = {
   args: { label: '', rows: [], rowKey: () => '', columns: [] },
   render: () => (
-    <div style={{ display: 'grid', gap: '1.5rem', inlineSize: '20rem' }}>
+    <div style={{ display: 'grid', gap: '1.5rem', inlineSize: '20rem', maxInlineSize: '100%' }}>
       <TablePanel title="Invoices" count={0} />
       <TablePanel title="Invoices" loading />
       <TablePanel title="Invoices" error="The invoices could not be read." />
