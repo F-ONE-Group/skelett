@@ -1,0 +1,23 @@
+@layer components {
+  .line {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-tight);
+    overflow-wrap: anywhere;
+  }
+
+  .line[data-kind='error'] {
+    color: var(--danger-text);
+  }
+
+  /* A row of a panel, framed like the fields it stands among. */
+  .line[data-framed] {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: var(--control-height-sm);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--border-strong);
+  }
+}

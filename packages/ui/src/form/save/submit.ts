@@ -20,9 +20,17 @@ export function setUnparsed(form: AnyFormApi, name: string, message: string | nu
 }
 
 /**
+ * Asks what hides a field to show it, such as a closed Disclosure: the event goes up from the
+ * field, and a holder that opens for it cancels it. The UI's reveal.ts has the same name for
+ * it; the form layer imports no UI, so the name is said here again.
+ */
+const revealEvent = 'skelett:reveal'
+
+/**
  * Focuses the first field, in page order, that needs fixing (unparsed text, a failed rule or a
  * shown issue): its display button or its open editor. Fields are found by their data-name; a
- * field editing several form fields lists their names, separated by spaces.
+ * field editing several form fields lists their names, separated by spaces. A field inside
+ * something closed is shown first, and focused once that has opened.
  */
 function focusFirstInvalid(form: AnyFormApi, element: ParentNode) {
   const names = new Set(unparsed.get(form.store)?.keys())
@@ -34,7 +42,12 @@ function focusFirstInvalid(form: AnyFormApi, element: ParentNode) {
     if (!(field.dataset.name ?? '').split(' ').some((name) => names.has(name))) continue
     const target = field.querySelector<HTMLElement>('input, textarea, button:not(:disabled)')
     if (!target) continue
-    target.focus()
+    const opened = !field.dispatchEvent(
+      new CustomEvent(revealEvent, { bubbles: true, cancelable: true }),
+    )
+    // What opened is laid out by the frame after next; until then the field takes no focus.
+    if (opened) requestAnimationFrame(() => requestAnimationFrame(() => target.focus()))
+    else target.focus()
     return
   }
 }

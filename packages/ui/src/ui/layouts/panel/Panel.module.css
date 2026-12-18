@@ -45,6 +45,13 @@
     white-space: nowrap;
   }
 
+  .count {
+    margin-inline-start: var(--space-1);
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+    font-variant-numeric: tabular-nums;
+  }
+
   /* Buttons fill the bar's height, flush with its end. */
   .actions {
     display: flex;

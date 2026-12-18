@@ -1,0 +1,7 @@
+@layer components {
+  /* Framed like a panel's fields; the table inside brings its own padding. */
+  .body {
+    border: var(--border-width) solid var(--border-strong);
+    background-color: var(--surface-panel);
+  }
+}

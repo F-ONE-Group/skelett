@@ -19,6 +19,7 @@ const breakpoints = `${sources}ui/tokens/breakpoints.css`
 const dependencies = [
   '@base-ui/react/alert-dialog',
   '@base-ui/react/button',
+  '@base-ui/react/collapsible',
   '@base-ui/react/combobox',
   '@base-ui/react/context-menu',
   '@base-ui/react/dialog',

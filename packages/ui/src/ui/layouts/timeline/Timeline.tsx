@@ -37,6 +37,11 @@ export interface TimelineStepProps extends Omit<ComponentPropsWithRef<'li'>, 'ti
   /** A line under the title, such as the town. */
   subtitle?: ReactNode
   /**
+   * What is done with the step, at its end and level with its mark, such as an ActionMenu. It
+   * is beside what the step holds, so it works while that is closed, as in a Disclosure.
+   */
+  action?: ReactNode
+  /**
    * The step is a stretch between two others, such as a crossing: its title stands in a band
    * across the line.
    */
@@ -49,6 +54,7 @@ export function TimelineStep({
   progress,
   title,
   subtitle,
+  action,
   band,
   className,
   children,
@@ -61,6 +67,7 @@ export function TimelineStep({
       data-minor={minor || undefined}
       data-progress={progress}
       data-band={band || undefined}
+      data-action={action ? '' : undefined}
       {...props}
       className={cx(styles.step, className)}
     >
@@ -80,6 +87,7 @@ export function TimelineStep({
         )}
         {title && children ? <div className={styles.items}>{children}</div> : children}
       </div>
+      {action && <div className={styles.action}>{action}</div>}
     </li>
   )
 }
