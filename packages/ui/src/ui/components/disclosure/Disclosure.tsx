@@ -2,9 +2,9 @@ import { Collapsible } from '@base-ui/react/collapsible'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
+import { revealEvent } from '../../utils/reveal'
 import { ChevronRightIcon } from '../Icons'
 import type { Intent } from '../intent'
-import { revealEvent } from '../reveal'
 import styles from './Disclosure.module.css'
 
 export interface DisclosureProps {

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentPropsWithoutRef, KeyboardEvent, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
+import { revealEvent } from '../../utils/reveal'
 import styles from './Inspector.module.css'
 
 /** The two sides of an Inspector, which a narrow place shows one at a time. */
@@ -37,7 +38,9 @@ export interface InspectorProps extends ComponentPropsWithoutRef<'div'> {
  * one is shown at a time, picked by name. Both stay as they were left: the fields keep their
  * draft, the source its place, and coming back to the fields gives the focus back to the
  * field that was being checked. An app shows a value's source by pointing the source at it
- * and setting view to 'source', which changes nothing where both are in sight.
+ * and setting view to 'source', which changes nothing where both are in sight. A field on the
+ * side out of sight that has to be shown, such as one a refused save points to, brings its
+ * side into sight first (see focusField).
  */
 export function Inspector({
   source,
@@ -94,6 +97,22 @@ export function Inspector({
     setOwn(next)
     onViewChange?.(next)
   }
+
+  // Something on the side out of sight asks to be seen: show its side, and say so by cancelling
+  // the event.
+  useEffect(() => {
+    const element = root.current
+    if (!element) return
+    const onReveal = (event: Event) => {
+      const asking = event.target as Node
+      const side = ([fields, sourcePane] as const).find((pane) => pane.current?.contains(asking))
+      if (!side?.current || getComputedStyle(side.current).visibility !== 'hidden') return
+      event.preventDefault()
+      show(side === fields ? 'fields' : 'source')
+    }
+    element.addEventListener(revealEvent, onReveal)
+    return () => element.removeEventListener(revealEvent, onReveal)
+  })
 
   const views: { key: InspectorView; label: string }[] = [
     { key: 'fields', label: fieldsLabel },
