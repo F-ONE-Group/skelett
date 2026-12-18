@@ -234,7 +234,6 @@
     -webkit-line-clamp: none;
     max-block-size: calc(var(--_lines) * 1.25em);
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
   /* The frame shows focus. */
