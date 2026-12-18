@@ -1,0 +1,16 @@
+@layer components {
+  /* As a list page, it takes the height its frame has left, and gives it to the inspector. */
+  .root {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 99rem;
+    margin-inline: auto;
+  }
+
+  .notice {
+    margin-block-end: var(--space-6);
+  }
+}

@@ -1,0 +1,157 @@
+@layer components {
+  /*
+   * As a list page, it takes the height its frame has left and is as wide as one. It answers
+   * to its own width, not the screen's: in a narrow pane on a large screen the record stands
+   * in place of the list, as on a phone.
+   */
+  .root {
+    --_gap: var(--space-6);
+
+    container: list-detail-page / inline-size;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 99rem;
+    margin-inline: auto;
+  }
+
+  .notice {
+    margin-block-end: var(--_gap);
+  }
+
+  /* As tall as what is left, and never less than most of the screen, as a list page's list. */
+  .body {
+    position: relative;
+    display: grid;
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--_gap);
+    min-block-size: min(36rem, 85dvh);
+  }
+
+  .list {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    min-block-size: 0;
+    outline: none;
+  }
+
+  /*
+   * The record in place of the list. The list stays laid out under it, only out of sight: it
+   * keeps its rows, what narrows them and where it was scrolled to.
+   */
+  .root[data-open] .list {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+  }
+
+  .detail {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+    outline: none;
+  }
+
+  /* The record's heading stays in sight over the record, which scrolls under it. */
+  .bar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding-block-end: var(--space-4);
+    border-block-end: var(--border-width) solid var(--border-strong);
+  }
+
+  .detailTitle {
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-heading);
+    overflow-wrap: anywhere;
+  }
+
+  .detailActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+
+  .back,
+  .close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-block-size: var(--control-height-sm);
+    padding-inline: var(--space-3);
+    border: var(--border-width) solid var(--border-strong);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-panel);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+  }
+
+  .close {
+    display: none;
+    inline-size: var(--control-height-sm);
+    padding: 0;
+  }
+
+  :is(.back, .close):hover {
+    background-color: var(--surface-hover);
+  }
+
+  :is(.back, .close):focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  /* The record's panels, one under the other. Room at the end for a focus ring. */
+  .record {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--_gap);
+    min-block-size: 0;
+    padding-block: var(--space-5);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Both fit: the list keeps its place, and the record stands beside it. */
+  @container list-detail-page (width >= 64rem) {
+    .root[data-open] .body {
+      grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr);
+    }
+
+    .root[data-open] .list {
+      position: static;
+      visibility: visible;
+    }
+
+    .back {
+      display: none;
+    }
+
+    .close {
+      display: inline-flex;
+    }
+  }
+}

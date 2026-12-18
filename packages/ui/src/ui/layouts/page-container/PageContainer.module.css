@@ -30,7 +30,12 @@
   }
 
   /* A page that is an archetype is as wide as its content needs, and says so itself. */
-  .root:has([data-slot='record-page'], [data-slot='list-page']) {
+  .root:has(
+    [data-slot='record-page'],
+    [data-slot='list-page'],
+    [data-slot='list-detail-page'],
+    [data-slot='inspector-page']
+  ) {
     max-inline-size: none;
   }
 
