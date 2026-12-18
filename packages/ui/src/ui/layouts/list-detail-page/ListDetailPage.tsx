@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { use, useEffect, useLayoutEffect, useRef } from 'react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
 import { headingLine } from '../../utils/headingLine'
+import { LevelContext } from '../level'
 import { PageHeader } from '../page-header'
 import styles from './ListDetailPage.module.css'
 
@@ -22,6 +23,14 @@ export interface ListDetailPageProps extends Omit<ComponentPropsWithRef<'div'>, 
    * opens no other record in its place.
    */
   detail?: ReactNode
+  /**
+   * Tells the open record from the others, such as its id. With it, a record opens at its top
+   * whatever the one before it was scrolled to, and closing gives the focus back to its own
+   * row, not to the row of the record that was opened first. A record reached without its row,
+   * as by Next, has its row found by the list's mark on it: aria-current on the row's link or
+   * button, or on the row that holds one.
+   */
+  detailKey?: string | number
   /** Names the open record over it, such as its name or subject. */
   detailTitle?: ReactNode
   /**
@@ -42,7 +51,8 @@ export interface ListDetailPageProps extends Omit<ComponentPropsWithRef<'div'>, 
  * stands in place of the list, with Back over it. The list is never taken away: it keeps what
  * it was narrowed and sorted by and where it was scrolled to, and closing the record gives the
  * focus back to the row that opened it. The app says which record is open, by its key and not
- * by its place, so sorting or reading the list again keeps it open.
+ * by its place, so sorting or reading the list again keeps it open; it says the key here too,
+ * as detailKey, so the page knows when another record takes the open one's place.
  */
 export function ListDetailPage({
   title,
@@ -51,6 +61,7 @@ export function ListDetailPage({
   actions,
   notice,
   detail,
+  detailKey,
   detailTitle,
   detailActions,
   onClose,
@@ -61,9 +72,27 @@ export function ListDetailPage({
   const open = detail !== undefined && detail !== null && detail !== false
   const list = useRef<HTMLDivElement>(null)
   const pane = useRef<HTMLElement>(null)
+  const record = useRef<HTMLDivElement>(null)
+  const level = use(LevelContext)
+  const Heading = `h${Math.min(level, 6)}` as 'h2'
   // What had the focus in the list when the record opened: the row that opened it.
   const opener = useRef<HTMLElement | null>(null)
   const wasOpen = useRef(open)
+  const shownKey = useRef(detailKey)
+  // Another record took the open one's place: it starts at its top, and its row is the one to
+  // go back to. Before the browser paints it, so it is not seen where the last one was left.
+  useLayoutEffect(() => {
+    if (detailKey === shownKey.current) return
+    shownKey.current = detailKey
+    // Opening and closing are the effect's below.
+    if (!open || !wasOpen.current) return
+    if (record.current) record.current.scrollTop = 0
+    const active = document.activeElement
+    opener.current =
+      active instanceof HTMLElement && list.current?.contains(active)
+        ? active
+        : ((list.current && markedRow(list.current)) ?? opener.current)
+  }, [detailKey, open])
   useEffect(() => {
     if (open === wasOpen.current) return
     wasOpen.current = open
@@ -106,18 +135,31 @@ export function ListDetailPage({
                 <BackArrow />
                 Back
               </button>
-              {detailTitle && <h2 className={styles.detailTitle}>{detailTitle}</h2>}
+              {detailTitle && <Heading className={styles.detailTitle}>{detailTitle}</Heading>}
               {detailActions && <div className={styles.detailActions}>{detailActions}</div>}
               <button type="button" aria-label="Close" className={styles.close} onClick={onClose}>
                 <Cross />
               </button>
             </div>
-            <div className={styles.record}>{detail}</div>
+            {/* Under the record's name, its panels' titles are a level down. */}
+            <LevelContext value={detailTitle ? level + 1 : level}>
+              <div ref={record} className={styles.record}>
+                {detail}
+              </div>
+            </LevelContext>
           </section>
         )}
       </div>
     </div>
   )
+}
+
+/** What takes the focus in the row the list marks as the open record's, if it marks one. */
+function markedRow(list: HTMLElement): HTMLElement | null {
+  const focusable = 'a[href], button, [tabindex]'
+  const marked = list.querySelector<HTMLElement>('[aria-current]:not([aria-current="false"])')
+  if (!marked) return null
+  return marked.matches(focusable) ? marked : marked.querySelector<HTMLElement>(focusable)
 }
 
 // Layouts import no components, so the page draws its two marks itself, on Lucide's grid.

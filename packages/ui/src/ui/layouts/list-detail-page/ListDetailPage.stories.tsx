@@ -75,6 +75,7 @@ export const Notes: Story = {
       <ListDetailPage
         title="Notes"
         onClose={() => setOpenId(null)}
+        detailKey={open?.id}
         detailTitle={open?.subject}
         detailActions={
           <ActionGroup
