@@ -53,8 +53,17 @@ export function skelettStylelint({ themeDirectories = [] } = {}) {
         'color-mix',
       ],
       'declaration-property-value-disallowed-list': [
-        { '/.*/': ['/var\\(\\s*--(palette|brand)-/'] },
-        { message: 'Use semantic color roles; --palette-* and --brand-* are internal to themes.' },
+        {
+          '/.*/': ['/var\\(\\s*--(palette|brand)-/'],
+          // visible shows through whatever hides what holds it, such as a tab out of sight.
+          visibility: ['visible'],
+        },
+        {
+          message: (property) =>
+            property === 'visibility'
+              ? 'Use visibility: inherit to show again: visible shows through a holder that is hidden, such as a workspace tab out of sight.'
+              : 'Use semantic color roles; --palette-* and --brand-* are internal to themes.',
+        },
       ],
     },
     overrides: [

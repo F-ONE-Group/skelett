@@ -108,9 +108,10 @@
       align-items: stretch;
     }
 
+    /* In sight as far as what holds the inspector is: a tab out of sight hides it too. */
     .root[data-view] :is(.fields, .source) {
       position: static;
-      visibility: visible;
+      visibility: inherit;
       overflow: visible;
     }
 

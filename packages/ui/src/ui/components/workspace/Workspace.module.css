@@ -259,7 +259,9 @@
     visibility: hidden;
   }
 
+  /* The one place that says visible: the pane is what the rest inherits being in sight from. */
   .pane[data-active] {
+    /* stylelint-disable-next-line declaration-property-value-disallowed-list */
     visibility: visible;
   }
 
