@@ -78,7 +78,8 @@ export const LongTextReadOnly: Story = {
 
 function NextAsTyped() {
   const [reference, setReference] = useState<string | null>(null)
-  const [typed, setTyped] = useState<string | null>(null)
+  // What the field would commit as it stands: its value, until something is typed.
+  const [typed, setTyped] = useState<string | null | undefined>(reference)
   return (
     <div style={{ display: 'grid', gap: '1rem', maxWidth: '20rem' }}>
       <InlineField

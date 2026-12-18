@@ -58,12 +58,12 @@ type Typed<Type extends string, Value, Extra = object> = {
   /** Called once per committed edit, not per keystroke; null clears the value. */
   onValueChange: (value: Value | null) => void
   /**
-   * Called as text is typed, with the value it would commit, and with the value again when the
-   * edit is cancelled: for what follows the field as it is typed, such as a step's Next that
-   * waits for a required field. Text that does not parse reports nothing. The value changes only
-   * through onValueChange.
+   * Called as text is typed, with the value it would commit: null for none, and undefined for
+   * text that does not parse, such as "12a" for a number. Called with the value again when the
+   * edit is cancelled. For what follows the field as it is typed, such as a step's Next that
+   * waits for a required field. The value changes only through onValueChange.
    */
-  onDraftChange?: (value: Value | null) => void
+  onDraftChange?: (value: Value | null | undefined) => void
 } & Extra
 
 interface CommonProps {

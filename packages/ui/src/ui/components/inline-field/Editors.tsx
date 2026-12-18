@@ -26,8 +26,8 @@ export interface TextEditorProps<T> {
   onCancel: (end: EditEnd) => void
   /** Any edit clears the parse error until the next commit. */
   onTextChange: () => void
-  /** The value the text typed so far parses to, as it is typed. */
-  onDraft?: (value: T) => void
+  /** The value the text typed so far parses to, as it is typed: undefined when it does not. */
+  onDraft?: (value: T | undefined) => void
   /** Marks the input invalid: a parse error, or the error the field was given. */
   error?: boolean
   name: AccessibleName
@@ -94,9 +94,7 @@ function useTextEdit<T>({
   // The text typed to start the edit is a draft as well.
   const [seeded] = useState(() => seed !== undefined)
   useEffect(() => {
-    if (!seeded) return
-    const parsed = parse(seed ?? '')
-    if (parsed !== undefined) onDraft?.(parsed)
+    if (seeded) onDraft?.(parse(seed ?? ''))
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the edit starts
   }, [seeded])
   // The text last committed, so a blur after Enter does not commit it again.
@@ -121,8 +119,7 @@ function useTextEdit<T>({
       setText(typed)
       submitted.current = null
       onTextChange()
-      const parsed = parse(typed)
-      if (parsed !== undefined) onDraft?.(parsed)
+      onDraft?.(parse(typed))
     },
     onBlur: () => commit('pointer'),
     onKeyDown: (event: KeyboardEvent) => {
