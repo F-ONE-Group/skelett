@@ -132,7 +132,6 @@
     min-block-size: 0;
     padding-block: var(--space-5);
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
   /* Both fit: the list keeps its place, and the record stands beside it. */

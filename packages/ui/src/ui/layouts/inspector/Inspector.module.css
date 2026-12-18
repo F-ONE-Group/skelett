@@ -79,7 +79,6 @@
   .root[data-fill] :is(.fields, .source) {
     min-block-size: 0;
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
   /*
