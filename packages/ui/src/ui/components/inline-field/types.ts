@@ -59,6 +59,21 @@ type Typed<Type extends string, Value, Extra = object> = {
   onValueChange: (value: Value | null) => void
 } & Extra
 
+/** A value written as text, which what follows the field can follow as it is typed. */
+type Written<Type extends string, Value, Extra = object> = Typed<
+  Type,
+  Value,
+  {
+    /**
+     * Called as text is typed, with the value it would commit: null for none, and undefined for
+     * text that does not parse, such as "12a" for a number. Called with the value again when the
+     * edit is cancelled. For what follows the field as it is typed, such as a step's Next that
+     * waits for a required field. The value changes only through onValueChange.
+     */
+    onDraftChange?: (value: Value | null | undefined) => void
+  } & Extra
+>
+
 interface CommonProps {
   /**
    * A caption at the top of the field's frame. Without one, the field is a single line, for
@@ -111,7 +126,7 @@ interface CommonProps {
 
 export type InlineFieldProps = CommonProps &
   (
-    | Typed<
+    | Written<
         'string',
         string,
         {
@@ -126,7 +141,7 @@ export type InlineFieldProps = CommonProps &
      * Text nobody should read over a shoulder, such as a password: it shows as dots, and is
      * typed into a password input, which the browser may fill and offer to keep.
      */
-    | Typed<
+    | Written<
         'secret',
         string,
         {
@@ -139,19 +154,19 @@ export type InlineFieldProps = CommonProps &
      * lines tall: the value shows up to them, with an ellipsis, and edits in place, scrolling.
      * A button at the end, or Shift+F2, edits it in a larger box instead.
      */
-    | Typed<'longText', string, { /** @default 3 */ lines?: number }>
-    | Typed<'currency', string, { currency: string }>
-    | Typed<'decimal', string, { /** @default 2 */ fractionDigits?: number }>
-    | Typed<'integer', number>
+    | Written<'longText', string, { /** @default 3 */ lines?: number }>
+    | Written<'currency', string, { currency: string }>
+    | Written<'decimal', string, { /** @default 2 */ fractionDigits?: number }>
+    | Written<'integer', number>
     /**
      * Typed as the locale writes dates, what is left out filled in from today: "3.11" is
      * 3 November this year. See parseDateText.
      */
-    | Typed<'date', string>
+    | Written<'date', string>
     /** Typed on the 24-hour clock, the minutes 00 when left out: "8" is 08:00. */
-    | Typed<'time', string>
+    | Written<'time', string>
     /** A date and a time, typed a space apart: "3.11 8". */
-    | Typed<'dateTime', string>
+    | Written<'dateTime', string>
     /** One option from a list, stored as its value, such as a customer's id. */
     | Typed<'select', string, SelectProps>
     /** Several options from a list, stored as their values in list order of picking. */

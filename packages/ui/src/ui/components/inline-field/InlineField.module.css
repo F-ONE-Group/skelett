@@ -225,6 +225,22 @@
     overflow-wrap: anywhere;
   }
 
+  /*
+   * Read-only, it cannot be opened to read the rest, so it scrolls within its lines instead of
+   * ending in an ellipsis, as a text to read and accept does.
+   */
+  .root[data-type='longText'][data-readonly] .value {
+    display: block;
+    -webkit-line-clamp: none;
+    max-block-size: calc(var(--_lines) * 1.25em);
+    overflow-y: auto;
+  }
+
+  /* The frame shows focus. */
+  .root[data-type='longText'][data-readonly] .value:focus-visible {
+    outline: none;
+  }
+
   .root .editor > .longText {
     box-sizing: border-box;
     /* In the display's text size, so that editing moves nothing at any size of the editor's. */

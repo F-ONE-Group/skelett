@@ -188,7 +188,20 @@ function FieldValue(props: FieldValueProps) {
     return (
       <div className={styles.display}>
         {start}
-        {value}
+        {field.type === 'longText' && text !== null ? (
+          // It scrolls, so it is reached by the keyboard and named as the field.
+          <span
+            className={styles.value}
+            tabIndex={0}
+            role="region"
+            {...view.name}
+            aria-describedby={view.describedBy}
+          >
+            {text}
+          </span>
+        ) : (
+          value
+        )}
         {end}
       </div>
     )

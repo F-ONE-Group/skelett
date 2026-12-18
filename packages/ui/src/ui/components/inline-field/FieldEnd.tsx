@@ -113,7 +113,8 @@ function ExpandButton(props: ExpandButtonProps) {
           key={opening}
           initialText={initialText}
           onCommit={(value, end) => endExpanded(end, () => edit.commit(value, end))}
-          onCancel={(end) => endExpanded(end, () => edit.finish(end))}
+          onCancel={(end) => endExpanded(end, () => edit.cancel(end))}
+          onDraft={edit.draft}
           name={view.name}
           error={Boolean(view.error)}
         />

@@ -60,8 +60,20 @@ export interface FlowPageProps<Key extends string = string> extends Omit<
    * the second step on.
    */
   action: ReactNode
+  /**
+   * A way past the step that leaves it for later, apart from the action at the step's end: what
+   * it is called, such as "Skip for now", and in a line or two what leaving it means.
+   */
+  skip?: FlowSkip
   /** The step: Questions, Panels, a Timeline, one under the other. */
   children?: ReactNode
+}
+
+export interface FlowSkip {
+  label: ReactNode
+  onSkip: () => void
+  /** What leaving the step for later means, and where it is taken up again. */
+  note?: ReactNode
 }
 
 /**
@@ -81,6 +93,7 @@ export function FlowPage<Key extends string = string>({
   onStep,
   notice,
   action,
+  skip,
   className,
   children,
   ...props
@@ -133,7 +146,18 @@ export function FlowPage<Key extends string = string>({
         </ol>
       </nav>
       {notice && <div className={styles.notice}>{notice}</div>}
-      <div className={styles.body}>{children}</div>
+      <div className={styles.body}>
+        {children}
+        {skip && (
+          <div className={styles.skip}>
+            <button type="button" className={styles.skipButton} onClick={skip.onSkip}>
+              {skip.label}
+              <Chevron />
+            </button>
+            {skip.note && <p className={styles.skipNote}>{skip.note}</p>}
+          </div>
+        )}
+      </div>
       <div className={styles.bar}>
         {previous && (
           <button
@@ -161,7 +185,24 @@ const stateIntents: Record<FlowStepState, 'neutral' | 'accent' | 'warning' | 'su
   done: 'success',
 }
 
-// Layouts import no components, so the page draws its two marks itself, on Lucide's grid.
+// Layouts import no components, so the page draws its marks itself, on Lucide's grid.
+
+const Chevron = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="1em"
+    height="1em"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+    focusable="false"
+  >
+    <path d="m9 18 6-6-6-6" />
+  </svg>
+)
 
 const Tick = () => (
   <svg

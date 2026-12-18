@@ -271,3 +271,39 @@ export const StepStatus: Story = {
     )
   },
 }
+
+/**
+ * A step that can be left for later: Skip at its end, quieter than its action, with what leaving
+ * it means under it.
+ */
+export const Skippable: Story = {
+  args: {
+    title: 'Set up Alpen Logistik',
+    steps: [
+      { key: 'company', label: 'Company' },
+      { key: 'payment', label: 'Payment' },
+      { key: 'done', label: 'Done' },
+    ],
+    step: 'payment',
+    onStep: () => {},
+    action: <Button size="lg">Next</Button>,
+    skip: {
+      label: 'Skip for now',
+      onSkip: () => {},
+      note: 'Until payment is set up, invoices are paid by transfer. You can set it up at any time from the company’s page.',
+    },
+    children: (
+      <Question title="How are invoices paid?">
+        <Choices
+          aria-label="How are invoices paid?"
+          value={null}
+          onValueChange={() => {}}
+          options={[
+            { value: 'debit', label: 'By direct debit', description: 'Collected each month' },
+            { value: 'transfer', label: 'By transfer', description: 'Paid from each invoice' },
+          ]}
+        />
+      </Question>
+    ),
+  },
+}

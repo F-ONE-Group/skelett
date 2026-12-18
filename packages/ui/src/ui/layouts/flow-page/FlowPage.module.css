@@ -207,6 +207,52 @@
     min-inline-size: 0;
   }
 
+  /*
+   * Leaving the step for later: at its end, quieter than the step's action, with what it means in
+   * small type under it.
+   */
+  .skip {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding-block-start: var(--space-6);
+    border-block-start: var(--border-width) solid var(--border-default);
+  }
+
+  .skipButton {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  .skipButton:hover {
+    background-color: var(--surface-hover);
+  }
+
+  .skipButton:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .skipNote {
+    margin: 0;
+    max-inline-size: 36rem;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-body);
+  }
+
   /* Over the page's own background, so what scrolls under it does not show through. */
   .bar {
     position: sticky;

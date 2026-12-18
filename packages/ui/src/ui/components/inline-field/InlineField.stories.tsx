@@ -60,6 +60,48 @@ export const LongText: Story = {
   },
 }
 
+/** Read-only, a text longer than its lines scrolls within them, so all of it can be read. */
+export const LongTextReadOnly: Story = {
+  args: {
+    type: 'longText',
+    label: 'Terms of carriage',
+    lines: 4,
+    readOnly: true,
+    onValueChange: fn(),
+    value: Array.from(
+      { length: 8 },
+      (_, index) =>
+        `${index + 1}. The carrier takes the goods over as the consignment note describes them and delivers them to the consignee named in it, in the state in which they were taken over.`,
+    ).join('\n\n'),
+  },
+}
+
+function NextAsTyped() {
+  const [reference, setReference] = useState<string | null>(null)
+  // What the field would commit as it stands: its value, until something is typed.
+  const [typed, setTyped] = useState<string | null | undefined>(reference)
+  return (
+    <div style={{ display: 'grid', gap: '1rem', maxWidth: '20rem' }}>
+      <InlineField
+        type="string"
+        label="Your reference"
+        placeholder="Tour number"
+        width="100%"
+        value={reference}
+        onValueChange={setReference}
+        onDraftChange={setTyped}
+      />
+      <Button disabled={!typed?.trim()}>Next</Button>
+    </div>
+  )
+}
+
+/** Next waits for the field, and follows it as it is typed, without leaving the field first. */
+export const DraftAsTyped: Story = {
+  args: Text.args,
+  render: () => <NextAsTyped />,
+}
+
 export const Currency: Story = {
   args: {
     type: 'currency',

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, KeyboardEvent } from 'react'
 import { Input } from '../input'
 import { Textarea } from '../textarea'
@@ -9,6 +9,14 @@ export type EditEnd = 'keyboard' | 'pointer'
 
 /** Names the inline input: by the visible label's id, or by aria-label without one. */
 export type AccessibleName = { 'aria-labelledby'?: string; 'aria-label'?: string }
+
+/** The text typed to start the edit is a draft as well: reported once, as the editor appears. */
+function useSeedDraft(seed: string | undefined, onDraft: (text: string) => void) {
+  useEffect(() => {
+    if (seed !== undefined) onDraft(seed)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the edit starts
+  }, [])
+}
 
 /* Inline editors ---------------------------------------------------------------------------- */
 
@@ -26,6 +34,8 @@ export interface TextEditorProps<T> {
   onCancel: (end: EditEnd) => void
   /** Any edit clears the parse error until the next commit. */
   onTextChange: () => void
+  /** The value the text typed so far parses to, as it is typed: undefined when it does not. */
+  onDraft?: (value: T | undefined) => void
   /** Marks the input invalid: a parse error, or the error the field was given. */
   error?: boolean
   name: AccessibleName
@@ -86,8 +96,10 @@ function useTextEdit<T>({
   onInvalid,
   onCancel,
   onTextChange,
+  onDraft,
 }: TextEditorProps<T>) {
   const [text, setText] = useState(seed ?? initialText)
+  useSeedDraft(seed, (typed) => onDraft?.(parse(typed)))
   // The text last committed, so a blur after Enter does not commit it again.
   const submitted = useRef<string | null>(null)
   // Escape unmounts the input; the guard keeps a late blur from committing afterwards.
@@ -106,9 +118,11 @@ function useTextEdit<T>({
   return {
     value: text,
     onChange: (event: ChangeEvent<HTMLInputElement>) => {
-      setText(event.currentTarget.value)
+      const typed = event.currentTarget.value
+      setText(typed)
       submitted.current = null
       onTextChange()
+      onDraft?.(parse(typed))
     },
     onBlur: () => commit('pointer'),
     onKeyDown: (event: KeyboardEvent) => {
@@ -124,11 +138,18 @@ function useTextEdit<T>({
   }
 }
 
+/** Empty or blank text is no value. */
+const longTextValue = (text: string) => (text.trim() ? text : null)
+
 export interface LongTextEditorProps {
   initialText: string
+  /** Text typed to start the edit, which replaces the value's text. */
+  seed?: string
   /** Empty or blank text commits as null. */
   onCommit: (value: string | null, end: EditEnd) => void
   onCancel: (end: EditEnd) => void
+  /** The value the text typed so far commits as, as it is typed. */
+  onDraft?: (value: string | null) => void
   name: AccessibleName
   describedBy?: string
   error?: boolean
@@ -141,20 +162,23 @@ export interface LongTextEditorProps {
  */
 export function LongTextEditor({
   initialText,
+  seed,
   onCommit,
   onCancel,
+  onDraft,
   name,
   describedBy,
   error,
 }: LongTextEditorProps) {
-  const [text, setText] = useState(initialText)
+  const [text, setText] = useState(seed ?? initialText)
+  useSeedDraft(seed, (typed) => onDraft?.(longTextValue(typed)))
   // Escape and Ctrl+Enter unmount the textarea; the guard keeps a late blur from acting again.
   const ended = useRef(false)
 
   function commit(end: EditEnd) {
     if (ended.current) return
     ended.current = true
-    onCommit(text.trim() ? text : null, end)
+    onCommit(longTextValue(text), end)
   }
 
   return (
@@ -168,7 +192,11 @@ export function LongTextEditor({
         autoFocus
         // The caret goes to the end, where text is usually added.
         onFocus={(event) => event.currentTarget.setSelectionRange(text.length, text.length)}
-        onChange={(event) => setText(event.currentTarget.value)}
+        onChange={(event) => {
+          const typed = event.currentTarget.value
+          setText(typed)
+          onDraft?.(longTextValue(typed))
+        }}
         onBlur={() => commit('pointer')}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {

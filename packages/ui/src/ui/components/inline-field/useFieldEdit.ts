@@ -37,7 +37,30 @@ export function useFieldEdit(props: InlineFieldProps) {
     finish(end)
   }
 
-  return { editing, seed, refocus, setRefocus, parseError, setParseError, edit, finish, commit }
+  // What follows the field as it is typed: see onDraftChange.
+  const draft = ('onDraftChange' in props ? props.onDraftChange : undefined) as
+    | ((value: unknown) => void)
+    | undefined
+
+  /** A cancelled edit leaves the value as it was, and says so to what followed the draft. */
+  function cancel(end: EditEnd) {
+    draft?.(props.value)
+    finish(end)
+  }
+
+  return {
+    editing,
+    seed,
+    refocus,
+    setRefocus,
+    parseError,
+    setParseError,
+    edit,
+    finish,
+    commit,
+    draft,
+    cancel,
+  }
 }
 
 export type FieldEdit = ReturnType<typeof useFieldEdit>
