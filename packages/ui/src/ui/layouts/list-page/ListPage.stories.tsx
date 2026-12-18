@@ -4,6 +4,7 @@ import { Button } from '../../components/button'
 import { DataGrid } from '../../components/data-grid'
 import type { DataGridColumn } from '../../components/data-grid'
 import { InlineField } from '../../components/inline-field'
+import { Notice } from '../../components/notice'
 import { PageContainer } from '../page-container'
 import { Panel } from '../panel'
 import { Row } from '../row'
@@ -79,4 +80,18 @@ function Span() {
 /** What narrows the list leads into it, at a panel's width. */
 export const WithLead: Story = {
   args: { title: 'Shipments', lead: <Span />, children: list },
+}
+
+/** What has to be read before the list goes across the page, apart from what narrows the list. */
+export const WithNotice: Story = {
+  args: {
+    title: 'Shipments',
+    notice: (
+      <Notice intent="warning" title="Shipments are not booked for real yet">
+        What you enter here is a trial, until the account is opened.
+      </Notice>
+    ),
+    lead: <Span />,
+    children: list,
+  },
 }

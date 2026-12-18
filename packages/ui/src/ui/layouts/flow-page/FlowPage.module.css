@@ -21,6 +21,7 @@
 
   /* The steps in a line, each its number over its name, joined by a line through the numbers. */
   .steps {
+    container: flow-steps / inline-size;
     display: flex;
     margin: 0 0 var(--_gap);
     padding: 0;
@@ -112,6 +113,85 @@
   .step[data-state='current'] .label {
     color: var(--text-primary);
     font-weight: var(--font-weight-semibold);
+  }
+
+  /*
+   * A step that says how it stands: its mark is the status, in the status's colour, whichever
+   * step is shown. The shown step keeps its halo and its name in bold.
+   */
+  .step[data-tracked] .number {
+    border-color: var(--border-strong);
+    background-color: var(--surface-panel);
+    color: var(--text-secondary);
+  }
+
+  .step[data-tracked]:is([data-status='done'], [data-status='attention']) .number {
+    border-color: var(--intent-solid);
+    background-color: var(--intent-solid);
+    color: var(--intent-solid-foreground);
+  }
+
+  /* Changed since it was settled: a broken line, to be closed again. */
+  .step[data-tracked][data-status='stale'] .number {
+    border-style: dashed;
+    border-color: var(--text-secondary);
+  }
+
+  /* Being settled now: one quarter of the line goes round. */
+  .step[data-tracked][data-status='working'] .number {
+    border-color: var(--intent-soft);
+    color: var(--intent-text);
+  }
+
+  .step[data-tracked][data-status='working'] .number::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border: 2px solid transparent;
+    border-block-start-color: var(--intent-solid);
+    border-radius: 50%;
+    animation: flow-step-working 1s linear infinite;
+  }
+
+  @keyframes flow-step-working {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step[data-tracked][data-status='working'] .number::after {
+      animation: none;
+    }
+  }
+
+  /* The status in words: read out always, and in sight where the steps have room for a line. */
+  .status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @container flow-steps (width >= 36rem) {
+    .status {
+      position: static;
+      inline-size: auto;
+      max-inline-size: 100%;
+      block-size: auto;
+      margin-block-start: calc(-1 * var(--space-1));
+      overflow: visible;
+      clip-path: none;
+      color: var(--text-muted);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-regular);
+      line-height: var(--line-height-tight);
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
   }
 
   .notice {

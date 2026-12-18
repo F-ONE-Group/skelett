@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+import { Badge } from '../../components/badge'
 import { Button } from '../../components/button'
 import { InlineField } from '../../components/inline-field'
 import { ListItem, ListPanel } from '../list-panel'
@@ -81,7 +82,17 @@ function Stop({ number, place, kind }: { number: number; place: string; kind: st
 export const Order: Story = {
   args: {
     title: 'Order 1085312',
+    status: (
+      <Badge variant="soft" intent="info">
+        Confirmed
+      </Badge>
+    ),
     actions: save,
+    summary: [
+      { label: 'Route', value: 'Kufstein → Verona → Calais' },
+      { label: 'Loading', value: '10.11.2026' },
+      { label: 'Total', value: '€ 2 480.00' },
+    ],
     aside: (
       <>
         <ListPanel title="Standing knowledge">

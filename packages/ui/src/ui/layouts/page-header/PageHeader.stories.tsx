@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Badge } from '../../components/badge'
+import { Button } from '../../components/button'
 import { PageHeader } from './PageHeader'
 
 const meta = {
@@ -25,5 +27,30 @@ export const Basic: Story = {
         <span>Example app</span>
       </>
     ),
+  },
+}
+
+/**
+ * How the subject stands is one group beside the title, apart from what is done to it: narrow
+ * the canvas, and the badges wrap together before the actions do.
+ */
+export const WithStatus: Story = {
+  parameters: { layout: 'padded' },
+  args: {
+    title: 'Declaration 26AT320000E0418275',
+    status: (
+      <>
+        <Badge variant="soft" intent="warning">
+          Test
+        </Badge>
+        <Badge variant="soft" intent="success">
+          Accepted
+        </Badge>
+        <Badge variant="soft" intent="warning">
+          Overdue
+        </Badge>
+      </>
+    ),
+    actions: <Button>Save</Button>,
   },
 }

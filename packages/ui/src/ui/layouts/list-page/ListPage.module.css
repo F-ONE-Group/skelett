@@ -20,6 +20,10 @@
     max-inline-size: none;
   }
 
+  .notice {
+    margin-block-end: var(--_gap);
+  }
+
   /* Panels at a panel's width, as many beside each other as fit. */
   .lead {
     display: grid;
