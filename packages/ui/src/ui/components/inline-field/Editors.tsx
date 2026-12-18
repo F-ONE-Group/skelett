@@ -10,6 +10,14 @@ export type EditEnd = 'keyboard' | 'pointer'
 /** Names the inline input: by the visible label's id, or by aria-label without one. */
 export type AccessibleName = { 'aria-labelledby'?: string; 'aria-label'?: string }
 
+/** The text typed to start the edit is a draft as well: reported once, as the editor appears. */
+function useSeedDraft(seed: string | undefined, onDraft: (text: string) => void) {
+  useEffect(() => {
+    if (seed !== undefined) onDraft(seed)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the edit starts
+  }, [])
+}
+
 /* Inline editors ---------------------------------------------------------------------------- */
 
 export interface TextEditorProps<T> {
@@ -91,12 +99,7 @@ function useTextEdit<T>({
   onDraft,
 }: TextEditorProps<T>) {
   const [text, setText] = useState(seed ?? initialText)
-  // The text typed to start the edit is a draft as well.
-  const [seeded] = useState(() => seed !== undefined)
-  useEffect(() => {
-    if (seeded) onDraft?.(parse(seed ?? ''))
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the edit starts
-  }, [seeded])
+  useSeedDraft(seed, (typed) => onDraft?.(parse(typed)))
   // The text last committed, so a blur after Enter does not commit it again.
   const submitted = useRef<string | null>(null)
   // Escape unmounts the input; the guard keeps a late blur from committing afterwards.
@@ -135,8 +138,13 @@ function useTextEdit<T>({
   }
 }
 
+/** Empty or blank text is no value. */
+const longTextValue = (text: string) => (text.trim() ? text : null)
+
 export interface LongTextEditorProps {
   initialText: string
+  /** Text typed to start the edit, which replaces the value's text. */
+  seed?: string
   /** Empty or blank text commits as null. */
   onCommit: (value: string | null, end: EditEnd) => void
   onCancel: (end: EditEnd) => void
@@ -154,6 +162,7 @@ export interface LongTextEditorProps {
  */
 export function LongTextEditor({
   initialText,
+  seed,
   onCommit,
   onCancel,
   onDraft,
@@ -161,14 +170,15 @@ export function LongTextEditor({
   describedBy,
   error,
 }: LongTextEditorProps) {
-  const [text, setText] = useState(initialText)
+  const [text, setText] = useState(seed ?? initialText)
+  useSeedDraft(seed, (typed) => onDraft?.(longTextValue(typed)))
   // Escape and Ctrl+Enter unmount the textarea; the guard keeps a late blur from acting again.
   const ended = useRef(false)
 
   function commit(end: EditEnd) {
     if (ended.current) return
     ended.current = true
-    onCommit(text.trim() ? text : null, end)
+    onCommit(longTextValue(text), end)
   }
 
   return (
@@ -185,7 +195,7 @@ export function LongTextEditor({
         onChange={(event) => {
           const typed = event.currentTarget.value
           setText(typed)
-          onDraft?.(typed.trim() ? typed : null)
+          onDraft?.(longTextValue(typed))
         }}
         onBlur={() => commit('pointer')}
         onKeyDown={(event) => {

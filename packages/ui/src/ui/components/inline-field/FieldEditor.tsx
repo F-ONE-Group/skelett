@@ -9,7 +9,7 @@ import {
   parseTimeText,
 } from '../../format'
 import { LongTextEditor, TextEditor } from './Editors'
-import type { EditEnd, TextEditorProps } from './Editors'
+import type { TextEditorProps } from './Editors'
 import { SelectEditor } from './SelectEditor'
 import type { SelectOption } from './SelectEditor'
 import type { InlineFieldProps } from './types'
@@ -113,22 +113,15 @@ export function FieldEditor({
   options,
   onCreated,
 }: FieldEditorProps) {
-  const { seed, commit, finish, setParseError } = edit
+  const { seed, commit, finish, cancel, draft, setParseError } = edit
   const shared = { name: view.name, describedBy: view.describedBy, error: Boolean(view.error) }
-  const draft = ('onDraftChange' in field ? field.onDraftChange : undefined) as
-    | ((value: unknown) => void)
-    | undefined
-  // A cancelled edit leaves the value as it was, and says so to what followed the draft.
-  const cancel = (end: EditEnd) => {
-    draft?.(field.value)
-    finish(end)
-  }
 
   if (field.type === 'longText') {
     return (
       <LongTextEditor
         {...shared}
-        initialText={seed ?? field.value ?? ''}
+        initialText={field.value ?? ''}
+        seed={seed}
         onCommit={commit}
         onCancel={cancel}
         onDraft={draft}
