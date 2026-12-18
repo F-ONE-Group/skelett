@@ -8,11 +8,11 @@ export type InspectorView = 'fields' | 'source'
 
 export interface InspectorProps extends ComponentPropsWithoutRef<'div'> {
   /**
-   * What the fields are checked against: a PageViewer of a paper, the text of a message. The
+   * What the fields are checked against: a PageViewer of a document, the text of a letter. The
    * app says where in it to look, such as by the viewer's highlight.
    */
   source: ReactNode
-  /** Names the source's side, in a word: "Paper". */
+  /** Names the source's side, in a word: "Document". */
   sourceLabel: string
   /** Names the fields' side. @default 'Fields' */
   fieldsLabel?: string

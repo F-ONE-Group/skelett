@@ -21,7 +21,7 @@ export interface ListDetailPageProps extends Omit<ComponentPropsWithRef<'div'>, 
    * opens no other record in its place.
    */
   detail?: ReactNode
-  /** Names the open record over it, such as a message's subject. */
+  /** Names the open record over it, such as its name or subject. */
   detailTitle?: ReactNode
   /**
    * What is done with the open record, at the end of its heading: going on to the next one,

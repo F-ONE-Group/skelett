@@ -8,7 +8,7 @@ import { revealEvent } from '../reveal'
 import styles from './Disclosure.module.css'
 
 export interface DisclosureProps {
-  /** What is inside, in one line, read while it is closed: "Loading · Kufstein · 12 Nov". */
+  /** What is inside, in one line, read while it is closed: "Delivery · Linz · 12 Nov". */
   summary: ReactNode
   /** Where it stands, at the line's end: a Badge. */
   status?: ReactNode

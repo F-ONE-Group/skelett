@@ -21,7 +21,7 @@ export interface SummaryTableTotal {
 }
 
 export interface SummaryTableProps<Row> {
-  /** Names the table to assistive technology, such as "To invoice". */
+  /** Names the table to assistive technology, such as "Totals by month". */
   label: string
   rows: readonly Row[]
   /** The row's stable key, such as its id. */
@@ -36,7 +36,7 @@ export interface SummaryTableProps<Row> {
 }
 
 /**
- * Rows to read, such as the lines of an invoice: every one in sight, with no sorting, searching
+ * Rows to read, such as the lines of a statement: every one in sight, with no sorting, searching
  * or paging, an optional action at each row's end and totals under them. For rows a person
  * explores, a DataGrid; for rows they edit, a ListPanel. Where it is too narrow for its columns
  * beside each other, each row is stacked: its first column leads it, and every other value

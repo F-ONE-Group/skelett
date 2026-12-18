@@ -43,7 +43,7 @@ export interface Action {
 export interface ActionMenuProps {
   /** The actions, the usual ones first. An empty list shows nothing. */
   actions: readonly Action[]
-  /** Names the menu's button, and says what the actions are of: "Stop 2: actions". */
+  /** Names the menu's button, and says what the actions are of: "Item 2: actions". */
   label?: string
   /** @default 'sm' */
   size?: ButtonSize
