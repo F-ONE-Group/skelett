@@ -64,6 +64,8 @@ export function Inspector({
   const lastField = useRef<HTMLElement | null>(null)
   const places = useRef<Record<InspectorView, number>>({ fields: 0, source: 0 })
   const at = useRef(shown)
+  // The side was changed from its name by an arrow key: the focus then stays on the names.
+  const byArrow = useRef(false)
 
   // Where the page is scrolled to is the place of the side in sight, kept as it moves.
   useEffect(() => {
@@ -80,6 +82,8 @@ export function Inspector({
   useLayoutEffect(() => {
     if (shown === at.current) return
     at.current = shown
+    const fromNames = byArrow.current
+    byArrow.current = false
     const page = root.current && scrollerOf(root.current)
     const other = (shown === 'fields' ? sourcePane : fields).current
     // Where both sides are in sight, nothing was hidden, and nothing is put back.
@@ -88,7 +92,7 @@ export function Inspector({
       return
     }
     page?.scrollTo({ top: places.current[shown] })
-    if (shown === 'fields' && lastField.current?.isConnected)
+    if (shown === 'fields' && !fromNames && lastField.current?.isConnected)
       lastField.current.focus({ preventScroll: true })
   }, [shown])
 
@@ -122,6 +126,7 @@ export function Inspector({
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
     const next = shown === 'fields' ? 'source' : 'fields'
+    byArrow.current = true
     show(next)
     event.currentTarget.querySelector<HTMLElement>(`[data-view="${next}"]`)?.focus()
   }
