@@ -22,6 +22,8 @@ const parseMessages = {
   invalidDate: 'Enter a date, such as 3.11 or 3.11.26',
   invalidTime: 'Enter a time on the 24-hour clock, such as 8 or 14:30',
   invalidDateTime: 'Enter a date and a time, such as 3.11 14:30',
+  invalidZonedDateTime:
+    'Enter a date and a time, such as 3.11 14:30. A time skipped as the clocks go forward does not exist.',
 }
 
 // Empty text clears the value; anything else must parse.
@@ -86,9 +88,11 @@ function textSettings(field: InlineFieldProps, locale: string): TextSettings | n
       }
     case 'dateTime':
       return {
-        initialText: field.value ? dateTimeText(field.value, locale) : '',
-        parse: orNull((text) => parseDateTimeText(text, locale)),
-        invalid: parseMessages.invalidDateTime,
+        initialText: field.value ? dateTimeText(field.value, locale, field.timeZone) : '',
+        parse: orNull((text) => parseDateTimeText(text, locale, new Date(), field.timeZone)),
+        invalid: field.timeZone
+          ? parseMessages.invalidZonedDateTime
+          : parseMessages.invalidDateTime,
       }
     default:
       return null

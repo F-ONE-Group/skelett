@@ -12,7 +12,8 @@
   "files": [
     "src",
     "build",
-    "!src/**/*.stories.tsx"
+    "!src/**/*.stories.tsx",
+    "!src/**/*.test.ts"
   ],
   "type": "module",
   "exports": {
@@ -37,6 +38,7 @@
     "lint": "oxlint && stylelint \"src/**/*.css\"",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
+    "test": "node --test 'src/**/*.test.ts'",
     "storybook": "storybook dev -p 6007",
     "build-storybook": "storybook build"
   },

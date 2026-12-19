@@ -14,6 +14,8 @@ name: skelett
 roots: []
 ignore:
   - '**/*.stories.*'
+  # Tests stand beside what they test and are no part of a module, as stories are not.
+  - '**/*.test.*'
   # Tool config: it runs in Node for Vite, Storybook and the linters, and src never imports it.
   - 'packages/ui/*.config.ts'
   - 'packages/ui/*.config.js'

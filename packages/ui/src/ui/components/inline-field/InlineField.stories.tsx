@@ -102,6 +102,40 @@ export const DraftAsTyped: Story = {
   render: () => <NextAsTyped />,
 }
 
+/**
+ * Typed and shown as the clocks of a given time zone show it, whatever the browser's: London's
+ * here. The two fields stand either side of the night its clocks go back, when 01:30 comes twice;
+ * typing 01:30 that night is the first, in summer time, and the display names which it is. On the
+ * night they go forward, 01:30 does not exist and does not parse.
+ */
+export const DateTimeInTimeZone: Story = {
+  args: {
+    type: 'dateTime',
+    label: 'Departure',
+    timeZone: 'Europe/London',
+    value: '2026-10-25T00:30:00Z',
+    onValueChange: fn(),
+  },
+  render: () => (
+    <Panel title="Departure, London time">
+      <Stateful
+        type="dateTime"
+        label="Before the clocks go back"
+        timeZone="Europe/London"
+        value="2026-10-25T00:30:00Z"
+        onValueChange={fn()}
+      />
+      <Stateful
+        type="dateTime"
+        label="After the clocks go back"
+        timeZone="Europe/London"
+        value="2026-10-25T01:30:00Z"
+        onValueChange={fn()}
+      />
+    </Panel>
+  ),
+}
+
 export const Currency: Story = {
   args: {
     type: 'currency',
