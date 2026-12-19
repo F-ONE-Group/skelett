@@ -53,12 +53,20 @@
   /* The step's action in a column of its own after what the step holds, level with its mark. */
   .step[data-action] {
     grid-template-columns: var(--_marker) minmax(0, 1fr) auto;
-    column-gap: var(--space-3);
+  }
+
+  /*
+   * Where a step has an action, the others keep the room of one, so that what the steps hold
+   * ends level down the timeline.
+   */
+  .root:has(> .step[data-action]) > .step:not([data-action]) {
+    padding-inline-end: calc(var(--_marker) + var(--space-4));
   }
 
   .action {
     display: flex;
     align-items: flex-start;
+    min-inline-size: var(--_marker);
   }
 
   .marker {

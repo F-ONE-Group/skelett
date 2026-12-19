@@ -33,6 +33,29 @@
     overflow-wrap: anywhere;
   }
 
+  /*
+   * The first column names the row and takes the room that is left. Every other column is as
+   * wide as what it says, so the values stand together at the row's end, close enough to
+   * read across.
+   */
+  .table :is(th, td):first-child {
+    inline-size: 100%;
+  }
+
+  .table :is(th, td):not(:first-child) {
+    padding-inline-start: var(--space-6);
+    white-space: nowrap;
+  }
+
+  /*
+   * Every row is as tall as one with a small control in it, whatever it holds: a badge or a
+   * row's action does not make its row taller than the rows of plain values.
+   */
+  .table :is(tbody, tfoot) :is(th, td) {
+    block-size: calc(var(--control-height-sm) + 2 * var(--space-1));
+    padding-block: var(--space-1);
+  }
+
   .table thead th {
     color: var(--text-muted);
     font-size: var(--font-size-xs);
@@ -70,7 +93,6 @@
 
   .actions {
     inline-size: 1%;
-    padding-block: var(--space-1);
     text-align: end;
     white-space: nowrap;
   }
@@ -104,6 +126,10 @@
 
     .table :is(tbody, tfoot) :is(th, td) {
       display: flex;
+      block-size: auto;
+      inline-size: auto;
+      padding-inline-start: var(--space-3);
+      white-space: normal;
       align-items: baseline;
       justify-content: space-between;
       gap: var(--space-4);

@@ -141,3 +141,38 @@ export const WithActions: Story = {
     </Timeline>
   ),
 }
+
+/**
+ * Only the steps between the numbered ones have an action here, such as one that adds a step
+ * there. The others keep the room of one, so what the steps hold ends level.
+ */
+export const ActionsOnSomeSteps: Story = {
+  render: () => (
+    <Timeline>
+      {['First', 'Between', 'Second', 'Between', 'Third'].map((name, index) => (
+        <TimelineStep
+          key={index}
+          marker={index % 2 === 0 ? index / 2 + 1 : '↓'}
+          action={
+            index % 2 === 1 && (
+              <ActionMenu
+                label="Between: actions"
+                actions={[{ key: 'add', label: 'Add a step here…' }]}
+              />
+            )
+          }
+        >
+          <Panel>
+            <InlineField
+              type="string"
+              label="Step"
+              readOnly
+              value={name}
+              onValueChange={() => {}}
+            />
+          </Panel>
+        </TimelineStep>
+      ))}
+    </Timeline>
+  ),
+}

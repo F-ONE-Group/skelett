@@ -68,3 +68,23 @@ export const Auto: Story = {
     </Sheet>
   ),
 }
+
+/** width="narrow": as wide as a form, for a short task, with the page it is about in view. */
+export const Narrow: Story = {
+  render: () => (
+    <Sheet>
+      <SheetTrigger render={<Button />}>Open sheet</SheetTrigger>
+      <SheetContent side="auto" width="narrow">
+        <SheetHeader>
+          <SheetTitle>Add a note</SheetTitle>
+          <SheetDescription>Cancelling leaves everything as it is.</SheetDescription>
+        </SheetHeader>
+        <SheetBody>{body.slice(0, 3)}</SheetBody>
+        <SheetFooter>
+          <SheetClose render={<Button variant="outline" intent="neutral" />}>Cancel</SheetClose>
+          <SheetClose render={<Button />}>Add note</SheetClose>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  ),
+}

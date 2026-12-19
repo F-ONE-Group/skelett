@@ -24,10 +24,13 @@
     margin-block-end: var(--_gap);
   }
 
-  /* Panels at a panel's width, as many beside each other as fit. */
+  /*
+   * Panels beside each other, as many as fit at a panel's least width. They share the page's
+   * width, so the lead ends where the list under it ends.
+   */
   .lead {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 24rem));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
     align-items: start;
     gap: var(--_gap);
     margin-block-end: var(--_gap);

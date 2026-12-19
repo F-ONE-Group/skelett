@@ -53,12 +53,20 @@ export interface SheetContentProps extends BaseDialog.Popup.Props {
    * @default 'end'
    */
   side?: 'end' | 'auto'
+  /**
+   * How much of a wide screen it takes. half: half of it, for content that grows with the
+   * screen. narrow: as wide as a form, for a short task, which leaves the page it is about in
+   * view.
+   * @default 'half'
+   */
+  width?: 'half' | 'narrow'
 }
 
 /**
  * The sheet surface: a full-height panel that slides in from the inline end. It takes the
  * whole width on small screens and half the viewport on large ones, so content such as a
- * map grows with the screen. Set --sheet-width through className for another width.
+ * map grows with the screen; width="narrow" keeps it as wide as a form. Set --sheet-width
+ * through className for another width.
  * Children are laid out as a column: a SheetHeader, a SheetBody that scrolls, then an
  * optional SheetFooter. With side="auto" it rises from the bottom on a phone.
  */
@@ -67,6 +75,7 @@ export function SheetContent({
   children,
   showCloseButton = true,
   side = 'end',
+  width = 'half',
   ...props
 }: SheetContentProps) {
   const modal = use(ModalContext)
@@ -76,6 +85,7 @@ export function SheetContent({
       <BaseDialog.Popup
         data-slot="sheet-content"
         data-side={side}
+        data-width={width}
         {...props}
         className={mergeClassName(styles.content, className)}
       >

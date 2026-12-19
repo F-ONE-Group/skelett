@@ -140,9 +140,10 @@
       grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr);
     }
 
+    /* In sight as far as what holds the page is: a tab out of sight hides it too. */
     .root[data-open] .list {
       position: static;
-      visibility: visible;
+      visibility: inherit;
     }
 
     .back {
