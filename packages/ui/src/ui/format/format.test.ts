@@ -66,3 +66,14 @@ test('what is left out of the date is filled in from today in the zone', () => {
     '2026-12-31T19:00:00.000Z',
   )
 })
+
+test('a zone with no offset from GMT is named GMT in every locale, and others keep their names', () => {
+  for (const locale of ['en-GB', 'de-AT', 'fr', 'ja']) {
+    assert.match(formatDateTime('2027-01-15T06:00:00Z', locale, london), /06:00 GMT$/)
+    assert.match(formatDateTime('2027-01-15T06:00:00Z', locale, 'Atlantic/Reykjavik'), /GMT$/)
+  }
+  assert.match(formatDateTime('2027-07-15T05:00:00Z', 'en-GB', london), /06:00 BST$/)
+  assert.match(formatDateTime('2027-07-15T05:00:00Z', 'de-AT', london), /06:00 GMT\+1$/)
+  assert.match(formatDateTime('2027-01-15T06:00:00Z', 'de-AT', 'Europe/Paris'), /07:00 MEZ$/)
+  assert.match(formatDateTime('2027-01-15T06:00:00Z', 'en-GB', 'UTC'), /06:00 UTC$/)
+})

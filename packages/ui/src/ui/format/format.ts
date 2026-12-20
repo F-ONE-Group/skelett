@@ -268,14 +268,23 @@ export function formatDateTime(value: string, locale: string, timeZone?: string)
       hourCycle: 'h23',
     }).format(new Date(value))
   // dateStyle and timeStyle take no timeZoneName, so the parts are named.
-  return new Intl.DateTimeFormat(locale, {
-    timeZone,
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    timeZoneName: 'short',
-  }).format(new Date(value))
+  return (
+    new Intl.DateTimeFormat(locale, {
+      timeZone,
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZoneName: 'short',
+    })
+      .formatToParts(new Date(value))
+      // Many locales name a zone with no offset from GMT, such as London's in winter, "GMT+0" or
+      // "UTC+0", where it has the name GMT.
+      .map(({ type, value: part }) =>
+        type === 'timeZoneName' && /^(GMT|UTC)[+\u2212-]0$/.test(part) ? 'GMT' : part,
+      )
+      .join('')
+  )
 }
