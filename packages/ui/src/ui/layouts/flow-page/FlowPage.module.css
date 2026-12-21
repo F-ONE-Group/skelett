@@ -28,24 +28,40 @@
     list-style: none;
   }
 
+  /*
+   * The steps share the width, each at least as wide as the longest word of its name, so a name
+   * breaks between its words and never inside one.
+   */
   .step {
     position: relative;
     flex: 1 1 0;
-    min-inline-size: 0;
+    min-inline-size: min-content;
   }
 
-  .step + .step::before {
+  /*
+   * The line between two numbers is drawn in halves, each step's from its number to its edge, so
+   * it joins the numbers whatever the steps' widths.
+   */
+  .step + .step::before,
+  .step:has(+ .step)::after {
     content: '';
     position: absolute;
     inset-block-start: calc(var(--_number) / 2 - 1px);
-    inset-inline: calc(-50% + var(--_number) / 2 + var(--space-2))
-      calc(50% + var(--_number) / 2 + var(--space-2));
     block-size: 2px;
     background-color: var(--border-strong);
   }
 
-  /* The line into a step reached so far. */
-  .step:not([data-state='next'])::before {
+  .step + .step::before {
+    inset-inline: 0 calc(50% + var(--_number) / 2 + var(--space-2));
+  }
+
+  .step:has(+ .step)::after {
+    inset-inline: calc(50% + var(--_number) / 2 + var(--space-2)) 0;
+  }
+
+  /* The line into a step reached so far, both halves of it. */
+  .step:not([data-state='next'])::before,
+  .step:has(+ .step:not([data-state='next']))::after {
     background-color: var(--action-solid);
   }
 
@@ -106,8 +122,11 @@
     max-inline-size: 100%;
     font-size: var(--font-size-xs);
     line-height: var(--line-height-tight);
+    /* Apart from its neighbours' names, which may stand as wide as their steps. */
+    padding-inline: var(--space-2);
+    box-sizing: border-box;
     text-align: center;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   .step[data-state='current'] .label {
