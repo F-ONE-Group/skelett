@@ -32,7 +32,15 @@ function FieldMarker({ view, visibility }: { view: FieldView; visibility: Marker
   const { hovered, setHovered, focusVisible, setFocusVisible } = visibility
   const intent = error ? 'danger' : strongestIntent(marked)
   const Icon = markerIcons[intent ?? 'info']
-  const messages = [...(error ? [error] : []), ...marked.map((a) => a.message)]
+  // The error stands below the value, so the tooltip carries only the annotations' messages.
+  const messages = marked.map((a) => a.message)
+  if (messages.length === 0) {
+    return (
+      <span className={styles.marker} data-intent={intent}>
+        <Icon />
+      </span>
+    )
+  }
   return (
     <Tooltip
       open={hovered || focusVisible}
