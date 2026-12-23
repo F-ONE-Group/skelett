@@ -108,6 +108,8 @@
     line-height: var(--line-height-tight);
     text-align: center;
     overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 12 5 5;
   }
 
   .step[data-state='current'] .label {
@@ -191,6 +193,8 @@
       text-align: center;
       white-space: normal;
       overflow-wrap: anywhere;
+      hyphens: auto;
+      hyphenate-limit-chars: 12 5 5;
     }
   }
 

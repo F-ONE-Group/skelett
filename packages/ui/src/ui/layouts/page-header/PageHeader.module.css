@@ -18,6 +18,8 @@
     font-weight: var(--font-weight-semibold);
     line-height: var(--line-height-heading);
     overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 12 5 5;
   }
 
   /* One group beside the title: its badges wrap among themselves before the group leaves it. */
