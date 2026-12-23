@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { use, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
 import { headingLineOf } from '../../utils/headingLine'
@@ -14,6 +14,7 @@ import {
 } from '../dropdown-menu'
 import { MoreHorizontalIcon } from '../Icons'
 import type { Intent } from '../intent'
+import { ComponentMessagesContext } from '../messages'
 import { Spinner } from '../spinner'
 import styles from './ActionGroup.module.css'
 
@@ -44,7 +45,10 @@ export interface Action {
 export interface ActionMenuProps {
   /** The actions, the usual ones first. An empty list shows nothing. */
   actions: readonly Action[]
-  /** Names the menu's button, and says what the actions are of: "Item 2: actions". */
+  /**
+   * Names the menu's button, and says what the actions are of: "Item 2: actions".
+   * @default the messages' actionGroup.moreActions: 'More actions'
+   */
   label?: string
   /** @default 'sm' */
   size?: ButtonSize
@@ -52,19 +56,12 @@ export interface ActionMenuProps {
   className?: string
 }
 
-const moreActions = 'More actions'
-
 /**
  * The actions of one thing under one button, which opens them as a menu: for where there is
  * room for one control, such as a list's item, a table's row or a timeline's step.
  */
-export function ActionMenu({
-  actions,
-  label = moreActions,
-  size = 'sm',
-  disabled,
-  className,
-}: ActionMenuProps) {
+export function ActionMenu({ actions, label, size = 'sm', disabled, className }: ActionMenuProps) {
+  const moreActions = use(ComponentMessagesContext).actionGroup.moreActions
   if (actions.length === 0) return null
   return (
     <DropdownMenu>
@@ -79,8 +76,8 @@ export function ActionMenu({
             className={className}
           />
         }
-        aria-label={label}
-        title={label}
+        aria-label={label ?? moreActions}
+        title={label ?? moreActions}
         disabled={disabled}
       >
         <MoreHorizontalIcon data-icon="" />
@@ -128,7 +125,10 @@ export interface ActionGroupProps {
    * leaves out what cannot be done now, or disables it.
    */
   actions: readonly Action[]
-  /** Names the menu of the actions that are not buttons. @default 'More actions' */
+  /**
+   * Names the menu of the actions that are not buttons.
+   * @default the messages' actionGroup.moreActions: 'More actions'
+   */
   label?: string
   /** @default 'md' */
   size?: ButtonSize
@@ -146,7 +146,7 @@ const roomForSecond = 40
  * screen's, so it is the same in a narrow pane as on a phone: every action stays reachable, by
  * the menu. Anywhere else it answers to the width of what holds it.
  */
-export function ActionGroup({ actions, label = moreActions, size, className }: ActionGroupProps) {
+export function ActionGroup({ actions, label, size, className }: ActionGroupProps) {
   const [roomy, setRoomy] = useState(false)
   // Measured on the heading line the group stands in, or else on its parent.
   const measure = (element: HTMLDivElement | null) => {

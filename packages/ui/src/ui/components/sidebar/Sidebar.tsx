@@ -3,6 +3,7 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { Separator as BaseSeparator } from '@base-ui/react/separator'
 import { useRender } from '@base-ui/react/use-render'
 import {
+  use,
   useCallback,
   useContext,
   useEffect,
@@ -18,6 +19,7 @@ import type { ButtonProps } from '../button'
 import { cx, mergeClassName } from '../../utils/classNames'
 import { PanelLeftIcon } from '../Icons'
 import { Input } from '../input'
+import { ComponentMessagesContext } from '../messages'
 import type { InputProps } from '../input'
 import { Skeleton } from '../skeleton'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../tooltip'
@@ -216,6 +218,7 @@ function SidebarSheet({
   children,
   ...props
 }: ComponentPropsWithRef<'div'> & { side: SidebarSide }) {
+  const messages = use(ComponentMessagesContext).sidebar
   const { openMobile, setOpenMobile, portalContainer } = useSidebarContext()
 
   return (
@@ -230,9 +233,9 @@ function SidebarSheet({
             {...props}
             className={cx(sheetStyles.sheet, className)}
           >
-            <Drawer.Title className={sheetStyles.visuallyHidden}>Sidebar</Drawer.Title>
+            <Drawer.Title className={sheetStyles.visuallyHidden}>{messages.title}</Drawer.Title>
             <Drawer.Description className={sheetStyles.visuallyHidden}>
-              Displays the mobile sidebar.
+              {messages.description}
             </Drawer.Description>
             <Drawer.Content data-slot="sidebar-inner" className={sheetStyles.sheetInner}>
               <SidebarSideContext.Provider value={side}>{children}</SidebarSideContext.Provider>
@@ -247,10 +250,11 @@ function SidebarSheet({
 export type SidebarTriggerProps = ButtonProps
 
 /**
- * Toggles the sidebar: a ghost, small, icon-only Skelett Button labelled "Toggle sidebar",
- * with aria-expanded. Children replace the panel icon; mark them with data-icon.
+ * Toggles the sidebar: a ghost, small, icon-only Skelett Button named by the messages'
+ * sidebar.toggle, with aria-expanded. Children replace the panel icon; mark them with data-icon.
  */
 export function SidebarTrigger({ onClick, children, ...props }: SidebarTriggerProps) {
+  const messages = use(ComponentMessagesContext).sidebar
   const { isMobile, open, openMobile, toggleSidebar } = useSidebarContext()
 
   return (
@@ -258,7 +262,7 @@ export function SidebarTrigger({ onClick, children, ...props }: SidebarTriggerPr
       variant="ghost"
       size="sm"
       iconOnly
-      aria-label="Toggle sidebar"
+      aria-label={messages.toggle}
       aria-expanded={isMobile ? openMobile : open}
       // Button stamps data-slot="button" over its props, so the slot goes on the rendered element.
       render={(buttonProps) => <button {...buttonProps} data-slot="sidebar-trigger" />}
@@ -280,14 +284,15 @@ export type SidebarRailProps = ComponentPropsWithRef<'button'>
  * it is out of the tab order, so keep a SidebarTrigger for keyboard users.
  */
 export function SidebarRail({ className, onClick, ...props }: SidebarRailProps) {
+  const messages = use(ComponentMessagesContext).sidebar
   const { toggleSidebar } = useSidebarContext()
 
   return (
     <button
       type="button"
       data-slot="sidebar-rail"
-      aria-label="Toggle sidebar"
-      title="Toggle sidebar"
+      aria-label={messages.toggle}
+      title={messages.toggle}
       tabIndex={-1}
       {...props}
       className={cx(styles.rail, className)}

@@ -1,9 +1,11 @@
 import { Toast as BaseToast } from '@base-ui/react/toast'
 import type { ToastObject } from '@base-ui/react/toast'
+import { use } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from '../button'
 import { CheckIcon, CircleAlertIcon, InfoIcon, TriangleAlertIcon, XIcon } from '../Icons'
 import type { Intent } from '../intent'
+import { ComponentMessagesContext } from '../messages'
 import type { ToastData } from './useToast'
 import styles from './Toast.module.css'
 
@@ -15,6 +17,7 @@ const icons: Partial<Record<Intent, ReactNode>> = {
 }
 
 function ToastItem({ toast }: { toast: ToastObject<ToastData> }) {
+  const messages = use(ComponentMessagesContext).toast
   const intent = toast.data?.intent ?? 'neutral'
   const icon = icons[intent]
 
@@ -32,7 +35,7 @@ function ToastItem({ toast }: { toast: ToastObject<ToastData> }) {
         />
         <BaseToast.Close
           data-slot="toast-close"
-          aria-label="Close"
+          aria-label={messages.close}
           render={<Button variant="ghost" intent="neutral" size="sm" iconOnly />}
         >
           <XIcon data-icon="only" />

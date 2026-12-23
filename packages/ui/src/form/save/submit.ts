@@ -1,11 +1,6 @@
 import type { AnyFormApi } from '@tanstack/react-form'
 import { clearIssues, isIssueReport, showIssues, showRecordIssues, standingIssues } from './issues'
 
-// English until the i18n setup lands.
-const messages = {
-  saveFailed: 'Could not save',
-}
-
 // Text that did not parse, per form and field. The value behind it is stale, so saving waits.
 // Keyed by the form's store: an app's form hook returns a copy of the FormApi with components
 // added, while fields hold the FormApi itself, and both share one store.
@@ -61,11 +56,11 @@ function focusFirstInvalid(form: AnyFormApi, element: ParentNode) {
  * parsing, before anything is saved. Unparsed text blocks the save. A rejected save, an error
  * carrying issues such as a backend's 422 (see IssueReport), shows them on the fields and the
  * form; one without issues, such as a 500, shows its detail on the form. Anything else, such as
- * a network failure or a bug in onSubmit, shows "Could not save" and is rethrown, so it still
- * reaches the console. A refused save keeps the issues still standing; once a save succeeds,
- * the record's show again (see showRecordIssues).
+ * a network failure or a bug in onSubmit, shows saveFailed, such as "Could not save", and is
+ * rethrown, so it still reaches the console. A refused save keeps the issues still standing;
+ * once a save succeeds, the record's show again (see showRecordIssues).
  */
-export async function submitForm(form: AnyFormApi, element: ParentNode) {
+export async function submitForm(form: AnyFormApi, element: ParentNode, saveFailed: string) {
   const active = document.activeElement
   if (active instanceof HTMLElement && active.closest('[data-name]')) active.blur()
   if (unparsed.get(form.store)?.size) {
@@ -84,7 +79,7 @@ export async function submitForm(form: AnyFormApi, element: ParentNode) {
   } catch (error) {
     const report = isIssueReport(error) ? error : undefined
     const issues = report?.issues ?? []
-    const message = issues.length > 0 ? undefined : report?.detail || messages.saveFailed
+    const message = issues.length > 0 ? undefined : report?.detail || saveFailed
     // The refusal's own come first, so a field shows the newer issue.
     showIssues(form, [...issues, ...standing], message)
     focusFirstInvalid(form, element)

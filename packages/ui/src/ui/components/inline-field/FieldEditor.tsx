@@ -1,3 +1,4 @@
+import { use } from 'react'
 import {
   dateText,
   dateTimeText,
@@ -8,23 +9,14 @@ import {
   parseInteger,
   parseTimeText,
 } from '../../format'
+import { ComponentMessagesContext } from '../messages'
+import type { ComponentMessages } from '../messages'
 import { LongTextEditor, TextEditor } from './Editors'
 import type { TextEditorProps } from './Editors'
 import { SelectEditor } from './SelectEditor'
 import type { SelectOption } from './SelectEditor'
 import type { InlineFieldProps } from './types'
 import type { FieldParts } from './useFieldEdit'
-
-// English until the i18n setup lands; kept together so they move as one.
-const parseMessages = {
-  invalidNumber: 'Enter a number',
-  invalidInteger: 'Enter a whole number',
-  invalidDate: 'Enter a date, such as 3.11 or 3.11.26',
-  invalidTime: 'Enter a time on the 24-hour clock, such as 8 or 14:30',
-  invalidDateTime: 'Enter a date and a time, such as 3.11 14:30',
-  invalidZonedDateTime:
-    'Enter a date and a time, such as 3.11 14:30. A time skipped as the clocks go forward does not exist.',
-}
 
 // Empty text clears the value; anything else must parse.
 const orNull =
@@ -40,17 +32,25 @@ type TextSettings = Pick<
   invalid?: string
 }
 
-function decimalSettings(value: string | null, locale: string): TextSettings {
+function decimalSettings(
+  value: string | null,
+  locale: string,
+  messages: ComponentMessages['inlineField'],
+): TextSettings {
   return {
     inputMode: 'decimal',
     initialText: (value ?? '').replace('.', decimalSeparator(locale)),
     parse: orNull((text) => parseDecimal(text, locale)),
-    invalid: parseMessages.invalidNumber,
+    invalid: messages.invalidNumber,
   }
 }
 
 /** How each type of value reads and writes as text. */
-function textSettings(field: InlineFieldProps, locale: string): TextSettings | null {
+function textSettings(
+  field: InlineFieldProps,
+  locale: string,
+  messages: ComponentMessages['inlineField'],
+): TextSettings | null {
   switch (field.type) {
     case 'string':
       return { initialText: field.value ?? '', parse: orNull((text) => text) }
@@ -62,37 +62,35 @@ function textSettings(field: InlineFieldProps, locale: string): TextSettings | n
         secret: field.autoComplete ?? 'current-password',
       }
     case 'currency':
-      return { ...decimalSettings(field.value, locale), suffix: field.currency }
+      return { ...decimalSettings(field.value, locale, messages), suffix: field.currency }
     case 'decimal':
-      return decimalSettings(field.value, locale)
+      return decimalSettings(field.value, locale, messages)
     case 'integer':
       return {
         inputMode: 'numeric',
         initialText: field.value === null ? '' : String(field.value),
         parse: orNull(parseInteger),
-        invalid: parseMessages.invalidInteger,
+        invalid: messages.invalidInteger,
       }
     case 'date':
       return {
         inputMode: 'decimal',
         initialText: field.value ? dateText(field.value, locale) : '',
         parse: orNull((text) => parseDateText(text, locale)),
-        invalid: parseMessages.invalidDate,
+        invalid: messages.invalidDate,
       }
     case 'time':
       return {
         inputMode: 'decimal',
         initialText: field.value ?? '',
         parse: orNull(parseTimeText),
-        invalid: parseMessages.invalidTime,
+        invalid: messages.invalidTime,
       }
     case 'dateTime':
       return {
         initialText: field.value ? dateTimeText(field.value, locale, field.timeZone) : '',
         parse: orNull((text) => parseDateTimeText(text, locale, new Date(), field.timeZone)),
-        invalid: field.timeZone
-          ? parseMessages.invalidZonedDateTime
-          : parseMessages.invalidDateTime,
+        invalid: field.timeZone ? messages.invalidZonedDateTime : messages.invalidDateTime,
       }
     default:
       return null
@@ -118,6 +116,7 @@ export function FieldEditor({
   onCreated,
 }: FieldEditorProps) {
   const { seed, commit, finish, cancel, draft, setParseError } = edit
+  const messages = use(ComponentMessagesContext).inlineField
   const shared = { name: view.name, describedBy: view.describedBy, error: Boolean(view.error) }
 
   if (field.type === 'longText') {
@@ -153,7 +152,7 @@ export function FieldEditor({
       />
     )
   }
-  const settings = textSettings(field, locale)
+  const settings = textSettings(field, locale, messages)
   if (!settings) return null
   const { invalid, ...text } = settings
   return (

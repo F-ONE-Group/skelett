@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { use, useEffect, useRef, useState } from 'react'
 import type { ComponentPropsWithRef, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
 import { MinusIcon, SquareIcon, XIcon } from '../Icons'
+import { ComponentMessagesContext } from '../messages'
 import { PortalContainerContext } from '../portal'
 import styles from './Workspace.module.css'
 
@@ -60,6 +61,7 @@ export function WorkspaceWindowControls({
   className,
   ...props
 }: WorkspaceWindowControlsProps) {
+  const messages = use(ComponentMessagesContext).workspace
   return (
     <div
       data-slot="workspace-window-controls"
@@ -68,7 +70,7 @@ export function WorkspaceWindowControls({
     >
       <button
         type="button"
-        aria-label="Minimize"
+        aria-label={messages.minimize}
         className={styles.windowControl}
         onClick={onMinimize}
       >
@@ -76,7 +78,7 @@ export function WorkspaceWindowControls({
       </button>
       <button
         type="button"
-        aria-label="Maximize"
+        aria-label={messages.maximize}
         className={styles.windowControl}
         onClick={onToggleMaximize}
       >
@@ -84,7 +86,7 @@ export function WorkspaceWindowControls({
       </button>
       <button
         type="button"
-        aria-label="Close"
+        aria-label={messages.close}
         data-close=""
         className={styles.windowControl}
         onClick={onClose}
@@ -179,6 +181,7 @@ export function WorkspaceTab({
   onClose,
   onKeep,
 }: WorkspaceTabProps) {
+  const messages = use(ComponentMessagesContext).workspace
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (active) root.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -222,12 +225,12 @@ export function WorkspaceTab({
         {icon}
         <span className={styles.tabLabel}>{label}</span>
         {children}
-        {unsaved && <span role="img" aria-label="unsaved changes" className={styles.unsaved} />}
+        {unsaved && <span role="img" aria-label={messages.unsaved} className={styles.unsaved} />}
       </button>
       <button
         type="button"
         tabIndex={-1}
-        aria-label={`Close ${label}`}
+        aria-label={messages.closeTab(label)}
         className={styles.tabClose}
         onClick={onClose}
       >

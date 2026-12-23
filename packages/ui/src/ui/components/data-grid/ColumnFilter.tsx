@@ -1,14 +1,14 @@
-import { useId, useState } from 'react'
+import { use, useId, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { decimalSeparator, parseDecimal, useLocale } from '../../format'
 import { Button } from '../button'
 import { FilterIcon } from '../Icons'
 import { Input } from '../input'
 import { Label } from '../label'
+import { ComponentMessagesContext } from '../messages'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '../popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select'
 import { ToggleGroup, ToggleGroupItem } from '../toggle-group'
-import { messages } from './messages'
 import type {
   DataGridColumn,
   DataGridDateFilter,
@@ -30,6 +30,7 @@ export interface ColumnFilterProps<Row> {
 
 /** The header's filter button, highlighted while the column is filtered, and its popover. */
 export function ColumnFilter<Row>({ column, filter, onChange }: ColumnFilterProps<Row>) {
+  const messages = use(ComponentMessagesContext).dataGrid
   const [open, setOpen] = useState(false)
   const apply = (next: DataGridFilter | null) => {
     onChange(next)
@@ -113,6 +114,7 @@ function FilterShell({
   onClear: () => void
   children: ReactNode
 }) {
+  const messages = use(ComponentMessagesContext).dataGrid
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (canApply) onSubmit()
@@ -132,12 +134,12 @@ function FilterShell({
   )
 }
 
-const textOperators: { value: DataGridTextFilter['operator']; label: string }[] = [
-  { value: 'contains', label: messages.contains },
-  { value: 'equals', label: messages.equals },
-]
-
 function TextFilterForm({ column, filter, onApply }: FormProps<DataGridTextFilter>) {
+  const messages = use(ComponentMessagesContext).dataGrid
+  const textOperators: { value: DataGridTextFilter['operator']; label: string }[] = [
+    { value: 'contains', label: messages.contains },
+    { value: 'equals', label: messages.equals },
+  ]
   const [operator, setOperator] = useState(filter?.operator ?? 'contains')
   const [value, setValue] = useState(filter?.value ?? '')
   return (
@@ -206,6 +208,7 @@ function typedNumber(text: string, locale: string): number | null | undefined {
 }
 
 function NumberFilterForm({ column, filter, onApply }: FormProps<DataGridNumberFilter>) {
+  const messages = use(ComponentMessagesContext).dataGrid
   const locale = useLocale()
   const shown = (value: number | null | undefined) =>
     value == null ? '' : String(value).replace('.', decimalSeparator(locale))
@@ -250,6 +253,7 @@ function NumberFilterForm({ column, filter, onApply }: FormProps<DataGridNumberF
 }
 
 function DateFilterForm({ column, filter, onApply }: FormProps<DataGridDateFilter>) {
+  const messages = use(ComponentMessagesContext).dataGrid
   const [start, setStart] = useState(filter?.start ?? '')
   const [end, setEnd] = useState(filter?.end ?? '')
   return (
@@ -286,6 +290,7 @@ function BooleanFilterForm({
   value,
   onApply,
 }: Omit<FormProps<never>, 'filter'> & { value: boolean | undefined }) {
+  const messages = use(ComponentMessagesContext).dataGrid
   const [selected, setSelected] = useState(value)
   return (
     <FilterShell
@@ -312,6 +317,7 @@ function EnumFilterForm({
   options,
   onApply,
 }: FormProps<DataGridEnumFilter> & { options: readonly DataGridOption[] }) {
+  const messages = use(ComponentMessagesContext).dataGrid
   const [values, setValues] = useState(filter?.values ?? [])
   return (
     <FilterShell

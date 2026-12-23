@@ -1,14 +1,14 @@
-import { useEffect, useRef } from 'react'
+import { use, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { useLocale } from '../../format'
 import { Button } from '../button'
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from '../Icons'
 import { Input } from '../input'
+import { ComponentMessagesContext } from '../messages'
 import { Spinner } from '../spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../table'
 import { ColumnFilter } from './ColumnFilter'
 import { ColumnsMenu } from './ColumnsMenu'
-import { messages } from './messages'
 import { cellText, gridRows } from './rows'
 import type { DataGridColumn, DataGridConfig, DataGridFilter, DataGridViewStore } from './types'
 import { useGridConfig } from './useGridConfig'
@@ -52,7 +52,7 @@ export interface DataGridProps<Row> {
   loading?: boolean
   /** In place of the rows, such as why they could not be loaded. */
   error?: ReactNode
-  /** While there are no rows at all. @default 'No rows' */
+  /** While there are no rows at all. @default the messages' dataGrid.empty: 'No rows' */
   emptyText?: ReactNode
 }
 
@@ -77,15 +77,16 @@ export function DataGrid<Row>({
   actions,
   loading = false,
   error,
-  emptyText = messages.empty,
+  emptyText,
 }: DataGridProps<Row>) {
+  const messages = use(ComponentMessagesContext).dataGrid
   const locale = useLocale()
   const ownState = useGridConfig(columns, views)
   const state = givenState ?? ownState
   const { config, change } = state
   const byId = new Map(columns.map((column) => [column.id, column]))
   const visible = config.columns.flatMap((id) => byId.get(id) ?? [])
-  const shown = paging ? rows : gridRows(rows, columns, config, locale)
+  const shown = paging ? rows : gridRows(rows, columns, config, locale, messages)
   const span = visible.length + (actions ? 1 : 0)
   const narrowed = config.search.trim() !== '' || config.filters.length > 0
   const moreRow = useWhenSeen(
@@ -117,7 +118,7 @@ export function DataGrid<Row>({
     </span>
   ) : shown.length === 0 ? (
     <span className={styles.message}>
-      {(paging ? narrowed : rows.length > 0) ? messages.noMatches : emptyText}
+      {(paging ? narrowed : rows.length > 0) ? messages.noMatches : (emptyText ?? messages.empty)}
     </span>
   ) : null
 
@@ -179,7 +180,9 @@ export function DataGrid<Row>({
                     data-label={column.header}
                     data-align={column.kind === 'number' ? 'end' : undefined}
                   >
-                    {column.cell ? column.cell(row) : (cellText(column, row, locale) ?? '—')}
+                    {column.cell
+                      ? column.cell(row)
+                      : (cellText(column, row, locale, messages) ?? '—')}
                   </TableCell>
                 ))}
                 {actions && <TableCell className={styles.actions}>{actions(row)}</TableCell>}

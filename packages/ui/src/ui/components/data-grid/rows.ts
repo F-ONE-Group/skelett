@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime, formatNumber, toDateString } from '../../format'
-import { messages } from './messages'
+import type { ComponentMessages } from '../messages'
 import type { DataGridColumn, DataGridConfig, DataGridEnumColumn, DataGridFilter } from './types'
 
 function optionLabel<Row>(column: DataGridEnumColumn<Row>, value: string): string {
@@ -11,6 +11,7 @@ export function cellText<Row>(
   column: DataGridColumn<Row>,
   row: Row,
   locale: string,
+  messages: ComponentMessages['dataGrid'],
 ): string | null {
   switch (column.kind) {
     case 'text':
@@ -98,6 +99,7 @@ export function gridRows<Row>(
   columns: readonly DataGridColumn<Row>[],
   config: DataGridConfig,
   locale: string,
+  messages: ComponentMessages['dataGrid'],
 ): Row[] {
   const byId = new Map(columns.map((column) => [column.id, column]))
   const visible = config.columns.flatMap((id) => byId.get(id) ?? [])
@@ -110,7 +112,9 @@ export function gridRows<Row>(
     (row) =>
       filters.every(({ filter, column }) => matches(column, filter, row)) &&
       (!query ||
-        visible.some((column) => cellText(column, row, locale)?.toLowerCase().includes(query))),
+        visible.some((column) =>
+          cellText(column, row, locale, messages)?.toLowerCase().includes(query),
+        )),
   )
 
   const sort = config.sort
