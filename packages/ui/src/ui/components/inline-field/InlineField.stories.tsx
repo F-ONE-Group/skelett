@@ -393,9 +393,48 @@ export const WithoutLabel: Story = {
   ),
 }
 
-/** An error passed in, as a form shows a failed rule or a server issue. Hover the icon. */
+/** An error passed in, as a form shows a failed rule or a server issue, below the value. */
 export const WithError: Story = {
   args: { ...Currency.args, error: 'Exceeds the agreed rate of € 1.100,00' },
+}
+
+/**
+ * A long error in a field as wide as a phone allows: it wraps under the value, read without
+ * hovering, as are a note below and the error of a field without a label.
+ */
+export const ErrorOnAPhone: Story = {
+  args: Text.args,
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '20rem' }}>
+      <Stateful
+        type="string"
+        label="Name"
+        width="100%"
+        value=""
+        onValueChange={fn()}
+        error="A name of at most 35 characters, so that it fits on the shipping label"
+      />
+      <Stateful
+        type="date"
+        label="Pickup"
+        width="100%"
+        value="2026-12-01"
+        onValueChange={fn()}
+        error="Lies before the order date"
+        annotations={[
+          { intent: 'info', placement: 'below', message: 'Taken from the order confirmation' },
+        ]}
+      />
+      <Stateful
+        type="integer"
+        aria-label="Packages"
+        width="100%"
+        value={0}
+        onValueChange={fn()}
+        error="At least one package"
+      />
+    </div>
+  ),
 }
 
 /** Badges with an error, such as "pick at least one" from the form. */
@@ -520,7 +559,10 @@ export const WithAdornmentAction: Story = {
   ),
 }
 
-/** An error and a value to check: the error wins the look, and the tooltip lists both. */
+/**
+ * An error and a value to check: the error wins the look and stands below the value, and the
+ * marker's tooltip says what to check. Hover the icon.
+ */
 export const ErrorAndWarning: Story = {
   args: {
     ...Currency.args,

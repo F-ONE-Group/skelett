@@ -72,11 +72,12 @@ export function FieldFrame(props: FieldFrameProps) {
         {children}
         {end}
       </div>
-      {view.notes.length > 0 && <FieldNotes field={field} view={view} />}
-      {/* Announces errors as they appear; the tooltip is the visual channel. */}
-      <span id={view.errorId} role="alert" className={styles.visuallyHidden}>
+      {/* Printed below the value, as hovering is not there to read it on a phone, and
+          announced as it appears. Always there, empty without an error, so a reader hears it. */}
+      <span id={view.errorId} role="alert" className={styles.error}>
         {view.error}
       </span>
+      {view.notes.length > 0 && <FieldNotes field={field} view={view} />}
       {/* Annotations are read with the field rather than announced as they change. */}
       {view.marked.length > 0 && (
         <span id={view.markedId} className={styles.visuallyHidden}>
