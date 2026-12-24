@@ -83,8 +83,12 @@
     padding-inline-end: calc(var(--space-6) + var(--space-8));
   }
 
+  /* What it holds, one under the other and apart, as a step's parts are. */
   .body {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: var(--space-5);
     min-block-size: 0;
     overflow: auto;
     overscroll-behavior: contain;
