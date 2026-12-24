@@ -1,6 +1,8 @@
+import { use } from 'react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
 import type { Intent } from '../intent'
+import { ComponentMessagesContext } from '../messages'
 import styles from './ProgressRing.module.css'
 
 export interface ProgressRingProps extends Omit<ComponentPropsWithRef<'div'>, 'children'> {
@@ -34,6 +36,7 @@ export function ProgressRing({
   children,
   ...props
 }: ProgressRingProps) {
+  const messages = use(ComponentMessagesContext).progressRing
   const share = total > 0 ? Math.min(Math.max(done / total, 0), 1) : 0
   return (
     <div
@@ -43,7 +46,7 @@ export function ProgressRing({
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={Math.min(Math.max(done, 0), total)}
-      aria-valuetext={`${done} of ${total}`}
+      aria-valuetext={messages.value(done, total)}
       data-intent={intent ?? (total > 0 && done >= total ? 'success' : 'accent')}
       {...props}
       className={cx(styles.root, className)}

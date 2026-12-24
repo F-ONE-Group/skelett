@@ -159,6 +159,11 @@ export interface ComponentMessages {
     /** The button that turns to the page, by its number, that the highlight is on. */
     showPage: (page: number) => string
   }
+  /** ProgressRing. */
+  progressRing: {
+    /** Says how far it is, for a screen reader: how many are done, of how many. */
+    value: (done: number, total: number) => string
+  }
   /** Sheet. */
   sheet: {
     /** Names the close button for a screen reader. */
@@ -282,6 +287,7 @@ export const englishComponentMessages: ComponentMessages = {
     page: (page, pages) => `Page ${page} of ${pages}`,
     showPage: (page) => `Show page ${page}`,
   },
+  progressRing: { value: (done, total) => `${done} of ${total}` },
   sheet: { close: 'Close' },
   sidebar: {
     toggle: 'Toggle sidebar',
