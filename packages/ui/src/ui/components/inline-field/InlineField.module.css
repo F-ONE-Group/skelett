@@ -438,6 +438,10 @@
     display: flex;
     color: var(--text-muted);
     font-size: var(--icon-size-md);
+  }
+
+  /* Only a marker that has messages to show says so: an error's own stands below the value. */
+  .marker[data-messages] {
     cursor: help;
   }
 

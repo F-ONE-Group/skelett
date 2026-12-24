@@ -50,9 +50,8 @@ export function MapView({ tiles, frame, label, className, children }: MapViewPro
     const element = container.current
     if (!element) return
     // A view from the start: until it has one, the map defers adding lines and markers.
+    // Without Leaflet's zoom buttons: they are added below, named in the app's language.
     const created = createMap(element, { zoomControl: false }).setView([0, 0], 1)
-    // Leaflet's own zoom buttons, named in the app's language.
-    control.zoom({ zoomInTitle: zoomIn, zoomOutTitle: zoomOut }).addTo(created)
     tileLayer(tiles.url, {
       attribution: tiles.attribution,
       maxZoom: 19,
@@ -67,7 +66,17 @@ export function MapView({ tiles, frame, label, className, children }: MapViewPro
       created.remove()
       setMap(null)
     }
-  }, [tiles.url, tiles.attribution, zoomIn, zoomOut])
+  }, [tiles.url, tiles.attribution])
+
+  // Leaflet's own zoom buttons. Apart from the map, so that another language renames them and
+  // leaves the map, and where the person has moved it to, as it is.
+  useEffect(() => {
+    if (!map) return
+    const zoom = control.zoom({ zoomInTitle: zoomIn, zoomOutTitle: zoomOut }).addTo(map)
+    return () => {
+      zoom.remove()
+    }
+  }, [map, zoomIn, zoomOut])
 
   const { south, west, north, east } = extent(frame) ?? WORLD
   useEffect(() => {

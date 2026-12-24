@@ -49,7 +49,9 @@ function FieldMarker({ view, visibility }: { view: FieldView; visibility: Marker
         if (!open && details.reason === 'escape-key') setFocusVisible(false)
       }}
     >
-      <TooltipTrigger render={<span className={styles.marker} data-intent={intent} />}>
+      <TooltipTrigger
+        render={<span className={styles.marker} data-intent={intent} data-messages="" />}
+      >
         <Icon />
       </TooltipTrigger>
       <TooltipContent>
