@@ -1,13 +1,21 @@
 @layer components {
   /* --_switch-* aliases are private implementation details, not theme tokens. */
   .root {
-    /* Default size: New York's 1.15rem by 2rem track with a 1rem thumb. */
+    /* Default size: a 1.15rem by 2rem track with a 1rem thumb. */
     --_switch-height: 1.15rem;
     --_switch-width: 2rem;
     --_switch-thumb-size: 1rem;
     /* The thumb travels the track's inner width; the border sits on both sides. */
     --_switch-travel: calc(
       var(--_switch-width) - var(--_switch-thumb-size) - 2 * var(--border-width)
+    );
+    /* The track is a control, so it takes the theme's control corner. The thumb's corner is
+       the track's less the gap around the thumb, so the two curves run parallel and the thumb
+       is square where the theme's controls are. */
+    --_switch-radius: var(--radius-control);
+    --_switch-thumb-radius: max(
+      0px,
+      calc(var(--_switch-radius) - (var(--_switch-height) - var(--_switch-thumb-size)) / 2)
     );
     /* Unchecked: the input-border track meets 3:1 against the page in both appearances,
        and the page-colored thumb meets 3:1 against the track. */
@@ -26,8 +34,7 @@
     margin: 0;
     padding: 0;
     border: var(--border-width) solid var(--_switch-border);
-    /* Half the height or more rounds the track into a pill. */
-    border-radius: var(--_switch-height);
+    border-radius: var(--_switch-radius);
     background-color: var(--_switch-track);
     box-shadow: var(--shadow-sm);
     vertical-align: middle;
@@ -38,7 +45,7 @@
       border-color var(--duration-fast) var(--ease-standard);
   }
 
-  /* New York's small switch keeps the default proportions. */
+  /* The small switch keeps the default proportions. */
   .root[data-size='sm'] {
     --_switch-height: 0.875rem;
     --_switch-width: 1.5rem;
@@ -61,7 +68,7 @@
     flex-shrink: 0;
     inline-size: var(--_switch-thumb-size);
     block-size: var(--_switch-thumb-size);
-    border-radius: 50%;
+    border-radius: var(--_switch-thumb-radius);
     background-color: var(--_switch-thumb);
     pointer-events: none;
     transition:
