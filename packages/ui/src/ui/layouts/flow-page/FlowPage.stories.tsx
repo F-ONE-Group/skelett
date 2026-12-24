@@ -307,3 +307,23 @@ export const Skippable: Story = {
     ),
   },
 }
+
+/**
+ * Five steps with long names, the second shown: each name breaks between its words, never inside
+ * one, and the line still joins the numbers where the steps take different widths.
+ */
+export const LongStepNames: Story = {
+  args: {
+    title: 'New order',
+    steps: [
+      { key: 'details', label: 'Details' },
+      { key: 'requirements', label: 'Requirements' },
+      { key: 'documents', label: 'Documents' },
+      { key: 'review', label: 'Review and confirm' },
+      { key: 'file', label: 'File' },
+    ],
+    step: 'requirements',
+    onStep: () => {},
+    action: <Button size="lg">Next</Button>,
+  },
+}
