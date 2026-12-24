@@ -46,6 +46,14 @@ function withEnglish(messages: NonNullable<SkelettProviderProps['messages']>): S
   const groups = Object.keys(englishMessages) as (keyof SkelettMessages)[]
   // Each group starts from its own English, so it is of its group's type; the entries lose that.
   return Object.fromEntries(
-    groups.map((group) => [group, { ...englishMessages[group], ...messages[group] }]),
+    groups.map((group) => [group, { ...englishMessages[group], ...given(messages[group]) }]),
   ) as unknown as SkelettMessages
+}
+
+// A text given as undefined is one left out, as a language still being written has them: the
+// English stands, where spreading it would put undefined in the English's place.
+function given<Texts extends object>(texts: Texts | undefined): Partial<Texts> {
+  return Object.fromEntries(
+    Object.entries(texts ?? {}).filter(([, text]) => text !== undefined),
+  ) as Partial<Texts>
 }
