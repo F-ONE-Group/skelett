@@ -116,7 +116,10 @@ export function SheetHeader({ className, ...props }: SheetHeaderProps) {
 
 export type SheetBodyProps = ComponentPropsWithRef<'div'>
 
-/** Fills the rest of the sheet and scrolls when its content is taller. */
+/**
+ * Fills the rest of the sheet and scrolls when its content is taller. What it holds stands one under
+ * the other, apart: wrap what belongs on one line, such as a few buttons, in an element of its own.
+ */
 export function SheetBody({ className, ...props }: SheetBodyProps) {
   return <div data-slot="sheet-body" {...props} className={cx(styles.body, className)} />
 }

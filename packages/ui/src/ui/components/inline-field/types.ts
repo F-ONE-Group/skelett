@@ -98,12 +98,13 @@ interface CommonProps {
   placeholder?: string
   /**
    * An error to show, such as a failed validation rule or a server issue: the field gets a red
-   * border and an error icon whose tooltip carries the message.
+   * border and an error icon, and the message stands on a line below the value, readable without
+   * hovering, at any width. It is announced as it appears and marks the field invalid.
    */
   error?: string
   /**
-   * Notes that do not block saving, such as a value to check. An error wins the field's look,
-   * and the marker's tooltip lists the messages of both.
+   * Notes that do not block saving, such as a value to check. An error wins the field's look and
+   * stands below the value; the marker's tooltip lists the annotations' messages.
    */
   annotations?: readonly Annotation[]
   /** Called when an edit ends, committed or not, so a form can mark the field touched. */
