@@ -64,6 +64,12 @@
     justify-content: flex-end;
   }
 
+  /* A text column that wraps: as narrow as its longest word, and as wide as the table can give. */
+  td[data-wrap] {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
   /* Cells only: a popover's popup has a data-align of its own, and is no number. */
   :is(th, td)[data-align='end'] {
     text-align: end;
