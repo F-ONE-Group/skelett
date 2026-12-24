@@ -1,3 +1,5 @@
+import { createContext } from 'react'
+
 /**
  * The first readable message among a field's or form's errors. Validators may return strings,
  * Standard Schema issues ({ message }), or lists of either.
@@ -12,3 +14,48 @@ export function firstMessage(errors: readonly unknown[]): string | undefined {
   }
   return undefined
 }
+
+/**
+ * What the form layer says in words of its own, apart from what an app passes it: one group per
+ * component, each text in the app's language.
+ */
+export interface FormMessages {
+  /** FormActions, the form's Save and Discard. */
+  formActions: {
+    /** The save button, unless the app's saveLabel or saveChoice says otherwise. */
+    save: string
+    /** The button that drops the changes and shows the record as it was loaded. */
+    discard: string
+    /** Beside the buttons, while the form has changes that are not saved. */
+    unsavedChanges: string
+    /** Beside the buttons, when a save failed without saying why, such as with no network. */
+    saveFailed: string
+  }
+  /** UnsavedChangesDialog, which asks before a page with unsaved changes is left. */
+  unsavedChangesDialog: {
+    title: string
+    description: string
+    /** The button that stays on the page. */
+    keepEditing: string
+    /** The button that leaves it, losing the changes. */
+    discard: string
+  }
+}
+
+export const englishFormMessages: FormMessages = {
+  formActions: {
+    save: 'Save',
+    discard: 'Discard',
+    unsavedChanges: 'Unsaved changes',
+    saveFailed: 'Could not save',
+  },
+  unsavedChangesDialog: {
+    title: 'Discard unsaved changes?',
+    description: 'Your changes on this page have not been saved and will be lost.',
+    keepEditing: 'Keep editing',
+    discard: 'Discard',
+  },
+}
+
+/** The form layer's texts; SkelettProvider passes the app's, and English stands without one. */
+export const FormMessagesContext = createContext(englishFormMessages)

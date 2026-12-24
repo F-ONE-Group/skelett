@@ -210,6 +210,8 @@
       text-align: center;
       white-space: normal;
       overflow-wrap: anywhere;
+      hyphens: auto;
+      hyphenate-limit-chars: 12 5 5;
     }
   }
 

@@ -1,4 +1,4 @@
-import { divIcon, geoJSON, map as createMap, marker, polyline, tileLayer } from 'leaflet'
+import { control, divIcon, geoJSON, map as createMap, marker, polyline, tileLayer } from 'leaflet'
 import type { Map as LeafletMap, Path } from 'leaflet'
 import type { MultiPolygon, Polygon } from 'geojson'
 import { createContext, use, useEffect, useRef, useState } from 'react'
@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cx } from '../../utils/classNames'
 import type { Intent } from '../intent'
+import { ComponentMessagesContext } from '../messages'
 import './leaflet.css'
 import styles from './Map.module.css'
 
@@ -43,12 +44,15 @@ export interface MapViewProps {
 export function MapView({ tiles, frame, label, className, children }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<LeafletMap | null>(null)
+  const { zoomIn, zoomOut } = use(ComponentMessagesContext).map
 
   useEffect(() => {
     const element = container.current
     if (!element) return
     // A view from the start: until it has one, the map defers adding lines and markers.
-    const created = createMap(element).setView([0, 0], 1)
+    const created = createMap(element, { zoomControl: false }).setView([0, 0], 1)
+    // Leaflet's own zoom buttons, named in the app's language.
+    control.zoom({ zoomInTitle: zoomIn, zoomOutTitle: zoomOut }).addTo(created)
     tileLayer(tiles.url, {
       attribution: tiles.attribution,
       maxZoom: 19,
@@ -63,7 +67,7 @@ export function MapView({ tiles, frame, label, className, children }: MapViewPro
       created.remove()
       setMap(null)
     }
-  }, [tiles.url, tiles.attribution])
+  }, [tiles.url, tiles.attribution, zoomIn, zoomOut])
 
   const { south, west, north, east } = extent(frame) ?? WORLD
   useEffect(() => {

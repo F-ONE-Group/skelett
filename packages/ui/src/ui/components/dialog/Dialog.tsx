@@ -1,8 +1,10 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
+import { use } from 'react'
 import type { ComponentPropsWithRef } from 'react'
 import { Button } from '../button'
 import { cx, mergeClassName } from '../../utils/classNames'
 import { XIcon } from '../Icons'
+import { ComponentMessagesContext } from '../messages'
 import styles from './Dialog.module.css'
 import { usePortalContainer } from '../portal'
 
@@ -51,7 +53,7 @@ export interface DialogContentProps extends BaseDialog.Popup.Props {
   /** 'lg' is wider, for a dialog holding a form's panels. @default 'default' */
   size?: 'default' | 'lg'
   /**
-   * Renders an icon-only close button labelled "Close" at the top inline end.
+   * Renders an icon-only close button at the top inline end, named by the messages' dialog.close.
    * Modal dialogs need a close control inside the popup for touch screen readers.
    * @default true
    */
@@ -69,6 +71,7 @@ export function DialogContent({
   showCloseButton = true,
   ...props
 }: DialogContentProps) {
+  const messages = use(ComponentMessagesContext).dialog
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -83,7 +86,7 @@ export function DialogContent({
           {showCloseButton && (
             <BaseDialog.Close
               data-slot="dialog-close"
-              aria-label="Close"
+              aria-label={messages.close}
               className={styles.close}
               render={<Button variant="ghost" intent="neutral" size="sm" iconOnly />}
             >
@@ -104,7 +107,7 @@ export function DialogHeader({ className, ...props }: DialogHeaderProps) {
 }
 
 export interface DialogFooterProps extends ComponentPropsWithRef<'div'> {
-  /** Appends an outline "Close" button after the children. @default false */
+  /** Appends an outline close button, saying the messages' dialog.close. @default false */
   showCloseButton?: boolean
 }
 
@@ -115,12 +118,13 @@ export function DialogFooter({
   children,
   ...props
 }: DialogFooterProps) {
+  const messages = use(ComponentMessagesContext).dialog
   return (
     <div data-slot="dialog-footer" {...props} className={cx(styles.footer, className)}>
       {children}
       {showCloseButton && (
         <BaseDialog.Close render={<Button variant="outline" intent="neutral" />}>
-          Close
+          {messages.close}
         </BaseDialog.Close>
       )}
     </div>

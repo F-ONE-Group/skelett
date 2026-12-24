@@ -1,8 +1,9 @@
+import { use } from 'react'
 import { Button } from '../button'
 import { ChevronDownIcon, ChevronUpIcon, ColumnsIcon } from '../Icons'
+import { ComponentMessagesContext } from '../messages'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '../popover'
 import { Switch } from '../switch'
-import { messages } from './messages'
 import type { DataGridColumn, DataGridConfig } from './types'
 import styles from './DataGrid.module.css'
 
@@ -17,6 +18,7 @@ export interface ColumnsMenuProps<Row> {
  * hidden ones. Required columns, and the last visible one, stay shown.
  */
 export function ColumnsMenu<Row>({ columns, config, onChange }: ColumnsMenuProps<Row>) {
+  const messages = use(ComponentMessagesContext).dataGrid
   const byId = new Map(columns.map((column) => [column.id, column]))
   const visible = config.columns.flatMap((id) => byId.get(id) ?? [])
   const hidden = columns.filter((column) => !config.columns.includes(column.id))

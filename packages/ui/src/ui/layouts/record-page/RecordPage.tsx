@@ -1,5 +1,7 @@
+import { use } from 'react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
+import { LayoutMessagesContext } from '../messages'
 import { PageHeader } from '../page-header'
 import styles from './RecordPage.module.css'
 
@@ -61,6 +63,7 @@ export function RecordPage({
   children,
   ...props
 }: RecordPageProps) {
+  const messages = use(LayoutMessagesContext).recordPage
   return (
     <div data-slot="record-page" {...props} className={cx(styles.root, className)}>
       <PageHeader title={title} status={status} actions={actions}>
@@ -80,7 +83,7 @@ export function RecordPage({
       <div className={styles.body}>
         <div className={styles.own}>{children}</div>
         {aside && (
-          <aside className={styles.aside} aria-label="Context">
+          <aside className={styles.aside} aria-label={messages.context}>
             <div className={styles.context}>{aside}</div>
           </aside>
         )}

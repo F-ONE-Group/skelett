@@ -1,15 +1,21 @@
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
+import { use } from 'react'
 import type { ComponentPropsWithRef } from 'react'
 import { cx } from '../../utils/classNames'
 import { ChevronRightIcon, MoreHorizontalIcon } from '../Icons'
+import { ComponentMessagesContext } from '../messages'
 import styles from './Breadcrumb.module.css'
 
 export type BreadcrumbProps = ComponentPropsWithRef<'nav'>
 
-/** Navigation landmark for the trail, labelled "Breadcrumb" unless aria-label is given. */
+/**
+ * Navigation landmark for the trail, named by the messages' breadcrumb.label unless aria-label
+ * is given.
+ */
 export function Breadcrumb(props: BreadcrumbProps) {
-  return <nav aria-label="Breadcrumb" data-slot="breadcrumb" {...props} />
+  const messages = use(ComponentMessagesContext).breadcrumb
+  return <nav aria-label={messages.label} data-slot="breadcrumb" {...props} />
 }
 
 export type BreadcrumbListProps = ComponentPropsWithRef<'ol'>

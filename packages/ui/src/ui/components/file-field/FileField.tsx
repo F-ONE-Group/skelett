@@ -1,7 +1,8 @@
-import { useId, useState } from 'react'
+import { use, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
 import { Button } from '../button'
+import { ComponentMessagesContext } from '../messages'
 import { CircleAlertIcon, CircleCheckIcon, TrashIcon, UploadIcon } from '../Icons'
 import { Spinner } from '../spinner'
 import styles from './FileField.module.css'
@@ -44,20 +45,6 @@ export interface FileFieldProps {
   disabled?: boolean
 }
 
-// English until the i18n setup lands; kept together so they move as one.
-const messages = {
-  oneOf: 'One of these',
-  expected: 'Expected',
-  or: 'or',
-  upload: 'Upload a file',
-  another: 'Add another',
-  drop: 'PDF or photo, chosen or dropped here. It is checked as soon as it is in.',
-  checking: 'Checking…',
-  useAnyway: 'Use it anyway',
-  forced: 'Used anyway: check what was read from it.',
-  remove: (name: string) => `Remove ${name}`,
-}
-
 /**
  * Asks for a file by what it should be, takes it by a tap or a drop, and shows what the app's
  * check made of each: a tick, or why it doubts it and what can be done about it, which may be
@@ -75,6 +62,7 @@ export function FileField({
   accept = 'application/pdf,image/*',
   disabled,
 }: FileFieldProps) {
+  const messages = use(ComponentMessagesContext).fileField
   const id = useId()
   const [over, setOver] = useState(false)
   return (
@@ -155,6 +143,7 @@ function FileRow({
   onRemove: () => void
   onUseAnyway?: () => void
 }) {
+  const messages = use(ComponentMessagesContext).fileField
   const doubtful = file.state === 'doubtful'
   const mark =
     file.state === 'checking' ? (

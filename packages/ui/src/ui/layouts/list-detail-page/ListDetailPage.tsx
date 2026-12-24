@@ -3,6 +3,7 @@ import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
 import { headingLine } from '../../utils/headingLine'
 import { LevelContext } from '../level'
+import { LayoutMessagesContext } from '../messages'
 import { PageHeader } from '../page-header'
 import styles from './ListDetailPage.module.css'
 
@@ -69,6 +70,7 @@ export function ListDetailPage({
   children,
   ...props
 }: ListDetailPageProps) {
+  const messages = use(LayoutMessagesContext).listDetailPage
   const open = detail !== undefined && detail !== null && detail !== false
   const list = useRef<HTMLDivElement>(null)
   const pane = useRef<HTMLElement>(null)
@@ -129,15 +131,25 @@ export function ListDetailPage({
           {children}
         </div>
         {open && (
-          <section ref={pane} tabIndex={-1} aria-label="Open record" className={styles.detail}>
+          <section
+            ref={pane}
+            tabIndex={-1}
+            aria-label={messages.openRecord}
+            className={styles.detail}
+          >
             <div {...headingLine} className={styles.bar}>
               <button type="button" className={styles.back} onClick={onClose}>
                 <BackArrow />
-                Back
+                {messages.back}
               </button>
               {detailTitle && <Heading className={styles.detailTitle}>{detailTitle}</Heading>}
               {detailActions && <div className={styles.detailActions}>{detailActions}</div>}
-              <button type="button" aria-label="Close" className={styles.close} onClick={onClose}>
+              <button
+                type="button"
+                aria-label={messages.close}
+                className={styles.close}
+                onClick={onClose}
+              >
                 <Cross />
               </button>
             </div>
