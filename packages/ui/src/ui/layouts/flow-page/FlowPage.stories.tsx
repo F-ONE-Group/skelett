@@ -309,7 +309,7 @@ export const Skippable: Story = {
 }
 
 /**
- * Five steps with long names, the second shown: each name breaks between its words, never inside
+ * Five steps with long names, the second shown: each name breaks between its words, not inside
  * one, and the line still joins the numbers where the steps take different widths.
  */
 export const LongStepNames: Story = {
@@ -325,5 +325,27 @@ export const LongStepNames: Story = {
     step: 'requirements',
     onStep: () => {},
     action: <Button size="lg">Next</Button>,
+  },
+}
+
+/**
+ * Five steps named in German, one long word each: at 320px the bar cannot hold them whole, so
+ * the steps share its width evenly and the names break inside a word, with a hyphen as the
+ * page's language, here lang="de", has it. Nothing runs off the page, and from 360px, where
+ * there is room, the names stand whole.
+ */
+export const CrowdedStepNames: Story = {
+  args: {
+    ...LongStepNames.args,
+    lang: 'de',
+    title: 'Neuer Auftrag',
+    steps: [
+      { key: 'trip', label: 'Fahrt' },
+      { key: 'requirements', label: 'Anforderungen' },
+      { key: 'documents', label: 'Dokumente' },
+      { key: 'check', label: 'Prüfung' },
+      { key: 'file', label: 'Einreichen' },
+    ],
+    action: <Button size="lg">Weiter</Button>,
   },
 }

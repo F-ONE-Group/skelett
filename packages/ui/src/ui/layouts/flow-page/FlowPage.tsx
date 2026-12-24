@@ -1,4 +1,4 @@
-import { use } from 'react'
+import { use, useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
 import { LayoutMessagesContext } from '../messages'
@@ -105,13 +105,15 @@ export function FlowPage<Key extends string = string>({
   const previous = at > 0 ? steps[at - 1] : undefined
   // Where the steps say how they stand, a mark is its step's status; else a passed step is ticked.
   const tracked = steps.some((s) => s.status)
+  const bar = useRef<HTMLOListElement>(null)
+  const crowded = useCrowded(bar, steps.map((s) => s.key).join())
   return (
     <div data-slot="flow-page" {...props} className={cx(styles.root, className)}>
       <PageHeader title={title} status={status} actions={actions}>
         {trail}
       </PageHeader>
       <nav aria-label={messages.steps}>
-        <ol className={styles.steps}>
+        <ol ref={bar} className={styles.steps} data-crowded={crowded ? '' : undefined}>
           {steps.map((s, index) => {
             const state = tracked ? (s.status?.state ?? 'open') : index < at ? 'done' : undefined
             return (
@@ -177,6 +179,34 @@ export function FlowPage<Key extends string = string>({
       </div>
     </div>
   )
+}
+
+/**
+ * Whether the bar is too narrow for every step's name to stand whole, so that the names break
+ * inside a word instead of the bar running off the page. It is measured with the names whole,
+ * whichever way they show, and again whenever the bar or a name changes its size: as the page is
+ * resized, as another step is shown, whose name is bold, and as the font arrives.
+ */
+function useCrowded(bar: { current: HTMLOListElement | null }, keys: string) {
+  const [crowded, setCrowded] = useState(false)
+  useLayoutEffect(() => {
+    const element = bar.current
+    if (!element) return
+    const measure = () => {
+      const shown = element.hasAttribute('data-crowded')
+      element.removeAttribute('data-crowded')
+      const over = element.scrollWidth > element.clientWidth
+      element.toggleAttribute('data-crowded', shown)
+      setCrowded(over)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    for (const name of element.querySelectorAll(`.${styles.label}`)) observer.observe(name)
+    return () => observer.disconnect()
+    // The keys say which names there are to watch.
+  }, [bar, keys])
+  return crowded
 }
 
 // The colour family of a mark whose step says how it stands.

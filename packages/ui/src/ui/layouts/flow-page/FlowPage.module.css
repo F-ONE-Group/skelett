@@ -30,12 +30,28 @@
 
   /*
    * The steps share the width, each at least as wide as the longest word of its name, so a name
-   * breaks between its words and never inside one.
+   * breaks between its words and not inside one.
    */
   .step {
     position: relative;
     flex: 1 1 0;
     min-inline-size: min-content;
+  }
+
+  /*
+   * Where the bar cannot hold every name whole, which FlowPage measures, the steps share the
+   * width evenly, so the bar never runs off the page, and a name breaks inside a word: with a
+   * hyphen where the page's language allows it, and in a shorter word than elsewhere, as it
+   * would break without one otherwise.
+   */
+  .steps[data-crowded] > .step {
+    min-inline-size: 0;
+  }
+
+  .steps[data-crowded] .label {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
   }
 
   /*
