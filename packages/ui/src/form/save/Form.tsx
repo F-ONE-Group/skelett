@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { use, useEffect } from 'react'
 import type { ComponentPropsWithoutRef } from 'react'
 import { useFormContext } from '../contexts'
+import { FormMessagesContext } from '../messages'
 import { showRecordIssues } from './issues'
 import type { Issue } from './issues'
 import { submitForm } from './submit'
@@ -20,6 +21,7 @@ export type FormProps = Omit<ComponentPropsWithoutRef<'form'>, 'onSubmit' | 'noV
  */
 export function Form({ issues, children, ...props }: FormProps) {
   const form = useFormContext()
+  const { saveFailed } = use(FormMessagesContext).formActions
   // Compared by content, so issues built anew on each render don't undo a change clearing them.
   const shownIssues = issues && JSON.stringify(issues)
   useEffect(() => {
@@ -31,7 +33,7 @@ export function Form({ issues, children, ...props }: FormProps) {
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
-        void submitForm(form, event.currentTarget)
+        void submitForm(form, event.currentTarget, saveFailed)
       }}
     >
       {children}

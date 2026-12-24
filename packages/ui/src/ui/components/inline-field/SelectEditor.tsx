@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { use, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import {
   Combobox,
@@ -13,6 +13,8 @@ import {
   ComboboxList,
   useComboboxFilter,
 } from '../combobox'
+import { ComponentMessagesContext } from '../messages'
+import type { ComponentMessages } from '../messages'
 import type { AccessibleName, EditEnd } from './Editors'
 import styles from './InlineField.module.css'
 
@@ -34,17 +36,6 @@ export type CreateOption = (text: string) => SelectOption | null | Promise<Selec
  * no text. The list then shows what it resolves with, as it gives them.
  */
 export type SearchOptions = (text: string) => Promise<SelectOption[]>
-
-// English until the i18n setup lands; kept together so they move as one.
-const messages = {
-  empty: 'No matches',
-  searching: 'Searching…',
-  create: (text: string) => `Create "${text}"`,
-  more: (count: number) => `${count} more, type to narrow down`,
-  remove: (label: string) => `Remove ${label}`,
-  clear: 'Clear',
-  createFailed: 'Could not create',
-}
 
 // Long lists, such as all customers, render this many matches; typing narrows them down.
 const visibleLimit = 50
@@ -102,6 +93,7 @@ export function SelectEditor(props: SelectEditorProps) {
     props,
     text,
     props.onSearch ? search.found : matching(options, text, filter),
+    edit.messages,
   )
 
   return (
@@ -123,7 +115,9 @@ export function SelectEditor(props: SelectEditorProps) {
       >
         <SelectInput {...props} selected={selected} inputRef={edit.inputRef} />
         <ComboboxContent>
-          <ComboboxEmpty>{search.searching ? messages.searching : messages.empty}</ComboboxEmpty>
+          <ComboboxEmpty>
+            {search.searching ? edit.messages.searching : edit.messages.noMatches}
+          </ComboboxEmpty>
           <ComboboxList>
             {(item: ListItem) => (
               <ComboboxItem key={item.value} value={item} description={item.description}>
@@ -131,7 +125,7 @@ export function SelectEditor(props: SelectEditorProps) {
               </ComboboxItem>
             )}
           </ComboboxList>
-          {hidden > 0 && <p className={styles.selectMore}>{messages.more(hidden)}</p>}
+          {hidden > 0 && <p className={styles.selectMore}>{edit.messages.more(hidden)}</p>}
         </ComboboxContent>
       </Combobox>
     </div>
@@ -188,7 +182,12 @@ function matching(
 }
 
 /** The matches, as many as show, and the "Create" item when it applies. */
-function listItems({ onCreate, locale }: SelectEditorProps, text: string, matches: SelectOption[]) {
+function listItems(
+  { onCreate, locale }: SelectEditorProps,
+  text: string,
+  matches: SelectOption[],
+  messages: ComponentMessages['inlineField'],
+) {
   const exact = matches.some(
     (option) => option.label.localeCompare(text, locale, { sensitivity: 'base' }) === 0,
   )
@@ -207,6 +206,7 @@ function SelectInput({
   selected,
   inputRef,
 }: SelectEditorProps & { selected: SelectOption[]; inputRef: RefObject<HTMLInputElement | null> }) {
+  const messages = use(ComponentMessagesContext).inlineField
   const input = {
     ref: inputRef,
     ...name,
@@ -245,7 +245,20 @@ function useSelectEdit(props: SelectEditorProps) {
   const creating = useRef(false)
   // Set once the edit commits or cancels; Base UI may still report the popup closing after.
   const ended = useRef(false)
-  return { ...props, query, setQuery, draft, setDraft, open, setOpen, inputRef, creating, ended }
+  const messages = use(ComponentMessagesContext).inlineField
+  return {
+    ...props,
+    messages,
+    query,
+    setQuery,
+    draft,
+    setDraft,
+    open,
+    setOpen,
+    inputRef,
+    creating,
+    ended,
+  }
 }
 
 type SelectEdit = ReturnType<typeof useSelectEdit>
@@ -277,7 +290,7 @@ async function create(edit: SelectEdit, typed: string, keyboard: boolean) {
       end(edit, () => edit.onCommit([option.value], keyboard ? 'keyboard' : 'pointer'))
     }
   } catch {
-    edit.onError(messages.createFailed)
+    edit.onError(edit.messages.createFailed)
     resume(edit)
   } finally {
     edit.creating.current = false

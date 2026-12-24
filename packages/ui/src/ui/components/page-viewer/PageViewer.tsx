@@ -1,7 +1,9 @@
+import { use } from 'react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
 import { Button } from '../button'
 import { ChevronLeftIcon, ChevronRightIcon } from '../Icons'
+import { ComponentMessagesContext } from '../messages'
 import styles from './PageViewer.module.css'
 
 export interface PageViewerPage {
@@ -55,6 +57,7 @@ export function PageViewer({
   className,
   ...props
 }: PageViewerProps) {
+  const messages = use(ComponentMessagesContext).pageViewer
   const shown = pages[page - 1]
   const onPage = highlight !== undefined && highlight.page === page
   return (
@@ -68,7 +71,7 @@ export function PageViewer({
               iconOnly
               variant="ghost"
               intent="neutral"
-              aria-label="Previous page"
+              aria-label={messages.previousPage}
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
             >
@@ -82,7 +85,7 @@ export function PageViewer({
               iconOnly
               variant="ghost"
               intent="neutral"
-              aria-label="Next page"
+              aria-label={messages.nextPage}
               disabled={page >= pages.length}
               onClick={() => onPageChange(page + 1)}
             >
@@ -98,7 +101,7 @@ export function PageViewer({
             <>
               {' · '}
               <Button size="sm" variant="ghost" onClick={() => onPageChange(highlight.page)}>
-                Show page {highlight.page}
+                {messages.showPage(highlight.page)}
               </Button>
             </>
           )}
@@ -110,7 +113,7 @@ export function PageViewer({
             src={shown.src}
             width={shown.width}
             height={shown.height}
-            alt={`Page ${page} of ${pages.length}`}
+            alt={messages.page(page, pages.length)}
             className={styles.image}
           />
           {onPage && highlight.region && (

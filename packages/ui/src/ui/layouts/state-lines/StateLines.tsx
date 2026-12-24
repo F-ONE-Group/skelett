@@ -1,4 +1,6 @@
+import { use } from 'react'
 import type { ReactNode } from 'react'
+import { LayoutMessagesContext } from '../messages'
 import styles from './StateLines.module.css'
 
 /** What a part of a page says of its content besides showing it, each told apart from the others. */
@@ -21,6 +23,7 @@ export function StateLines({
   error,
   framed,
 }: StateLinesProps & { /** As a row of a panel, framed like its fields. */ framed?: boolean }) {
+  const messages = use(LayoutMessagesContext).panel
   return (
     <>
       {error && (
@@ -35,7 +38,7 @@ export function StateLines({
           data-framed={framed || undefined}
           className={styles.line}
         >
-          Loading…
+          {messages.loading}
         </p>
       )}
       {hint && (

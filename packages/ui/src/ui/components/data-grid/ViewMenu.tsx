@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { use, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   AlertDialog,
@@ -33,7 +33,7 @@ import {
 import { ChevronDownIcon } from '../Icons'
 import { Input } from '../input'
 import { Label } from '../label'
-import { messages } from './messages'
+import { ComponentMessagesContext } from '../messages'
 import type { DataGridView } from './types'
 import type { GridConfigState } from './useGridConfig'
 import styles from './DataGrid.module.css'
@@ -49,6 +49,7 @@ export function ViewMenu({
   views: readonly DataGridView[]
   state: GridConfigState
 }) {
+  const messages = use(ComponentMessagesContext).dataGrid
   const [dialog, setDialog] = useState<'saveAs' | 'delete' | null>(null)
   const { selected, modified } = state
   const standardIsDefault = !views.some((view) => view.isDefault)
@@ -133,6 +134,7 @@ export function ViewMenu({
 }
 
 function ViewItem({ value, name, isDefault }: { value: string; name: string; isDefault: boolean }) {
+  const messages = use(ComponentMessagesContext).dataGrid
   return (
     <DropdownMenuRadioItem value={value} closeOnClick>
       {name}
@@ -153,6 +155,7 @@ function SaveAsDialog({
   onClose: () => void
   onSave: (name: string) => void
 }) {
+  const messages = use(ComponentMessagesContext).dataGrid
   const id = useId()
   const [name, setName] = useState('')
   const trimmed = name.trim()

@@ -1,5 +1,7 @@
+import { use } from 'react'
 import type { RefObject } from 'react'
 import { CheckIcon, CircleAlertIcon, ExpandIcon, InfoIcon, TriangleAlertIcon } from '../Icons'
+import { ComponentMessagesContext } from '../messages'
 import { Popover, PopoverContent, PopoverTrigger } from '../popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
 import { LongTextEditor } from './Editors'
@@ -8,9 +10,6 @@ import { strongestIntent } from './fieldView'
 import type { FieldView } from './fieldView'
 import type { FieldEdit, FieldParts } from './useFieldEdit'
 import styles from './InlineField.module.css'
-
-// English until the i18n setup lands.
-const expandLabel = 'Edit in a larger box'
 
 /** The marker's messages show on hover, and while the field has keyboard focus. */
 export interface MarkerVisibility {
@@ -89,6 +88,7 @@ interface ExpandButtonProps extends FieldExpansion {
 function ExpandButton(props: ExpandButtonProps) {
   const { initialText, disabled, view, edit, expanded, opening, expand, setExpanded } = props
   const { rootRef, displayRef } = props
+  const expandLabel = use(ComponentMessagesContext).inlineField.expand
 
   function endExpanded(end: EditEnd, action: () => void) {
     if (end === 'keyboard') displayRef.current?.focus()

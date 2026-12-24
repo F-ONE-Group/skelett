@@ -1,5 +1,7 @@
+import { use } from 'react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
+import { LayoutMessagesContext } from '../messages'
 import { PageHeader } from '../page-header'
 import styles from './FlowPage.module.css'
 
@@ -98,6 +100,7 @@ export function FlowPage<Key extends string = string>({
   children,
   ...props
 }: FlowPageProps<Key>) {
+  const messages = use(LayoutMessagesContext).flowPage
   const at = steps.findIndex((s) => s.key === step)
   const previous = at > 0 ? steps[at - 1] : undefined
   // Where the steps say how they stand, a mark is its step's status; else a passed step is ticked.
@@ -107,7 +110,7 @@ export function FlowPage<Key extends string = string>({
       <PageHeader title={title} status={status} actions={actions}>
         {trail}
       </PageHeader>
-      <nav aria-label="Steps">
+      <nav aria-label={messages.steps}>
         <ol className={styles.steps}>
           {steps.map((s, index) => {
             const state = tracked ? (s.status?.state ?? 'open') : index < at ? 'done' : undefined
@@ -163,7 +166,7 @@ export function FlowPage<Key extends string = string>({
           <button
             type="button"
             className={styles.back}
-            aria-label="Back"
+            aria-label={messages.back}
             disabled={previous.disabled}
             onClick={() => onStep(previous.key)}
           >

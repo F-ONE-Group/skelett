@@ -4,6 +4,7 @@ import type { ComponentPropsWithRef } from 'react'
 import { Button } from '../button'
 import { mergeClassName, cx } from '../../utils/classNames'
 import { XIcon } from '../Icons'
+import { ComponentMessagesContext } from '../messages'
 import styles from './Sheet.module.css'
 import { usePortalContainer } from '../portal'
 
@@ -41,7 +42,7 @@ export function SheetClose(props: SheetCloseProps) {
 
 export interface SheetContentProps extends BaseDialog.Popup.Props {
   /**
-   * Renders an icon-only close button labelled "Close" at the top inline end.
+   * Renders an icon-only close button at the top inline end, named by the messages' sheet.close.
    * Modal sheets need a close control inside for touch screen readers.
    * @default true
    */
@@ -78,6 +79,7 @@ export function SheetContent({
   width = 'half',
   ...props
 }: SheetContentProps) {
+  const messages = use(ComponentMessagesContext).sheet
   const modal = use(ModalContext)
   return (
     <BaseDialog.Portal data-slot="sheet-portal" container={usePortalContainer()}>
@@ -93,7 +95,7 @@ export function SheetContent({
         {showCloseButton && (
           <BaseDialog.Close
             data-slot="sheet-close"
-            aria-label="Close"
+            aria-label={messages.close}
             className={styles.close}
             render={<Button variant="ghost" intent="neutral" size="sm" iconOnly />}
           >

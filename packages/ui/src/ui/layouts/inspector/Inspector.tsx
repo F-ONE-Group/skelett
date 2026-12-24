@@ -1,7 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { use, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentPropsWithoutRef, KeyboardEvent, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
 import { revealEvent } from '../../utils/reveal'
+import { LayoutMessagesContext } from '../messages'
 import styles from './Inspector.module.css'
 
 /** The two sides of an Inspector, which a narrow place shows one at a time. */
@@ -15,7 +16,7 @@ export interface InspectorProps extends ComponentPropsWithoutRef<'div'> {
   source: ReactNode
   /** Names the source's side, in a word: "Document". */
   sourceLabel: string
-  /** Names the fields' side. @default 'Fields' */
+  /** Names the fields' side. @default the messages' inspector.fields: 'Fields' */
   fieldsLabel?: string
   /** The side shown where only one fits. Omit it to let the inspector keep it itself. */
   view?: InspectorView
@@ -45,7 +46,7 @@ export interface InspectorProps extends ComponentPropsWithoutRef<'div'> {
 export function Inspector({
   source,
   sourceLabel,
-  fieldsLabel = 'Fields',
+  fieldsLabel,
   view,
   defaultView = 'fields',
   onViewChange,
@@ -54,6 +55,8 @@ export function Inspector({
   children,
   ...props
 }: InspectorProps) {
+  const messages = use(LayoutMessagesContext).inspector
+  const fieldsName = fieldsLabel ?? messages.fields
   const [own, setOwn] = useState(defaultView)
   const shown = view ?? own
   const id = useId()
@@ -119,7 +122,7 @@ export function Inspector({
   })
 
   const views: { key: InspectorView; label: string }[] = [
-    { key: 'fields', label: fieldsLabel },
+    { key: 'fields', label: fieldsName },
     { key: 'source', label: sourceLabel },
   ]
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -140,7 +143,12 @@ export function Inspector({
       {...props}
       className={cx(styles.root, className)}
     >
-      <div role="tablist" aria-label="Views" className={styles.views} onKeyDown={onKeyDown}>
+      <div
+        role="tablist"
+        aria-label={messages.views}
+        className={styles.views}
+        onKeyDown={onKeyDown}
+      >
         {views.map(({ key, label }) => (
           <button
             key={key}
@@ -163,7 +171,7 @@ export function Inspector({
           ref={fields}
           id={`${id}-fields`}
           role="group"
-          aria-label={fieldsLabel}
+          aria-label={fieldsName}
           className={styles.fields}
           onFocusCapture={(event) => {
             lastField.current = event.target as HTMLElement

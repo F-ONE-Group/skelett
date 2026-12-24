@@ -1,3 +1,4 @@
+import { use } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -8,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../ui/components/alert-dialog'
+import { FormMessagesContext } from '../form/messages'
 
 export interface UnsavedChangesDialogProps {
   open: boolean
@@ -26,6 +28,7 @@ export function UnsavedChangesDialog({
   onKeepEditing,
   onDiscard,
 }: UnsavedChangesDialogProps) {
+  const messages = use(FormMessagesContext).unsavedChangesDialog
   return (
     <AlertDialog
       open={open}
@@ -35,13 +38,11 @@ export function UnsavedChangesDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Your changes on this page have not been saved and will be lost.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{messages.title}</AlertDialogTitle>
+          <AlertDialogDescription>{messages.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep editing</AlertDialogCancel>
+          <AlertDialogCancel>{messages.keepEditing}</AlertDialogCancel>
           <AlertDialogAction
             intent="danger"
             onClick={(event) => {
@@ -50,7 +51,7 @@ export function UnsavedChangesDialog({
               onDiscard()
             }}
           >
-            Discard
+            {messages.discard}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

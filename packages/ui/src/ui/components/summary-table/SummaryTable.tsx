@@ -1,5 +1,7 @@
+import { use } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { cx } from '../../utils/classNames'
+import { ComponentMessagesContext } from '../messages'
 import styles from './SummaryTable.module.css'
 
 export interface SummaryTableColumn<Row> {
@@ -52,6 +54,7 @@ export function SummaryTable<Row>({
   totals = [],
   className,
 }: SummaryTableProps<Row>) {
+  const messages = use(ComponentMessagesContext).summaryTable
   const [first, ...others] = columns
   if (!first) return null
   return (
@@ -71,7 +74,7 @@ export function SummaryTable<Row>({
               ))}
               {actions && (
                 <th scope="col">
-                  <span className={styles.visuallyHidden}>Actions</span>
+                  <span className={styles.visuallyHidden}>{messages.actions}</span>
                 </th>
               )}
             </tr>

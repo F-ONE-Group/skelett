@@ -1,10 +1,11 @@
 import { useSelector } from '@tanstack/react-form'
+import { use } from 'react'
 import { Button } from '../ui/components/button'
 import { Spinner } from '../ui/components/spinner'
 import { SplitButton } from '../ui/components/split-button'
 import type { SplitButtonOption } from '../ui/components/split-button'
 import { useFormContext } from '../form/contexts'
-import { firstMessage } from '../form/messages'
+import { firstMessage, FormMessagesContext } from '../form/messages'
 import { showRecordIssues } from '../form/save/issues'
 import { submitForm } from '../form/save/submit'
 import styles from './FormActions.module.css'
@@ -24,7 +25,10 @@ export interface SaveChoice<Value extends string = string> {
 }
 
 export interface FormActionsProps<Value extends string = string> {
-  /** What Save says, unless saveChoice's options say it. @default 'Save' */
+  /**
+   * What Save says, unless saveChoice's options say it.
+   * @default the messages' formActions.save: 'Save'
+   */
   saveLabel?: string
   /** Offers several ways to save, as a button that is switched between them. */
   saveChoice?: SaveChoice<Value>
@@ -46,16 +50,18 @@ export interface FormActionsProps<Value extends string = string> {
  * stay disabled while the form equals its loaded values, except Save for a new record.
  */
 export function FormActions<Value extends string = string>({
-  saveLabel = 'Save',
+  saveLabel,
   saveChoice,
   isNew = false,
   action = false,
 }: FormActionsProps<Value>) {
+  const messages = use(FormMessagesContext).formActions
   const form = useFormContext()
   const changed = useSelector(form.store, (state) => !state.isDefaultValue)
   const submitting = useSelector(form.store, (state) => state.isSubmitting)
   const formError = useSelector(form.store, (state) => firstMessage(state.errors))
-  const save = (button: HTMLElement) => void submitForm(form, button.closest('form') ?? document)
+  const save = (button: HTMLElement) =>
+    void submitForm(form, button.closest('form') ?? document, messages.saveFailed)
 
   return (
     <div className={styles.root}>
@@ -63,7 +69,7 @@ export function FormActions<Value extends string = string>({
         {formError ? (
           <span className={styles.error}>{formError}</span>
         ) : changed && !action ? (
-          'Unsaved changes'
+          messages.unsavedChanges
         ) : null}
       </p>
       {!action && (
@@ -77,7 +83,7 @@ export function FormActions<Value extends string = string>({
             showRecordIssues(form)
           }}
         >
-          Discard
+          {messages.discard}
         </Button>
       )}
       {saveChoice ? (
@@ -97,7 +103,7 @@ export function FormActions<Value extends string = string>({
           onClick={(event) => save(event.currentTarget)}
         >
           {submitting && <Spinner data-icon="inline-start" />}
-          {saveLabel}
+          {saveLabel ?? messages.save}
         </Button>
       )}
     </div>
