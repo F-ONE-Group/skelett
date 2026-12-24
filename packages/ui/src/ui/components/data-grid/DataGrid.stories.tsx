@@ -138,3 +138,38 @@ export const Loading: Story = { args: { rows: [], loading: true } }
 export const Failed: Story = { args: { rows: [], error: 'The shipments could not be loaded.' } }
 
 export const Empty: Story = { args: { rows: [], emptyText: 'No shipments yet' } }
+
+interface Message {
+  id: string
+  sent: string
+  error: string
+}
+
+const messages: Message[] = [
+  { id: 'M-1', sent: '2026-12-21', error: 'Hier besteht keine Verbindung zum französischen Zoll.' },
+  {
+    id: 'M-2',
+    sent: '2026-12-22',
+    error:
+      'Die Anmeldung wurde abgelehnt, weil die EORI-Nummer des Anmelders bei der Behörde nicht registriert ist und die Sendung deshalb nicht angenommen werden kann.',
+  },
+  { id: 'M-3', sent: '2026-12-23', error: 'Angenommen' },
+]
+
+/** A long text column with wrap: the table stays as wide as its place, and the text breaks into lines. */
+export const WrappedText: StoryObj<typeof DataGrid<Message>> = {
+  render: () => (
+    <div style={{ maxInlineSize: '40rem' }}>
+      <DataGrid<Message>
+        label="Messages"
+        rows={messages}
+        rowKey={(row) => row.id}
+        columns={[
+          { id: 'id', header: 'Message', kind: 'text', required: true, value: (row) => row.id },
+          { id: 'sent', header: 'Sent', kind: 'date', value: (row) => row.sent },
+          { id: 'error', header: 'Error', kind: 'text', wrap: true, value: (row) => row.error },
+        ]}
+      />
+    </div>
+  ),
+}
