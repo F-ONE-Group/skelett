@@ -95,6 +95,23 @@
     padding: var(--space-5) var(--space-6);
   }
 
+  /*
+   * Each keeps its own height where the sheet holds more than fits, and the body scrolls: left
+   * to shrink, one that scrolls or clips its own content, as a table's frame does, would close
+   * to nothing.
+   */
+  .body > * {
+    flex-shrink: 0;
+  }
+
+  /*
+   * The gap is all that stands between them: a paragraph's own margins would add to it. Without
+   * specificity, so what sets its own margin keeps it.
+   */
+  :where(.body) > * {
+    margin-block: 0;
+  }
+
   /* Its action takes the width, so it is the one thing to tap. */
   .footer {
     display: flex;
