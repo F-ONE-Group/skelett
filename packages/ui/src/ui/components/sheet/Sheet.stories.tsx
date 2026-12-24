@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Panel } from '../../layouts/panel'
+import { Question } from '../../layouts/question'
 import { Button } from '../button'
+import { Choices } from '../choices'
+import { InlineField } from '../inline-field'
 import {
   Sheet,
   SheetClose,
@@ -83,6 +87,56 @@ export const Narrow: Story = {
         <SheetFooter>
           <SheetClose render={<Button variant="outline" intent="neutral" />}>Cancel</SheetClose>
           <SheetClose render={<Button />}>Add note</SheetClose>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  ),
+}
+
+/**
+ * What a sheet holds stands one under the other, apart: a question, a panel of fields, and a line
+ * of quick picks wrapped in an element of its own.
+ */
+export const Blocks: Story = {
+  render: () => (
+    <Sheet defaultOpen>
+      <SheetTrigger render={<Button />}>Open sheet</SheetTrigger>
+      <SheetContent side="auto">
+        <SheetHeader>
+          <SheetTitle>Delivery</SheetTitle>
+        </SheetHeader>
+        <SheetBody>
+          <Question title="Which depot?">
+            <Choices
+              aria-label="Which depot?"
+              value="linz"
+              onValueChange={() => {}}
+              options={[
+                { value: 'linz', label: 'Linz', description: 'North gate' },
+                { value: 'wels', label: 'Wels', description: 'Ramp 4' },
+              ]}
+            />
+          </Question>
+          <Panel>
+            <InlineField
+              type="dateTime"
+              label="When does it arrive?"
+              width="100%"
+              value="2027-01-15T06:00:00Z"
+              onValueChange={() => {}}
+            />
+          </Panel>
+          <div>
+            <Button size="sm" variant="outline" intent="neutral">
+              Tonight 22:00
+            </Button>{' '}
+            <Button size="sm" variant="outline" intent="neutral">
+              Tomorrow 06:00
+            </Button>
+          </div>
+        </SheetBody>
+        <SheetFooter>
+          <SheetClose render={<Button size="lg" />}>Done</SheetClose>
         </SheetFooter>
       </SheetContent>
     </Sheet>
