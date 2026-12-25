@@ -40,6 +40,29 @@ export interface LayoutMessages {
     notFound: string
     /** What that means, under the heading. */
     notFoundText: string
+    /** The heading where the signed-in person may not open the page. */
+    notAllowed: string
+    /** What that means, where the API says no more. */
+    notAllowedText: string
+  }
+  /** PasswordPage, where a person chooses a password of their own. */
+  passwordPage: {
+    /** The heading. */
+    title: string
+    /** Under it, for a password somebody else set: why a new one is asked for. */
+    firstPassword: string
+    /** The field of the password the person has. */
+    current: string
+    /** The field of the new one. */
+    next: string
+    /** The field it is typed into once more. */
+    repeated: string
+    /** On the new one while it is shorter than the API takes. */
+    tooShort: (length: number) => string
+    /** On the second while the two differ. */
+    differ: string
+    /** The button that changes it. */
+    submit: string
   }
   /** Panel and Section. */
   panel: {
@@ -50,6 +73,21 @@ export interface LayoutMessages {
   recordPage: {
     /** Names what the app gives as the record's context, its aside. */
     context: string
+  }
+  /** AppShell. */
+  shell: {
+    /** Names the links to the app's pages. */
+    navigation: string
+    /** The button that ends the session, with the signed-in person's name. */
+    signOut: (name: string) => string
+  }
+  /** SignInPage. */
+  signInPage: {
+    /** The field of what a person signs in with, unless the app names it. */
+    login: string
+    password: string
+    /** The button that signs in. */
+    submit: string
   }
 }
 
@@ -63,9 +101,24 @@ export const englishLayoutMessages: LayoutMessages = {
     tryAgain: 'Try again',
     notFound: 'Page not found',
     notFoundText: 'Nothing is at this address.',
+    notAllowed: 'You may not open this page',
+    notAllowedText: 'Your account does not hold the permission it asks for.',
   },
   panel: { loading: 'Loading…' },
+  passwordPage: {
+    title: 'Choose your password',
+    firstPassword:
+      'The password you signed in with was set for you. Choose one of your own to go on.',
+    current: 'Current password',
+    next: 'New password',
+    repeated: 'Once more',
+    tooShort: (length) => `At least ${length} characters`,
+    differ: 'The two differ',
+    submit: 'Change password',
+  },
   recordPage: { context: 'Context' },
+  shell: { navigation: 'Main navigation', signOut: (name) => `Sign out ${name}` },
+  signInPage: { login: 'Email', password: 'Password', submit: 'Sign in' },
 }
 
 /** The layouts' texts in German. */
@@ -79,9 +132,24 @@ export const germanLayoutMessages: LayoutMessages = {
     tryAgain: 'Erneut versuchen',
     notFound: 'Seite nicht gefunden',
     notFoundText: 'Unter dieser Adresse gibt es nichts.',
+    notAllowed: 'Sie dürfen diese Seite nicht öffnen',
+    notAllowedText: 'Ihrem Konto fehlt die Berechtigung, die sie verlangt.',
   },
   panel: { loading: 'Wird geladen…' },
+  passwordPage: {
+    title: 'Passwort wählen',
+    firstPassword:
+      'Das Passwort, mit dem Sie sich angemeldet haben, wurde für Sie vergeben. Wählen Sie ein eigenes, um fortzufahren.',
+    current: 'Aktuelles Passwort',
+    next: 'Neues Passwort',
+    repeated: 'Noch einmal',
+    tooShort: (length) => `Mindestens ${length} Zeichen`,
+    differ: 'Die beiden stimmen nicht überein',
+    submit: 'Passwort ändern',
+  },
   recordPage: { context: 'Kontext' },
+  shell: { navigation: 'Hauptnavigation', signOut: (name) => `${name} abmelden` },
+  signInPage: { login: 'E-Mail', password: 'Passwort', submit: 'Anmelden' },
 }
 
 /** The layouts' texts; SkelettProvider passes the app's, and English stands without one. */

@@ -126,18 +126,80 @@ A record's route reads it with `loadRecord`, says `gcTime: 0` and keys its page 
 export const Route = createFileRoute('/trucks/$truckId')({
   loader: ({ params }) => loadRecord(params.truckId, { create: newTruck, read: getTruck }),
   gcTime: 0,
-  component: () => <TruckPage key={Route.useParams().truckId} />,
+  component: function TruckRoute() {
+    return <TruckPage key={Route.useParams().truckId} />
+  },
 })
 ```
 
-### `data/queryClient.ts`
+### `routes/sign-in.tsx` and the route the pages are under
+
+With skelett's backend (`skelett.access`), signing in is one page and the pages' frame one layout. Both are optional: an app with its own sign-in or its own frame, such as a `Workspace`, leaves them out.
+
+```tsx
+import { SignInPage, signInSearch } from '@f-one/skelett/router'
+
+export const Route = createFileRoute('/sign-in')({
+  validateSearch: signInSearch,
+  component: function SignInRoute() {
+    return <SignInPage title="Reference" onSignIn={signIn} goOnTo={Route.useSearch().goOnTo} />
+  },
+})
+```
+
+```tsx
+import { AccessProvider } from '@f-one/skelett'
+import { AppShell } from '@f-one/skelett/router'
+
+export const Route = createFileRoute('/_pages')({
+  beforeLoad: async ({ location }) => {
+    const session = await readSession()
+    if (!session) throw redirect({ to: '/sign-in', search: { goOnTo: location.href } })
+    if (session.hasFirstPassword) throw redirect({ to: '/password' })
+    return { session }
+  },
+  component: function Pages() {
+    const { session } = Route.useRouteContext()
+    return (
+      <AccessProvider held={session.held}>
+        <AppShell
+          name="Reference"
+          navigation={[{ links: [{ title: 'Customers', icon: UsersIcon, to: '/customers' }] }]}
+          person={session.name}
+          onSignOut={signOut}
+        >
+          <Outlet />
+        </AppShell>
+      </AccessProvider>
+    )
+  },
+})
+```
+
+`AppShell` is the navigation beside the pages, with a link left out where the person does not hold what it `requires`, and signing out at its foot. `AccessProvider` says what the person holds to `useMay`, `May` and every action's `requires`. `/password` is a `PasswordPage`, where a person whose password somebody else set chooses their own. A page the API refuses with a 403 shows as `PageNotAllowed`, through `pageViews`.
+
+### `data/api.ts` and `data/queryClient.ts`
+
+```ts
+import { createApiFetch } from '@f-one/skelett/api'
+
+export const apiFetch = createApiFetch({
+  onUnauthorized: (url) => {
+    /* the session ran out */
+  },
+})
+```
 
 ```ts
 import { createQueries } from '@f-one/skelett/query'
 import { QueryClient } from '@tanstack/query-core'
 
 export const queryClient = new QueryClient()
-export const { useObserved, useGridRows } = createQueries(queryClient)
+export const { useObserved, useGridRows, useGridViews } = createQueries(queryClient)
 ```
 
-A list too long to hold whole is a `RowList`: the backend filters, sorts and pages it, and `useGridRows` gives a `DataGrid` its rows.
+Every API function calls `apiFetch`, which throws the `ApiError` skelett's forms and actions read. A new record's id is made by its page, with `newId('cust')`. A list too long to hold whole is a `RowList`: the backend filters, sorts and pages it, and `useGridRows` gives a `DataGrid` its rows. `useGridViews` keeps the grid's saved views in the backend.
+
+### The reference app
+
+The repository's `packages/reference` is a whole app made this way, frontend and backend: one resource with its list, its record's page, its actions, permissions and history. Its files are the pattern for each of an app's own.

@@ -3,9 +3,14 @@
  * app that uses another router leaves this entry out, and writes these few parts itself.
  */
 
-export { PageFailed, PageLoading, PageNotFound } from './Pages'
+export { AppShell } from './AppShell'
+export type { AppShellProps, ShellLink, ShellSection } from './AppShell'
+export { PageFailed, PageLoading, PageNotAllowed, PageNotFound } from './Pages'
 export { pageViews } from './pageViews'
 export { loadRecord, useOpenCreated } from './record'
 export type { LoadedRecord, LoadRecordOptions } from './record'
+export { PasswordPage, SignInPage } from './SignedOutPages'
+export type { PasswordPageProps, SignInPageProps } from './SignedOutPages'
+export { signInSearch } from './signInSearch'
 export { ReloadAfterActions } from './ReloadAfterActions'
 export { UnsavedChangesGuard } from './UnsavedChangesGuard'

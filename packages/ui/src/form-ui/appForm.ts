@@ -12,9 +12,14 @@ import { FieldError } from './FieldError'
 import { FormActions } from './FormActions'
 import { FormDialog } from './FormDialog'
 import { FormInlineField, FormJoinedField } from './FormInlineField'
+import { FormTextField } from './FormTextField'
 
-/** Components bound to a form field: field.InlineField and field.FieldError. */
-export const fieldComponents = { InlineField: FormInlineField, FieldError }
+/** Components bound to a form field: field.InlineField, field.TextField and field.FieldError. */
+export const fieldComponents = {
+  InlineField: FormInlineField,
+  TextField: FormTextField,
+  FieldError,
+}
 
 /**
  * Components bound to the form: form.Form, form.FormActions, form.Dialog, form.JoinedField and
@@ -73,8 +78,9 @@ function isStale(error: unknown) {
  *
  * useAppForm is the hook for any form, withForm and withFieldGroup make parts that several
  * forms share, such as an address, and useRecordForm is the form of one record saved whole.
- * Inside <form.AppField name="…">, field.InlineField edits that field and field.FieldError shows
- * a field's error as text, such as a list's. Inside <form.AppForm>, form.Form is the element
+ * Inside <form.AppField name="…">, field.InlineField edits that field, field.TextField is a label
+ * over an input that is always there, as where a person signs in, and field.FieldError shows a
+ * field's error as text, such as a list's. Inside <form.AppForm>, form.Form is the element
  * around the fields and form.FormActions offers Save and Discard, or form.Dialog is both for a
  * short form in a dialog; form.JoinedField edits several fields as one value and form.Annotate
  * annotates fields from a rules function. Validators may
@@ -90,7 +96,7 @@ export function createAppForm<
   const TFormComponents extends Components = Record<never, never>,
 >(
   own: {
-    /** Components bound to a field, beside Skelett's: field.TextField. */
+    /** Components bound to a field, beside Skelett's: field.SelectField. */
     fieldComponents?: TFieldComponents
     /** Components bound to the form, beside Skelett's: form.UnsavedChangesGuard. */
     formComponents?: TFormComponents
