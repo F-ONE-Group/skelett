@@ -5,22 +5,37 @@ import {
   createRoute,
   createRouter,
   Link,
-  notFound,
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ActionButton, InlineField, PageTrail, Panel, RecordPage } from '../public'
+import { ActionButton, Button, InlineField, PageTrail, Panel, RecordPage } from '../public'
 import { createAppForm } from '../public/form'
-import { pageViews, ReloadAfterActions, UnsavedChangesGuard } from '../public/router'
+import {
+  loadRecord,
+  pageViews,
+  ReloadAfterActions,
+  UnsavedChangesGuard,
+  useOpenCreated,
+} from '../public/router'
 
 // An app builds its forms the same way, with the router's guard among the form's components.
 const { useRecordForm } = createAppForm({ formComponents: { UnsavedChangesGuard } })
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// Stands in for the server: the truck, and whether it is locked.
-const server = { registration: 'KU-482 XY', locked: false, read: 0 }
+// Stands in for the server: the trucks, by their ids, and how often one was read.
+interface Truck {
+  id: string
+  registration: string | null
+  locked: boolean
+}
+const fleet = new Map<string, Truck>([
+  ['ku482', { id: 'ku482', registration: 'KU-482 XY', locked: false }],
+])
+let reads = 0
+
+const newTruck = (): Truck => ({ id: `t${fleet.size + 1}`, registration: null, locked: false })
 
 const root = createRootRoute({
   // Once around the pages: an action that is done has the router read the page again.
@@ -33,22 +48,38 @@ const root = createRootRoute({
 
 const truck = createRoute({
   getParentRoute: () => root,
-  path: '/',
-  loader: async () => {
+  path: '/trucks/$truckId',
+  // "new" is a new truck, an id the stored one, and any other id is not found.
+  loader: async ({ params }) => {
     await wait(300)
-    server.read += 1
-    return { ...server }
+    reads += 1
+    const read = (id: string) => fleet.get(id) && { ...fleet.get(id)! }
+    return { ...(await loadRecord(params.truckId, { create: newTruck, read })), reads }
   },
-  component: TruckPage,
+  // The form starts from the truck as stored, not from a copy kept from an earlier visit.
+  gcTime: 0,
+  // Keyed, so another truck starts a fresh form, and so does a new one once it is saved.
+  component: () => <TruckPage key={truck.useParams().truckId} />,
 })
 
 const trucks = createRoute({
   getParentRoute: () => root,
   path: '/trucks',
   component: () => (
-    <RecordPage title="Trucks">
-      <Panel>
-        <Link to="/">KU-482 XY</Link>
+    <RecordPage
+      title="Trucks"
+      actions={
+        <Button render={<Link to="/trucks/$truckId" params={{ truckId: 'new' }} />}>
+          New truck
+        </Button>
+      }
+    >
+      <Panel title="Fleet">
+        {[...fleet.values()].map((each) => (
+          <Link key={each.id} to="/trucks/$truckId" params={{ truckId: each.id }}>
+            {each.registration}
+          </Link>
+        ))}
       </Panel>
       <Panel title="Pages in place of a page">
         <Link to="/slow">A page that takes its time</Link>
@@ -100,71 +131,61 @@ const broken = createRoute({
   component: () => null,
 })
 
-const noTruck = createRoute({
-  getParentRoute: () => root,
-  path: '/trucks/$truckId',
-  loader: () => {
-    throw notFound()
-  },
-  component: () => null,
-})
-
 function TruckPage() {
-  const loaded = truck.useLoaderData()
+  const { record, isNew, reads: read } = truck.useLoaderData()
+  const openCreated = useOpenCreated()
   const { form, saved } = useRecordForm({
-    initial: { registration: loaded.registration as string | null },
+    initial: record,
     required: ['registration'],
-    save: async (record) => {
+    save: async (edited) => {
       await wait(600)
-      server.registration = record.registration ?? ''
-      return record
+      fleet.set(edited.id, edited)
+      return edited
     },
+    onCreated: isNew
+      ? (created) => openCreated({ to: '/trucks/$truckId', params: { truckId: created.id } })
+      : undefined,
   })
   return (
     <form.AppForm>
       <form.Form>
         <RecordPage
-          title={saved.registration}
-          trail={
-            <PageTrail>
-              <Link to="/trucks">Trucks</Link>
-            </PageTrail>
+          title={isNew ? 'New truck' : saved.registration}
+          trail={back}
+          actions={
+            <form.FormActions saveLabel={isNew ? 'Create truck' : undefined} isNew={isNew} />
           }
-          actions={<form.FormActions />}
         >
           <Panel title="Registration">
             <form.AppField name="registration">
               {(field) => <field.InlineField type="string" label="Number" />}
             </form.AppField>
           </Panel>
-          <Panel
-            title="Fleet"
-            actions={
-              <ActionButton
-                variant="outline"
-                size="sm"
-                onSelect={async () => {
-                  await wait(600)
-                  server.locked = !server.locked
-                }}
-              >
-                {loaded.locked ? 'Unlock' : 'Lock'}
-              </ActionButton>
-            }
-          >
-            <InlineField
-              type="string"
-              label="State"
-              value={loaded.locked ? 'Locked' : 'In service'}
-              readOnly
-            />
-            <InlineField
-              type="integer"
-              label="Times the page was read"
-              value={loaded.read}
-              readOnly
-            />
-          </Panel>
+          {!isNew && (
+            <Panel
+              title="Fleet"
+              actions={
+                <ActionButton
+                  variant="outline"
+                  size="sm"
+                  onSelect={async () => {
+                    await wait(600)
+                    fleet.set(record.id, { ...fleet.get(record.id)!, locked: !record.locked })
+                  }}
+                >
+                  {record.locked ? 'Unlock' : 'Lock'}
+                </ActionButton>
+              }
+            >
+              <InlineField
+                type="string"
+                label="State"
+                value={record.locked ? 'Locked' : 'In service'}
+                readOnly
+              />
+              <InlineField type="integer" label="Times a page was read" value={read} readOnly />
+            </Panel>
+          )}
         </RecordPage>
         <form.UnsavedChangesGuard />
       </form.Form>
@@ -175,8 +196,8 @@ function TruckPage() {
 function App() {
   const [router] = useState(() =>
     createRouter({
-      routeTree: root.addChildren([truck, trucks, slow, refused, broken, noTruck]),
-      history: createMemoryHistory({ initialEntries: ['/'] }),
+      routeTree: root.addChildren([truck, trucks, slow, refused, broken]),
+      history: createMemoryHistory({ initialEntries: ['/trucks/ku482'] }),
       ...pageViews,
     }),
   )
@@ -194,7 +215,8 @@ type Story = StoryObj<typeof meta>
 /**
  * A record's page in a router. Lock is an action that says only what it does: once it is done,
  * the page is read again and shows the truck locked. Change the number and follow Trucks: the
- * guard asks before the changes are lost. Trucks lists pages that are slow, refused, broken and
- * not there: the router shows pageViews in their place.
+ * guard asks before the changes are lost. New truck is the same page at the address "new": once
+ * created, the stored truck's page takes its place. Trucks also lists pages that are slow,
+ * refused, broken and not there: the router shows pageViews in their place.
  */
 export const RecordInARouter: Story = {}

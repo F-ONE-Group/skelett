@@ -5,5 +5,7 @@
 
 export { PageFailed, PageLoading, PageNotFound } from './Pages'
 export { pageViews } from './pageViews'
+export { loadRecord, useOpenCreated } from './record'
+export type { LoadedRecord, LoadRecordOptions } from './record'
 export { ReloadAfterActions } from './ReloadAfterActions'
 export { UnsavedChangesGuard } from './UnsavedChangesGuard'
