@@ -1,5 +1,7 @@
 import datetime
-from collections.abc import Mapping
+from collections.abc import Generator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 from skelett.access.permission import EVERYTHING, Permission
@@ -48,3 +50,27 @@ class Principal:
             for scope, held in self.permissions.items()
             if scope is not None and (EVERYTHING in held or str(permission) in held)
         }
+
+
+_current: ContextVar[Principal | None] = ContextVar("skelett_principal", default=None)
+
+
+def current_principal() -> Principal | None:
+    """Who the request being answered is from, as the guard found; None for a route
+    that is anybody's, and for what runs outside a request, such as a worker."""
+    return _current.get()
+
+
+def set_current_principal(principal: Principal | None) -> None:
+    _current.set(principal)
+
+
+@contextmanager
+def acting_as(principal: Principal) -> Generator[None]:
+    """What runs inside is done by this principal: for what runs outside a request
+    and still acts for somebody or something, such as Principal(name="Nightly import")."""
+    token = _current.set(principal)
+    try:
+        yield
+    finally:
+        _current.reset(token)

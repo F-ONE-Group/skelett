@@ -1,0 +1,193 @@
+"""The trail of who changed what."""
+
+import pytest
+from sqlalchemy import delete, select, text, update
+from sqlalchemy.exc import DBAPIError
+
+from skelett.access import AccessRepo, Principal, acting_as
+from skelett.audit import AuditEntryModel, AuditRepo
+from skelett.database import BaseRepo
+from skelett.testing import Client, sign_in
+
+from .conftest import tests
+from .example.app import ItemPermission, access
+from .example.models import ItemModel
+
+_ID = "item_aaaaaaaaaa"
+_ITEM = {"id": _ID, "name": "Pallet", "price": "12.50"}
+
+
+async def _trail(kind: str | None = None) -> list[AuditEntryModel]:
+    async with AuditRepo.open() as trail:
+        found = select(AuditEntryModel).order_by(AuditEntryModel.position)
+        if kind is not None:
+            found = found.where(AuditEntryModel.record_kind == kind)
+        return list(await trail.session.scalars(found))
+
+
+def test_a_record_s_history_says_who_changed_what_from_what_to_what() -> None:
+    async def test(client: Client) -> None:
+        ann = await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
+        saved = (await client.put(f"/items/{_ID}", json=_ITEM)).json()
+        tests.later(60)
+        await client.put(
+            f"/items/{_ID}", json={**saved, "price": "14.00", "note": "Fragile"}
+        )
+        tests.later(60)
+        assert (await client.post(f"/items/{_ID}/print")).status_code == 204
+
+        history = (await client.get(f"/items/{_ID}/history")).json()
+        # The newest first.
+        assert [entry["event"] for entry in history] == [
+            "item.printed",
+            "item.updated",
+            "item.created",
+        ]
+        printed, updated, created = history
+        assert created["changes"] == {
+            "name": {"new": "Pallet"},
+            "price": {"new": "12.50"},
+        }
+        # Only what changed, each from what to what; not that it was saved again.
+        assert updated["changes"] == {
+            "price": {"old": "12.50", "new": "14.00"},
+            "note": {"old": None, "new": "Fragile"},
+        }
+        assert printed["changes"] is None and printed["details"] == {"copies": 2}
+        for entry in history:
+            assert entry["actorKind"] == "person"
+            assert entry["actorLabel"] == ann.name
+            assert entry["recordId"] == _ID
+        assert updated["recordLabel"] == "Pallet"
+
+    tests.with_app(test)
+
+
+def test_a_save_that_changes_nothing_leaves_no_entry_and_a_refused_one_none() -> None:
+    async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
+        saved = (await client.put(f"/items/{_ID}", json=_ITEM)).json()
+        assert (await client.put(f"/items/{_ID}", json=saved)).status_code == 200
+        # A stale save, and one that conflicts with another record's name.
+        stale = await client.put(f"/items/{_ID}", json={**saved, "revision": 7})
+        assert stale.status_code == 409
+        taken = await client.put(
+            "/items/item_bbbbbbbbbb", json={**_ITEM, "id": "item_bbbbbbbbbb"}
+        )
+        assert taken.status_code == 409
+        assert [entry.event for entry in await _trail("item")] == ["item.created"]
+
+    tests.with_app(test)
+
+
+def test_what_is_rolled_back_leaves_no_entry() -> None:
+    async def test(_: Client) -> None:
+        async with BaseRepo.open() as repo:
+            repo.add(ItemModel(id=_ID, name="Pallet"))
+            await repo.flush()
+            await repo.session.rollback()
+        assert await _trail() == []
+
+    tests.with_app(test)
+
+
+def test_a_deleted_record_s_entry_keeps_what_it_was() -> None:
+    async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.WRITE)
+        await client.put(f"/items/{_ID}", json=_ITEM)
+        client.cookies.clear()
+        # Outside a request: by the system, or by whoever it is said to act as.
+        async with BaseRepo.open() as repo:
+            with acting_as(Principal(name="Nightly clean-up")):
+                await repo.delete(await repo.session.get_one(ItemModel, _ID))
+                await repo.commit()
+            repo.add(ItemModel(id="item_cccccccccc", name="Crate"))
+            await repo.commit()
+        created, deleted, by_system = await _trail("item")
+        assert deleted.event == "item.deleted"
+        assert deleted.changes == {"name": {"old": "Pallet"}, "price": {"old": "12.50"}}
+        assert deleted.record_label == "Pallet"
+        assert (deleted.actor_kind, deleted.actor_label) == (
+            "person",
+            "Nightly clean-up",
+        )
+        assert created.actor_kind == "person"
+        assert (by_system.actor_kind, by_system.actor_label) == ("system", None)
+
+    tests.with_app(test)
+
+
+def test_who_was_given_what_is_on_the_trail_without_any_secret() -> None:
+    async def test(client: Client) -> None:
+        async with AccessRepo.open() as repo:
+            service = access.service(repo)
+            account = await service.add_account("ann@example.test", "Ann", "first one")
+            role = await service.keep_role("Dispatcher", ["item.read"])
+            await service.grant(account.id, role.id, "a")
+            await service.set_password(account, "a long password", by_its_owner=True)
+            await service.keep_role("Dispatcher", ["item.read", "item.write"])
+            await service.take_away(account.id, role.id, "a")
+            _, key = await service.issue_key("exm_", "Warehouse", ["item.read"])
+            await repo.commit()
+        signed_in = await client.post(
+            "/session",
+            json={"login": "ann@example.test", "password": "a long password"},
+        )
+        assert signed_in.status_code == 200
+        assert (await client.delete("/session")).status_code == 204
+
+        trail = await _trail()
+        assert [entry.event for entry in trail] == [
+            "account.created",
+            "role.created",
+            "grant.granted",
+            "account.updated",
+            "role.updated",
+            "grant.taken_away",
+            "api_key.issued",
+            "session.signed_in",
+            "session.signed_out",
+        ]
+        by_event = {entry.event: entry for entry in trail}
+        # A password is recorded as changed, and no more.
+        changed = by_event["account.updated"].changes
+        assert changed is not None and changed["password_hash"] == {"redacted": True}
+        assert by_event["role.updated"].changes == {
+            "permissions": {"old": ["item.read"], "new": ["item.read", "item.write"]}
+        }
+        # A grant is on its account's page, in its scope.
+        granted = by_event["grant.granted"]
+        assert (granted.root_kind, granted.root_id) == ("account", account.id)
+        assert granted.scope == "a"
+        assert by_event["session.signed_in"].changes == {
+            "account_id": {"new": account.id},
+            "method": {"new": "password"},
+        }
+        # Whoever signs out is still known as they do.
+        assert by_event["session.signed_out"].actor_label == "Ann"
+        everything = " ".join(str(entry.changes) for entry in trail)
+        assert key not in everything and "argon2" not in everything
+        assert "secret_hash" in str(by_event["api_key.issued"].changes)
+        assert "token_hash" not in everything
+
+    tests.with_app(test)
+
+
+def test_the_database_refuses_to_change_or_delete_an_entry() -> None:
+    async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.WRITE)
+        await client.put(f"/items/{_ID}", json=_ITEM)
+        for change in [
+            update(AuditEntryModel).values(actor_label="Nobody"),
+            delete(AuditEntryModel),
+            text("UPDATE audit_trail SET changes = NULL"),
+        ]:
+            async with BaseRepo.open() as repo:
+                with pytest.raises(DBAPIError, match="written once"):
+                    await repo.session.execute(change)
+        entries = await _trail("item")
+        assert len(entries) == 1 and entries[0].actor_label == "Tester"
+        async with AuditRepo.open() as trail:
+            assert await trail.is_protected()
+
+    tests.with_app(test)

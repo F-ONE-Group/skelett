@@ -28,6 +28,14 @@ from skelett.api import (
     refusal_handlers,
     same_revision,
 )
+from skelett.audit import (
+    AuditEntrySchema,
+    AuditRepo,
+    check_protected,
+    record,
+    watch,
+    watch_access,
+)
 from skelett.database import BaseRepo, connect
 from skelett.rows import RowPageRepo, RowPageRequest
 
@@ -58,6 +66,10 @@ access = Access(
     cookie_path="/",
     scope=lambda connection: connection.query_params.get("shelf"),
 )
+
+
+watch(ItemModel, "item", label="name")
+watch_access()
 
 
 class ItemDocument(ApiSchema):
@@ -121,6 +133,25 @@ async def save_item(item_id: str, data: ItemDocument) -> ItemDocument:
         return ItemDocument.model_validate(item)
 
 
+@get("/items/{item_id:str}/history", opt=requires(ItemPermission.READ))
+async def get_item_history(item_id: str) -> list[AuditEntrySchema]:
+    async with AuditRepo.open() as trail:
+        return [
+            AuditEntrySchema.model_validate(entry)
+            for entry in await trail.history("item", item_id)
+        ]
+
+
+@post("/items/{item_id:str}/print", status_code=204, opt=requires(ItemPermission.READ))
+async def print_item(item_id: str) -> None:
+    """Changes no row, and is recorded all the same."""
+    async with BaseRepo.open() as repo:
+        await record(
+            repo.session, "item.printed", record_id=item_id, details={"copies": 2}
+        )
+        await repo.commit()
+
+
 @get("/health", opt=PUBLIC)
 async def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -150,12 +181,14 @@ app = Litestar(
         list_item_rows,
         get_item,
         save_item,
+        get_item_history,
+        print_item,
         health,
         who_am_i,
         list_shelves,
     ],
     guards=[access.guard],
-    on_startup=[_make_tables, access.check_routes],
+    on_startup=[_make_tables, access.check_routes, check_protected],
     after_exception=[log_unexpected_error],
     plugins=[
         SQLAlchemyPlugin(

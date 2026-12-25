@@ -31,7 +31,7 @@ from skelett.access.policy import (
     Policy,
     ScopeOf,
 )
-from skelett.access.principal import Principal
+from skelett.access.principal import Principal, set_current_principal
 from skelett.api import Refused
 
 SignedInRequest = Request[Principal, Any, Any]
@@ -115,9 +115,11 @@ class Access:
             raise ImproperlyConfiguredException(
                 f"{handler.handler_name} names no policy"
             )
+        set_current_principal(None)
         if policy.kind == "public":
             return
         principal = await self._principal(connection)
+        set_current_principal(principal)
         if principal is None:
             raise Refused(
                 "Sign in.", status_code=HTTP_401_UNAUTHORIZED, code="signed_out"

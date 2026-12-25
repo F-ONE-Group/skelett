@@ -20,6 +20,19 @@ export interface ComponentMessages {
     /** Names the trail for a screen reader, unless the app gives it an aria-label. */
     label: string
   }
+  /** History, what happened to a record. */
+  history: {
+    /** What an entry says of a record that was made, changed or deleted. */
+    created: string
+    updated: string
+    deleted: string
+    /** In place of a name, for what the app did by itself. */
+    system: string
+    /** In place of a secret field's values, such as a password's. */
+    changed: string
+    /** In place of the entries, while there are none. */
+    empty: string
+  }
   /** DataGrid: its toolbar, filters, columns menu, views and the line under the rows. */
   dataGrid: {
     /** A yes-or-no column's value, and the choice in its filter. */
@@ -207,6 +220,14 @@ export interface ComponentMessages {
 export const englishComponentMessages: ComponentMessages = {
   actionGroup: { moreActions: 'More actions', cancel: 'Cancel', failed: 'That did not work' },
   breadcrumb: { label: 'Breadcrumb' },
+  history: {
+    created: 'Created',
+    updated: 'Changed',
+    deleted: 'Deleted',
+    system: 'The system',
+    changed: 'changed',
+    empty: 'Nothing has happened yet',
+  },
   dataGrid: {
     yes: 'Yes',
     no: 'No',
@@ -317,6 +338,14 @@ export const germanComponentMessages: ComponentMessages = {
     failed: 'Das hat nicht geklappt',
   },
   breadcrumb: { label: 'Navigationspfad' },
+  history: {
+    created: 'Angelegt',
+    updated: 'Geändert',
+    deleted: 'Gelöscht',
+    system: 'Das System',
+    changed: 'geändert',
+    empty: 'Noch ist nichts geschehen',
+  },
   dataGrid: {
     yes: 'Ja',
     no: 'Nein',

@@ -26,9 +26,12 @@ class AccessRepo(BaseRepo):
         )
 
     async def end_session(self, session_id: str) -> None:
-        await self.session.execute(
-            delete(SessionModel).where(SessionModel.id == session_id)
-        )
+        """Ends the session, as signing out does. As a row of its own, not in bulk, so
+        that what watches the sessions sees it end."""
+        session = await self.session.get(SessionModel, session_id)
+        if session is not None:
+            await self.session.delete(session)
+            await self.session.flush()
 
     async def end_sessions(
         self,

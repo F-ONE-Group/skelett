@@ -65,6 +65,7 @@ what the apps' backends are made of: the api's contract with the pages, the list
 - the app connects once, `skelett.database.connect(url)`, and repos open their sessions on that.
 - the app gives litestar `skelett.api.refusal_handlers` as its `exception_handlers`, beside any of its own.
 - the app makes one `skelett.access.Access`, of its permissions and of where a request is about, and gives litestar its guard, its controller and `check_routes`. every route says who it is for in its `opt`, `requires(OrderPermission.READ)`, `SIGNED_IN` or `PUBLIC`, and an app with a route that does not say refuses to start. a route never checks a role: it names a permission, and roles are data.
+- the app says which of its models the audit trail watches, `skelett.audit.watch(OrderModel, "order", label="number")`, and `watch_access()` for who was given what. what is written past the orm, with a bulk update or delete, the trail does not see: an operation that does that records it itself.
 - time and randomness are asked of `skelett.ports`, by skelett and by the app, so a test or a simulation replaces them once for both.
 
 ### coding guidelines
@@ -106,4 +107,5 @@ each folder of `src/skelett` is one module, and a part an app takes.
 - `api`: the api's contract with the pages: `ApiSchema`, camelCase on the wire, and how a request is refused, with a stale save among it. imports nothing.
 - `rows`: the list a grid pages through, filtered, sorted and paged by the database. imports `api`, `database`.
 - `access`: who is calling and what they may do. accounts, their passwords and sessions; permissions, which an app names in code as enums of `Permission`; roles, each a set of them, which an account holds in a scope or everywhere; api keys, which hold permissions of the same catalog; the guard that asks every route's policy, and `/session`. imports `api`, `database`, `ports`.
+- `audit`: who changed what, from what to what. an app names the models to `watch`, and every row of them that is made, changed or deleted is an entry, written in the transaction that does it; what changes no row, an operation records with `record`. an entry names who did it by the request's principal. the database refuses to change or delete one, by a trigger the app's revision makes from `PROTECTION`, and `check_protected` stops an app whose database lacks it. imports `access`, `rows`, `api`, `database`, `ports`.
 - `testing`: what an app's tests are written with: the app on a database of its own, its clock, and a client signed in as a person who holds what the test says. imports `access`, `ports`.

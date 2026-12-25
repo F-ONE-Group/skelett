@@ -198,6 +198,16 @@ modules:
       file: *backend_files
     at: [67, 4]
     size: [24, 6]
+  - id: backend_audit
+    label: Audit
+    zone: backend
+    lang: python
+    # Who changed what, from what to what: a trail that is only ever added to.
+    folder: packages/backend/src/skelett/audit
+    components:
+      file: *backend_files
+    at: [67, 31]
+    size: [24, 6]
   - id: backend_access
     label: Access
     zone: backend
@@ -268,6 +278,7 @@ rules:
     build: []
 
     backend_testing: [backend_access, backend_ports]
+    backend_audit: [backend_access, backend_rows, backend_api, backend_database, backend_ports]
     backend_access: [backend_api, backend_database, backend_ports]
     backend_rows: [backend_api, backend_database]
     backend_api: []

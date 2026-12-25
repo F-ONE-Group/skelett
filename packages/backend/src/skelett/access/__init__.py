@@ -23,7 +23,7 @@ from skelett.access.policy import (
     ScopeOf,
     requires,
 )
-from skelett.access.principal import Principal
+from skelett.access.principal import Principal, acting_as, current_principal
 from skelett.access.role_model import GrantModel, RoleModel
 from skelett.access.session_model import SessionModel
 
@@ -51,5 +51,7 @@ __all__ = [
     "SignInRequest",
     "SignedIn",
     "SignedInRequest",
+    "acting_as",
+    "current_principal",
     "requires",
 ]

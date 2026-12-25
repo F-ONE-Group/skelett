@@ -225,6 +225,7 @@ class AccessService:
         held = await self.repo.grant(account_id, role_id, scope)
         if held is not None:
             await self.repo.delete(held)
+            await self.repo.flush()
 
     # Keys
 
