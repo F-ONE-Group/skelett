@@ -1,0 +1,143 @@
+An app is a Vite and React app that takes `@f-one/skelett`, which ships its sources: the app's Vite compiles them, so the app's build is Skelett's. The files below are the whole of the setup. Everything else in an app is its own pages, data and texts.
+
+### Packages
+
+`@f-one/skelett`, `react`, `react-dom` and `@tanstack/react-form`. With `@tanstack/react-router` the app takes `@f-one/skelett/router`, and with `@tanstack/query-core` it takes `@f-one/skelett/query`; both are optional. For the build: `vite`, `@vitejs/plugin-react`, `@rolldown/plugin-babel`, `babel-plugin-react-compiler`, and `stylelint` for the styling contract.
+
+### `vite.config.ts`
+
+```ts
+import babel from '@rolldown/plugin-babel'
+import { skelett } from '@f-one/skelett/vite'
+import react, { reactCompilerPreset } from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), skelett()],
+})
+```
+
+`skelett()` compiles Skelett's sources, gives every stylesheet the `@custom-media` breakpoints, declares the order of the cascade layers and applies the saved appearance before first paint. A router's plugin, if any, goes before `react()`.
+
+### `stylelint.config.js`
+
+```js
+import { skelettStylelint } from '@f-one/skelett/stylelint'
+
+export default skelettStylelint({ themeDirectories: ['src/application/skelett-adapter/theme'] })
+```
+
+The theme's folder is the one place for the app's colours. Every other stylesheet uses the semantic roles, such as `var(--text-secondary)`.
+
+### Folders
+
+```
+src/application/
+  app/              main.tsx, App.tsx, router.ts
+  routes/           the pages, one file per address
+  components/       what several pages share
+  data/             queryClient.ts and what reads and writes each resource
+  skelett-adapter/  form.ts, theme/
+  texts/            the app's own texts
+```
+
+### `skelett-adapter/theme/brand.css`
+
+The app's look over Skelett's neutral one is its brand, as one scale of twelve steps with the palette's step meanings, in both appearances, and the text on step 9. The accent, links, the focus ring and the selection follow it. The stylesheet is unlayered, so it wins over Skelett's tokens, and a role the brand should not have is set here too.
+
+```css
+:root {
+  --brand-1: #fdfdfe;
+  /* …2 to 11 */
+  --brand-12: #1f2d5c;
+  --brand-contrast: #ffffff;
+}
+
+:root[data-appearance='dark'] {
+  --brand-1: #11131f;
+  /* …2 to 12, and --brand-contrast */
+}
+```
+
+### `app/main.tsx` and `app/App.tsx`
+
+```tsx
+import { initializeAppearance } from '@f-one/skelett'
+import '../skelett-adapter/theme/brand.css'
+
+initializeAppearance()
+createRoot(document.getElementById('root')!).render(<App />)
+```
+
+```tsx
+import { germanMessages, LocaleContext, SkelettProvider } from '@f-one/skelett'
+
+export default function App() {
+  return (
+    <SkelettProvider messages={germanMessages}>
+      <LocaleContext value="de-AT">
+        <RouterProvider router={router} />
+      </LocaleContext>
+    </SkelettProvider>
+  )
+}
+```
+
+Skelett says its own texts in English without `messages`, and in German with `germanMessages`. Dates and numbers follow `LocaleContext`.
+
+### `skelett-adapter/form.ts`
+
+```ts
+import { createAppForm } from '@f-one/skelett/form'
+import { UnsavedChangesGuard } from '@f-one/skelett/router'
+
+export const { useAppForm, useRecordForm, withForm, withFieldGroup } = createAppForm({
+  formComponents: { UnsavedChangesGuard },
+})
+```
+
+Every form of the app is built from these. A record's page uses `useRecordForm`; a short form in a dialog is a `form.Dialog`.
+
+### `app/router.ts` and `routes/__root.tsx`
+
+```ts
+import { pageViews } from '@f-one/skelett/router'
+
+export const router = createRouter({ routeTree, ...pageViews })
+```
+
+```tsx
+import { ReloadAfterActions } from '@f-one/skelett/router'
+
+export const Route = createRootRoute({
+  component: () => (
+    <ReloadAfterActions>
+      <Outlet />
+    </ReloadAfterActions>
+  ),
+})
+```
+
+`pageViews` is what every route shows while it is read, where it failed and where there is none. `ReloadAfterActions` has the routes' loaders run again once an action or a dialog's form is done, so no action says how its page is loaded.
+
+A record's route reads it with `loadRecord`, says `gcTime: 0` and keys its page by the id of its address:
+
+```tsx
+export const Route = createFileRoute('/trucks/$truckId')({
+  loader: ({ params }) => loadRecord(params.truckId, { create: newTruck, read: getTruck }),
+  gcTime: 0,
+  component: () => <TruckPage key={Route.useParams().truckId} />,
+})
+```
+
+### `data/queryClient.ts`
+
+```ts
+import { createQueries } from '@f-one/skelett/query'
+import { QueryClient } from '@tanstack/query-core'
+
+export const queryClient = new QueryClient()
+export const { useObserved, useGridRows } = createQueries(queryClient)
+```
+
+A list too long to hold whole is a `RowList`: the backend filters, sorts and pages it, and `useGridRows` gives a `DataGrid` its rows.

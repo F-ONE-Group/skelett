@@ -28,6 +28,8 @@ it is the package `@f-one/skelett`. it ships its sources, typescript and css as 
 - `@f-one/skelett/vite`: the plugin for the app's `vite.config.ts`. it keeps skelett out of vite's pre-bundling and names what skelett imports from other packages, runs the react compiler over skelett's sources, gives every stylesheet the `@custom-media` breakpoints, declares the order of the cascade layers ahead of every stylesheet, and applies the saved appearance before first paint.
 - `@f-one/skelett/stylelint`: the styling contract as a stylelint config, to which an app names the folders of its theme. it refuses `visibility: visible`: what is shown again says `inherit`, so that an ancestor out of sight, as a `Workspace`'s tab is, hides it too.
 
+the package carries its guide, `GUIDE.md`, for whoever builds an app on it, a person or an agent: how an app is set up, how a page is built, and every export with its doc comment and its props'. an app's own instructions point there.
+
 an app pins a version of the package as that version's packed file, checked in beside its frontend (`"@f-one/skelett": "file:vendor/f-one-skelett-0.2.2.tgz"`), so an install asks nothing of this repository: not in ci, not in an image's build, not on a machine without access to it. a version is a release published on github, on a tag named `v<version>`. the tag is the version: `version` in `packages/ui/package.json` stays `0.0.0`, and is not set by hand. `.github/workflows/release.yml` packs each release with its tag's version, and publishes it to npm once that is set up, as the file says. until then an app takes the packed file from the release's run, its artifact `npm-ui`, into `vendor` beside its `frontend`: `npm install ./vendor/f-one-skelett-<version>.tgz`, and removes the file it replaces.
 
 ### coding guidelines
@@ -46,9 +48,10 @@ an app pins a version of the package as that version's packed file, checked in b
   - an empty `Panel` or `Section` is one line: its heading, its `count` and what adds to it. its `hint`, that it is `loading` and its `error` are lines of their own, so none is taken for an empty result.
   - a page that fits no archetype is a sign: a new archetype here, or a component of the app with its own css, as a planning board is.
 - responsiveness contract: nothing scrolls horizontally at 320px, and a panel looks right from there to 24rem.
+- the guide is written as a release is packed, by `guide/guide.js`, and nothing in it is written twice: the setup is `guide/setup.md`, the rules for a page are the `layout` and `responsiveness contract` guidelines above, and the reference is the sources' doc comments. so an export's doc comment and its props' say what an app needs to know of it, and a change to how an app is set up is made in `guide/setup.md` too. `npm run guide` writes it to look at.
 - stories: each component has its stories beside it, shown without an app's theme. from `packages/ui`, `npm run storybook`.
 - tests: plain logic, such as parsing and formatting, has its tests beside it as `*.test.ts`, run by node's own test runner without a dependency: `npm test`.
-- checks, from `packages/ui`: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`.
+- checks, from `packages/ui`: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run guide`.
 
 ## modules
 
@@ -67,4 +70,5 @@ each folder named here is one module. it may import itself and what's listed her
 - `src/ui/appearance`: the appearance preference and what applies it. imports `ui/tokens`, and from `build` the script that applies the saved appearance.
 - `src/ui/utils`: small helpers shared by components and layouts. imports nothing.
 - `src/ui/tokens`: the design tokens as css variables, which other css reads through `var(--x)`. imports nothing.
+- `guide`: what writes the guide a release ships. imports nothing.
 - `build`: what an app's build takes from skelett, as plain javascript that node runs from `node_modules`, each file with its types beside it: the vite plugin, the stylelint config and the appearance script. imports nothing of `src`.

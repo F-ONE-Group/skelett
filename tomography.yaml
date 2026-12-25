@@ -155,6 +155,17 @@ modules:
       file: ['{camel}.js', '{camel}.d.ts']
     at: [51, 4]
     size: [8, 6]
+  - id: guide
+    label: Guide
+    zone: ui
+    lang: typescript
+    # What writes the guide a release ships, from the sources' doc comments, and the chapter on
+    # setting up an app. It reads the sources and imports none.
+    folder: packages/ui/guide
+    components:
+      file: ['{camel}.js']
+    at: [51, 27]
+    size: [8, 6]
 
 rules:
   # A module may always import itself. Anything not listed here is a deviation.
@@ -170,6 +181,7 @@ rules:
     ui_utils: []
     appearance: [tokens]
     tokens: []
+    guide: []
     build: []
 
   # For the reviewer, through `tomography complexity`: `check` doesn't look at these.
