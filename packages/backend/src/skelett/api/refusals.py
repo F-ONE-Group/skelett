@@ -5,8 +5,10 @@ forms and actions read.
 
 detail says it to a person. extra has an issue for each thing wrong where the API can
 say where, by its path into the request's body as the pages name it, so a form shows
-it on its field. code is there where a page does more than show the words: `stale` for
-a record somebody else saved since it was opened."""
+it on its field. A code is there where the pages do more than show the words: `stale`
+for a record somebody else saved since it was opened, and on what a schema refuses,
+which the pages word in their language (wording.py), with the number its words name as
+the issue's count."""
 
 import logging
 from collections.abc import Sequence
@@ -22,6 +24,8 @@ from litestar.status_codes import (
 from litestar.types import Scope
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
+
+from skelett.api.wording import REFUSED, for_a_person
 
 log = logging.getLogger(__name__)
 
@@ -104,13 +108,17 @@ def _conflict(_: _Request, __: IntegrityError) -> _Refusal:
     return _answer(HTTP_409_CONFLICT, "Conflicts with stored data")
 
 
-def _invalid(_: _Request, error: ValidationException) -> _Refusal:
+def _invalid(request: _Request, error: ValidationException) -> _Refusal:
     # Litestar says where in the body as a dotted key, "details.items.0.mrn"; as a path,
     # like the operations' own issues, a form shows each on its field.
     extra: Sequence[Any] = error.extra if isinstance(error.extra, list) else []
-    return _answer(
-        HTTP_400_BAD_REQUEST, error.detail, extra=[_issue(item) for item in extra]
-    )
+    # A person reads neither a request's method nor Pydantic's words.
+    data = request.route_handler.parsed_fn_signature.parameters.get("data")
+    model = data.annotation if data else None
+    issues = [for_a_person(model, _issue(item)) for item in extra]
+    if error.detail.startswith("Validation failed for "):
+        return _answer(HTTP_400_BAD_REQUEST, REFUSED, code="refused", extra=issues)
+    return _answer(HTTP_400_BAD_REQUEST, error.detail, extra=issues)
 
 
 def _issue(item: Any) -> dict[str, Any]:

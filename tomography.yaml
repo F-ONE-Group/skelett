@@ -119,6 +119,17 @@ modules:
       file: *ui_files
     at: [51, 20]
     size: [8, 6]
+  - id: api
+    label: API client
+    zone: ui
+    lang: typescript
+    # The pages' end of the API's contract: the fetch every API function calls, and its error.
+    # An entry of its own, which imports nothing; the backend's end is skelett.api.
+    folder: packages/ui/src/api
+    components:
+      file: *ui_files
+    at: [51, 34]
+    size: [8, 6]
   - id: components
     label: UI components
     zone: ui
@@ -231,9 +242,10 @@ modules:
 rules:
   # A module may always import itself. Anything not listed here is a deviation.
   imports:
-    public_api: [form, form_ui, router, query, layouts, components, format, appearance]
+    public_api: [form, form_ui, router, query, api, layouts, components, format, appearance]
     router: [form, form_ui, components, layouts]
     query: [components]
+    api: []
     form_ui: [form, components]
     form: []
     components: [format, ui_utils]

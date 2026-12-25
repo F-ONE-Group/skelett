@@ -25,18 +25,26 @@ def test_a_record_is_saved_and_read_in_camel_case() -> None:
     tests.with_app(test)
 
 
-def test_what_a_schema_refuses_is_an_issue_at_its_path() -> None:
+def test_what_a_schema_refuses_is_worded_for_a_person_on_its_field() -> None:
     async def test(client: Client) -> None:
         refused = await client.put(
-            "/items/item_aaaaaaaaaa", json={**_ITEM, "name": "", "dueOn": "soon"}
+            "/items/item_aaaaaaaaaa",
+            json={**_ITEM, "name": "", "dueOn": "soon", "note": "n" * 201},
         )
         assert refused.status_code == 400
         body = refused.json()
-        assert {tuple(issue["path"]) for issue in body["extra"]} == {
-            ("name",),
-            ("dueOn",),
-        }
-        assert all(issue["message"] for issue in body["extra"])
+        assert body["code"] == "refused"
+        assert body["detail"] == "What was entered is not accepted as it is."
+        assert sorted(body["extra"], key=lambda issue: issue["path"]) == [
+            {"path": ["dueOn"], "message": "A date", "code": "date"},
+            {"path": ["name"], "message": "Required", "code": "required"},
+            {
+                "path": ["note"],
+                "message": "At most 200 characters",
+                "code": "at_most_characters",
+                "count": "200",
+            },
+        ]
 
     tests.with_app(test)
 

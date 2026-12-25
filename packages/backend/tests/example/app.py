@@ -38,7 +38,7 @@ class ItemDocument(ApiSchema):
     id: str
     revision: int = 1
     name: str = Field(min_length=1, max_length=200)
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=200)
     price: Decimal | None = None
     due_on: datetime.date | None = None
 
