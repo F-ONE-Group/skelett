@@ -4,9 +4,10 @@ import pytest
 from sqlalchemy.orm.exc import StaleDataError
 
 from skelett.database import BaseRepo
-from skelett.testing import Client
+from skelett.testing import Client, sign_in
 
 from .conftest import tests
+from .example.app import ItemPermission, access
 from .example.models import ItemModel
 
 _ITEM = {"id": "item_aaaaaaaaaa", "name": "Pallet", "price": "12.50"}
@@ -14,6 +15,7 @@ _ITEM = {"id": "item_aaaaaaaaaa", "name": "Pallet", "price": "12.50"}
 
 def test_a_record_is_saved_and_read_in_camel_case() -> None:
     async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
         saved = await client.put(
             "/items/item_aaaaaaaaaa", json={**_ITEM, "dueOn": "2027-01-31"}
         )
@@ -27,6 +29,7 @@ def test_a_record_is_saved_and_read_in_camel_case() -> None:
 
 def test_what_a_schema_refuses_is_worded_for_a_person_on_its_field() -> None:
     async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
         refused = await client.put(
             "/items/item_aaaaaaaaaa",
             json={**_ITEM, "name": "", "dueOn": "soon", "note": "n" * 201},
@@ -51,6 +54,7 @@ def test_what_a_schema_refuses_is_worded_for_a_person_on_its_field() -> None:
 
 def test_an_operation_refuses_in_its_own_words_on_a_field() -> None:
     async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
         refused = await client.put(
             "/items/item_aaaaaaaaaa", json={**_ITEM, "name": "Forbidden"}
         )
@@ -66,6 +70,7 @@ def test_an_operation_refuses_in_its_own_words_on_a_field() -> None:
 
 def test_the_second_of_two_who_opened_a_record_is_told_and_overwrites_nothing() -> None:
     async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
         await client.put("/items/item_aaaaaaaaaa", json=_ITEM)
         opened = (await client.get("/items/item_aaaaaaaaaa")).json()
 
@@ -96,6 +101,7 @@ def test_the_second_of_two_who_opened_a_record_is_told_and_overwrites_nothing() 
 
 def test_a_save_overtaken_between_its_read_and_its_write_is_refused() -> None:
     async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
         await client.put("/items/item_aaaaaaaaaa", json=_ITEM)
         async with BaseRepo.open() as slow, BaseRepo.open() as fast:
             mine = await slow.session.get_one(ItemModel, "item_aaaaaaaaaa")
@@ -112,6 +118,7 @@ def test_a_save_overtaken_between_its_read_and_its_write_is_refused() -> None:
 
 def test_a_name_another_record_has_conflicts() -> None:
     async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
         await client.put("/items/item_aaaaaaaaaa", json=_ITEM)
         taken = await client.put(
             "/items/item_bbbbbbbbbb", json={**_ITEM, "id": "item_bbbbbbbbbb"}

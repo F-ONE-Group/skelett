@@ -2,6 +2,8 @@ import { use, useRef, useState } from 'react'
 import type { ReactElement, ReactNode, RefObject } from 'react'
 import { cx } from '../../utils/classNames'
 import { headingLineOf } from '../../utils/headingLine'
+import { MayContext } from '../access/mayContext'
+import type { Requirement } from '../access/may'
 import { Button } from '../button'
 import type { ButtonAppearance, ButtonSize } from '../button'
 import {
@@ -47,6 +49,12 @@ export interface Action {
   onSelect?: () => void | Promise<unknown>
   /** Asks before it is done, as what cannot be undone does. */
   confirm?: ActionConfirm
+  /**
+   * The permission it asks for, by its name, or with the scope it is held in. Whoever does not
+   * hold it is not shown the action: it is left out of its group or menu, as the API would
+   * refuse it. Inside an AccessProvider; without one, every action shows.
+   */
+  requires?: Requirement
   /**
    * Said in a toast once it is done: for what the page does not show by itself, such as that a
    * mail was sent. Leave it out where the page shows the result.
@@ -97,7 +105,8 @@ export interface ActionMenuProps {
  * room for one control, such as a list's item, a table's row or a timeline's step. The button
  * shows a spinner while one of them runs, and why one was refused stands under it.
  */
-export function ActionMenu({ actions, ...props }: ActionMenuProps) {
+export function ActionMenu({ actions: all, ...props }: ActionMenuProps) {
+  const actions = usePermitted(all)
   const run = useActionRun()
   const button = useRef<HTMLButtonElement>(null)
   if (actions.length === 0) return null
@@ -107,6 +116,12 @@ export function ActionMenu({ actions, ...props }: ActionMenuProps) {
       <ActionFeedback run={run} actions={actions} anchor={button} />
     </>
   )
+}
+
+/** The actions the signed-in person may do: without the ones that ask for what they lack. */
+function usePermitted(actions: readonly Action[]): readonly Action[] {
+  const may = use(MayContext)
+  return actions.filter((action) => may.meets(action.requires))
 }
 
 interface MenuProps extends ActionMenuProps {
@@ -184,7 +199,8 @@ function MenuAction({ action, run, ruled }: { action: Action; run: ActionRun; ru
 export interface ActionGroupProps {
   /**
    * The actions, in the order of how often they are done: the first is the main one. An app
-   * leaves out what cannot be done now, or disables it.
+   * leaves out what cannot be done now, or disables it; what the person may not do, the group
+   * leaves out itself, by the action's requires.
    */
   actions: readonly Action[]
   /**
@@ -212,7 +228,8 @@ const roomForSecond = 40
  * so, shows it running, lets no other start meanwhile, and shows why it was refused under the
  * group until it is tried again. A page keeps no state for any of it.
  */
-export function ActionGroup({ actions, label, size, className }: ActionGroupProps) {
+export function ActionGroup({ actions: all, label, size, className }: ActionGroupProps) {
+  const actions = usePermitted(all)
   const [roomy, setRoomy] = useState(false)
   const run = useActionRun()
   const root = useRef<HTMLDivElement>(null)
@@ -261,7 +278,9 @@ export function ActionGroup({ actions, label, size, className }: ActionGroupProp
 }
 
 export interface ActionButtonProps
-  extends ButtonAppearance, Pick<Action, 'onSelect' | 'confirm' | 'done' | 'failed' | 'disabled'> {
+  extends
+    ButtonAppearance,
+    Pick<Action, 'onSelect' | 'confirm' | 'done' | 'failed' | 'disabled' | 'requires'> {
   /** What it does, in a word or two, with an icon before it where it has one. */
   children: ReactNode
   /** What a screen reader calls a button that is an icon alone. */
@@ -273,7 +292,8 @@ export interface ActionButtonProps
  * One action as a button by itself, where a group would be too much: in a panel's header, a
  * list's row, or among a step's fields. It does what an action of an ActionGroup does: asks
  * first where it says so, shows a spinner while it runs, and shows why it was refused under
- * itself until it is tried again. A second action is variant="outline".
+ * itself until it is tried again. A second action is variant="outline". With requires, whoever
+ * does not hold the permission is shown no button.
  */
 export function ActionButton({
   onSelect,
@@ -281,9 +301,11 @@ export function ActionButton({
   done,
   failed,
   disabled,
+  requires,
   children,
   ...props
 }: ActionButtonProps) {
+  const permitted = use(MayContext).meets(requires)
   const run = useActionRun()
   const button = useRef<HTMLButtonElement>(null)
   const action: Action = {
@@ -296,6 +318,7 @@ export function ActionButton({
     failed,
   }
   const loading = run.running !== null
+  if (!permitted) return null
   return (
     <>
       <Button

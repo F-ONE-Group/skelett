@@ -198,6 +198,16 @@ modules:
       file: *backend_files
     at: [67, 4]
     size: [24, 6]
+  - id: backend_access
+    label: Access
+    zone: backend
+    lang: python
+    # Who is calling and what they may do: accounts, sessions, permissions, roles and API keys.
+    folder: packages/backend/src/skelett/access
+    components:
+      file: *backend_files
+    at: [67, 22]
+    size: [24, 6]
   - id: backend_rows
     label: Rows
     zone: backend
@@ -257,7 +267,8 @@ rules:
     guide: []
     build: []
 
-    backend_testing: [backend_ports]
+    backend_testing: [backend_access, backend_ports]
+    backend_access: [backend_api, backend_database, backend_ports]
     backend_rows: [backend_api, backend_database]
     backend_api: []
     backend_database: [backend_ports]

@@ -2,9 +2,10 @@
 
 from typing import Any
 
-from skelett.testing import Client
+from skelett.testing import Client, sign_in
 
 from .conftest import tests
+from .example.app import ItemPermission, access
 
 # By name: apple, Banana, cherry, Date, elder. Two have no price, two the same one.
 _ITEMS = [
@@ -17,6 +18,7 @@ _ITEMS = [
 
 
 async def _fill(client: Client) -> None:
+    await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
     for item_id, name, price, due_on in _ITEMS:
         saved = await client.put(
             f"/items/{item_id}",

@@ -64,6 +64,7 @@ what the apps' backends are made of: the api's contract with the pages, the list
 - the app's tables and skelett's own are declared on one base, `skelett.database.BaseWithTimestamps`, and so are one metadata: skelett ships models and no migrations, and the app's alembic writes the revision for both. an app keeps what it wants to say of a row of skelett's in a table of its own that names the row.
 - the app connects once, `skelett.database.connect(url)`, and repos open their sessions on that.
 - the app gives litestar `skelett.api.refusal_handlers` as its `exception_handlers`, beside any of its own.
+- the app makes one `skelett.access.Access`, of its permissions and of where a request is about, and gives litestar its guard, its controller and `check_routes`. every route says who it is for in its `opt`, `requires(OrderPermission.READ)`, `SIGNED_IN` or `PUBLIC`, and an app with a route that does not say refuses to start. a route never checks a role: it names a permission, and roles are data.
 - time and randomness are asked of `skelett.ports`, by skelett and by the app, so a test or a simulation replaces them once for both.
 
 ### coding guidelines
@@ -87,7 +88,7 @@ each folder named here is one module. it may import itself and what's listed her
 - `src/router`: skelett on tanstack router, an entry of its own. imports `form`, `form-ui`, `ui/components`, `ui/layouts`.
 - `src/query`: skelett on tanstack query, an entry of its own. imports `ui/components`.
 - `src/api`: the fetch an app's api functions call and the error it throws, read from the refusal `skelett.api` sends. an entry of its own. imports nothing.
-- `src/ui/components`: the reusable ui components and their css. imports `ui/format`, `ui/utils`.
+- `src/ui/components`: the reusable ui components and their css, with `access` among them: `AccessProvider`, which takes what the session's document says the person holds, `useMay` and `May`, and an action's `requires`, by which a group leaves out what the person may not do. imports `ui/format`, `ui/utils`.
 - `src/ui/layouts`: components that arrange a page and its content. imports `ui/utils`.
 - `src/ui/format`: locale-aware formatting and parsing of values. imports nothing.
 - `src/ui/appearance`: the appearance preference and what applies it. imports `ui/tokens`, and from `build` the script that applies the saved appearance.
@@ -104,4 +105,5 @@ each folder of `src/skelett` is one module, and a part an app takes.
 - `database`: the base the tables are declared on, their ids, a record's revision, the connection, the repo, and bringing a database to the newest revision. imports `ports`.
 - `api`: the api's contract with the pages: `ApiSchema`, camelCase on the wire, and how a request is refused, with a stale save among it. imports nothing.
 - `rows`: the list a grid pages through, filtered, sorted and paged by the database. imports `api`, `database`.
-- `testing`: what an app's tests are written with: the app on a database of its own, and its clock. imports `ports`.
+- `access`: who is calling and what they may do. accounts, their passwords and sessions; permissions, which an app names in code as enums of `Permission`; roles, each a set of them, which an account holds in a scope or everywhere; api keys, which hold permissions of the same catalog; the guard that asks every route's policy, and `/session`. imports `api`, `database`, `ports`.
+- `testing`: what an app's tests are written with: the app on a database of its own, its clock, and a client signed in as a person who holds what the test says. imports `access`, `ports`.

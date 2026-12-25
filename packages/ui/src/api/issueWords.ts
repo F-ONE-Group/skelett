@@ -8,6 +8,16 @@ export interface IssueWords {
   refused: string
   /** A record somebody else saved since it was opened. */
   stale: string
+  /** Nobody is signed in, or the session has run out. */
+  signed_out: string
+  /** At signing in: the login or the password is wrong. */
+  wrong_credentials: string
+  /** At signing in: too many wrong passwords, for the account or from the address. */
+  too_many_attempts: string
+  /** The password is still a first one, which somebody else set. */
+  first_password: string
+  /** The signed-in person does not hold the permission the request asks for. */
+  not_allowed: string
   required: string
   not_accepted: string
   at_least_characters: string
@@ -31,6 +41,11 @@ export interface IssueWords {
 export const englishIssueWords: IssueWords = {
   refused: 'What was entered is not accepted as it is.',
   stale: 'Somebody else has saved this since it was opened.',
+  signed_out: 'Sign in.',
+  wrong_credentials: 'The login or the password is wrong.',
+  too_many_attempts: 'Too many wrong passwords. Try again later.',
+  first_password: 'Change your password first.',
+  not_allowed: 'You may not do this.',
   required: 'Required',
   not_accepted: 'Not accepted as entered',
   at_least_characters: 'At least {count} characters',
@@ -55,6 +70,11 @@ export const englishIssueWords: IssueWords = {
 export const germanIssueWords: IssueWords = {
   refused: 'Die Eingaben werden so nicht angenommen.',
   stale: 'Jemand anderes hat dies inzwischen gespeichert.',
+  signed_out: 'Bitte melden Sie sich an.',
+  wrong_credentials: 'Die Anmeldedaten sind falsch.',
+  too_many_attempts: 'Zu viele falsche Passwörter. Bitte versuchen Sie es später erneut.',
+  first_password: 'Bitte ändern Sie zuerst Ihr Passwort.',
+  not_allowed: 'Dazu sind Sie nicht berechtigt.',
   required: 'Pflichtfeld',
   not_accepted: 'So nicht angenommen',
   at_least_characters: 'Mindestens {count} Zeichen',

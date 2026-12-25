@@ -4,6 +4,8 @@ from decimal import Decimal
 from sqlalchemy import Date, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
+# Skelett's own tables are on the same base once their models are imported.
+import skelett.access  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from skelett.database import BaseWithTimestamps, RevisionMixin, id_column
 
 

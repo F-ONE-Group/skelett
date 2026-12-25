@@ -8,6 +8,7 @@ from litestar.testing import AsyncTestClient
 from sqlalchemy import MetaData, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from skelett.access import Access, AccessRepo, Attempts, Permission, Principal
 from skelett.ports import ClockPort
 
 T = TypeVar("T")
@@ -85,6 +86,8 @@ class AppTests:
 
         async def work() -> None:
             self._ahead = datetime.timedelta()
+            # What was tried, counted in the process, starts anew as after a restart.
+            Attempts.forget_all()
             async with AsyncTestClient(app=self.app) as client:
                 tables = ", ".join(
                     f'"{table.name}"'
@@ -97,3 +100,29 @@ class AppTests:
                 await test(client)
 
         self.run(work())
+
+
+async def sign_in(
+    client: Client,
+    access: Access,
+    *permissions: Permission | str,
+    scope: str | None = None,
+    login: str = "tester@example.test",
+) -> Principal:
+    """Signs the client in as a person who holds these permissions, in the scope or
+    everywhere, and nothing else: an account of that login, made where there is none,
+    with a role of exactly these. The client's requests carry the session's cookie
+    from then on. A test of what a role may do signs in with what the role holds, and
+    again with one less."""
+    async with AccessRepo.open() as repo:
+        service = access.service(repo)
+        account = await repo.account_by_login(service.login_of(login))
+        if account is None:
+            account = await service.add_account(login, login.split("@")[0].title())
+        names = sorted(str(permission) for permission in permissions)
+        role = await service.keep_role("test: " + ", ".join(names), names)
+        await service.grant(account.id, role.id, scope)
+        signed_in = await service.start_session(account, "test")
+        await repo.commit()
+    client.cookies.set(access.cookie, signed_in.token)
+    return signed_in.principal

@@ -13,6 +13,14 @@ from litestar.plugins.pydantic import PydanticPlugin
 from pydantic import Field
 from sqlalchemy import select
 
+from skelett.access import (
+    PUBLIC,
+    SIGNED_IN,
+    Access,
+    Permission,
+    SignedInRequest,
+    requires,
+)
 from skelett.api import (
     ApiSchema,
     Refused,
@@ -31,6 +39,24 @@ engine = connect(
         "postgresql+asyncpg://skelett:skelett@localhost:5436/skelett_test",
     ),
     pooled=False,
+)
+
+
+class ItemPermission(Permission):
+    READ = "item.read"
+    WRITE = "item.write"
+
+
+class ShelfPermission(Permission):
+    READ = "shelf.read"
+
+
+# A request is about the shelf its query names, where it names one.
+access = Access(
+    [ItemPermission, ShelfPermission],
+    cookie="example_session",
+    cookie_path="/",
+    scope=lambda connection: connection.query_params.get("shelf"),
 )
 
 
@@ -56,7 +82,7 @@ class ItemRowPage(ApiSchema):
     next_cursor: str | None
 
 
-@post("/items/rows", status_code=200)
+@post("/items/rows", status_code=200, opt=requires(ItemPermission.READ))
 async def list_item_rows(data: RowPageRequest) -> ItemRowPage:
     rows = select(
         ItemModel.id, ItemModel.name, ItemModel.note, ItemModel.price, ItemModel.due_on
@@ -69,7 +95,7 @@ async def list_item_rows(data: RowPageRequest) -> ItemRowPage:
     )
 
 
-@get("/items/{item_id:str}")
+@get("/items/{item_id:str}", opt=requires(ItemPermission.READ))
 async def get_item(item_id: str) -> ItemDocument:
     async with BaseRepo.open() as repo:
         item = await repo.session.get(ItemModel, item_id)
@@ -78,7 +104,7 @@ async def get_item(item_id: str) -> ItemDocument:
     return ItemDocument.model_validate(item)
 
 
-@put("/items/{item_id:str}")
+@put("/items/{item_id:str}", opt=requires(ItemPermission.WRITE))
 async def save_item(item_id: str, data: ItemDocument) -> ItemDocument:
     if data.name == "Forbidden":
         raise Refused("Not as it is.", {"name": "Taken by the house"})
@@ -95,6 +121,23 @@ async def save_item(item_id: str, data: ItemDocument) -> ItemDocument:
         return ItemDocument.model_validate(item)
 
 
+@get("/health", opt=PUBLIC)
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@get("/whoami", opt=SIGNED_IN)
+async def who_am_i(request: SignedInRequest) -> dict[str, str | None]:
+    return {"name": request.user.name, "key": request.user.api_key_id}
+
+
+@get("/shelves", opt=requires(ShelfPermission.READ, anywhere=True))
+async def list_shelves(request: SignedInRequest) -> list[str]:
+    """The shelves the caller may read: all three, or the ones they hold it in."""
+    scopes = request.user.scopes(ShelfPermission.READ)
+    return [shelf for shelf in ["a", "b", "c"] if scopes is None or shelf in scopes]
+
+
 async def _make_tables() -> None:
     # The example has no migrations: its tables are made as its models say.
     async with engine.begin() as connection:
@@ -102,8 +145,17 @@ async def _make_tables() -> None:
 
 
 app = Litestar(
-    route_handlers=[list_item_rows, get_item, save_item],
-    on_startup=[_make_tables],
+    route_handlers=[
+        access.controller,
+        list_item_rows,
+        get_item,
+        save_item,
+        health,
+        who_am_i,
+        list_shelves,
+    ],
+    guards=[access.guard],
+    on_startup=[_make_tables, access.check_routes],
     after_exception=[log_unexpected_error],
     plugins=[
         SQLAlchemyPlugin(
