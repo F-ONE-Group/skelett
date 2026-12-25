@@ -10,3 +10,5 @@ DATABASE_POOLED = os.environ.get("DATABASE_POOLED", "true") == "true"
 # Whether the app starts with two people and a few customers, as the browser test and a
 # developer's first look want it.
 SEED = os.environ.get("REFERENCE_SEED", "false") == "true"
+# Where the pages are served, for the links the app mails.
+PAGES_URL = os.environ.get("PAGES_URL", "http://localhost:5176")

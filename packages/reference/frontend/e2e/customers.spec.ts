@@ -119,3 +119,52 @@ test('a viewer reads, and is shown nothing they may not do', async ({ page }) =>
   const refused = await page.request.delete('/api/customers/cust_huberlogis')
   expect(refused.status()).toBe(403)
 })
+
+test('a person is invited, chooses a password by the mailed link, and is locked out again', async ({
+  page,
+  browser,
+}) => {
+  const login = `ina${Date.now()}@example.test`
+  await page.goto('/')
+  await signIn(page, 'admin@example.test')
+  await page.getByRole('link', { name: 'People' }).click()
+  await page.getByRole('button', { name: 'Invite a person' }).click()
+  // The form's dialog, apart from a toast, which is a dialog to a screen reader too.
+  const dialog = page.locator('[data-slot="dialog-content"]')
+  await dialog.getByLabel('Email').fill(login)
+  await dialog.getByLabel('Name').fill('Ina Invited')
+  await dialog.getByRole('button', { name: 'Roles' }).click()
+  await page.getByRole('option', { name: 'Viewer' }).click()
+  await page.keyboard.press('Escape')
+  await dialog.getByRole('button', { name: 'Send invitation' }).click()
+  await expect(page.getByText('The invitation was mailed')).toBeVisible()
+  await expect(page.getByRole('cell', { name: login })).toBeVisible()
+
+  // What the app mailed her: the link, which she follows in a browser of her own.
+  const [mail] = await (await page.request.get('/api/outbox')).json()
+  expect(mail).toMatchObject({ to: login, purpose: 'invitation' })
+  const hers = await (await browser.newContext()).newPage()
+  await hers.goto(new URL(mail.url).pathname)
+  await expect(hers.getByRole('heading', { name: 'Welcome, Ina Invited' })).toBeVisible()
+  await hers.getByLabel('Password', { exact: true }).fill('a password of her own')
+  await hers.getByLabel('Once more').fill('a password of her own')
+  await hers.getByRole('button', { name: 'Set password and sign in' }).click()
+  // Signed in, with what a viewer holds: the customers, and no way to add one.
+  await expect(hers.getByRole('heading', { name: 'Customers' })).toBeVisible()
+  await expect(hers.getByRole('button', { name: 'New customer' })).toBeHidden()
+  await expect(hers.getByRole('link', { name: 'People' })).toBeHidden()
+
+  // The link opens nothing a second time.
+  const again = await (await browser.newContext()).newPage()
+  await again.goto(new URL(mail.url).pathname)
+  await expect(again.getByRole('heading', { name: 'This link no longer works' })).toBeVisible()
+
+  // Locked, she is signed out at once.
+  await page.getByRole('button', { name: 'Ina Invited: actions' }).last().click()
+  await page.getByRole('menuitem', { name: 'Name, roles and lock…' }).click()
+  await dialog.getByRole('button', { name: 'Locked' }).click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+  await hers.reload()
+  await expect(hers.getByRole('heading', { name: 'Reference' })).toBeVisible()
+})

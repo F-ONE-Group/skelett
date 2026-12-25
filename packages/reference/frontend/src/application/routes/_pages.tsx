@@ -1,7 +1,7 @@
 import { AccessProvider } from '@f-one/skelett'
 import { AppShell } from '@f-one/skelett/router'
 import { createFileRoute, Outlet, redirect, useRouter } from '@tanstack/react-router'
-import { UsersIcon } from 'lucide-react'
+import { BuildingIcon, UsersIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { onSignedOut } from '../data/api'
 import { readSession, signOut } from '../data/session'
@@ -30,8 +30,18 @@ function Pages() {
         navigation={[
           {
             links: [
-              { title: 'Customers', icon: UsersIcon, to: '/customers', requires: 'customer.read' },
+              {
+                title: 'Customers',
+                icon: BuildingIcon,
+                to: '/customers',
+                requires: 'customer.read',
+              },
             ],
+          },
+          // Whoever may not look after people is shown no section for it.
+          {
+            title: 'Setup',
+            links: [{ title: 'People', icon: UsersIcon, to: '/people', requires: 'account.read' }],
           },
         ]}
         person={session.name}

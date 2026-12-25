@@ -1,5 +1,5 @@
 import { SignInPage, signInSearch } from '@f-one/skelett/router'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { readSession, signIn } from '../data/session'
 
 export const Route = createFileRoute('/sign-in')({
@@ -9,6 +9,13 @@ export const Route = createFileRoute('/sign-in')({
     if (await readSession()) throw redirect({ to: '/' })
   },
   component: function SignInRoute() {
-    return <SignInPage title="Reference" onSignIn={signIn} goOnTo={Route.useSearch().goOnTo} />
+    return (
+      <SignInPage
+        title="Reference"
+        onSignIn={signIn}
+        goOnTo={Route.useSearch().goOnTo}
+        links={<Link to="/forgot-password">Forgot your password?</Link>}
+      />
+    )
   },
 })

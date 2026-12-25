@@ -2,6 +2,7 @@
 migrations are drawn up against."""
 
 import skelett.access  # pyright: ignore[reportUnusedImport]
+import skelett.accounts  # pyright: ignore[reportUnusedImport]
 import skelett.audit  # pyright: ignore[reportUnusedImport]
 import skelett.grid_views  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from skelett.database import BaseWithTimestamps

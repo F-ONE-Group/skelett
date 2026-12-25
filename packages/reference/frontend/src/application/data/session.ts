@@ -13,7 +13,12 @@ export interface Session {
 }
 
 /** What a page asks for, by the names the backend's catalog has. */
-export type Permission = 'customer.read' | 'customer.write' | 'customer.remove'
+export type Permission =
+  | 'customer.read'
+  | 'customer.write'
+  | 'customer.remove'
+  | 'account.read'
+  | 'account.manage'
 
 /** Who is signed in; null for nobody. */
 export async function readSession(): Promise<Session | null> {

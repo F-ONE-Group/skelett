@@ -11,7 +11,8 @@
     "e2e": "playwright test",
     "lint": "oxlint && stylelint \"src/**/*.css\"",
     "format": "oxfmt",
-    "format:check": "oxfmt --check"
+    "format:check": "oxfmt --check",
+    "skelett": "rm -rf node_modules/@f-one && npm install"
   },
   "dependencies": {
     "@f-one/skelett": "file:../../ui",

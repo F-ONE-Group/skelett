@@ -218,6 +218,17 @@ modules:
       file: *backend_files
     at: [67, 4]
     size: [11, 6]
+  - id: backend_accounts
+    label: Accounts
+    zone: backend
+    lang: python
+    # How people come by an account and how accounts are looked after: invitations, a new
+    # password by a mailed link, signing up, and the routes of the page that manages people.
+    folder: packages/backend/src/skelett/accounts
+    components:
+      file: *backend_files
+    at: [80, 40]
+    size: [11, 6]
   - id: backend_grid_views
     label: Grid views
     zone: backend
@@ -227,7 +238,7 @@ modules:
     components:
       file: *backend_files
     at: [67, 40]
-    size: [24, 6]
+    size: [11, 6]
   - id: backend_audit
     label: Audit
     zone: backend
@@ -440,6 +451,7 @@ rules:
     backend_app:
       [backend_grid_views, backend_audit, backend_access, backend_api, backend_database]
     backend_testing: [backend_access, backend_ports]
+    backend_accounts: [backend_access, backend_rows, backend_api, backend_database, backend_ports]
     backend_grid_views: [backend_access, backend_api, backend_database]
     backend_audit: [backend_access, backend_rows, backend_api, backend_database, backend_ports]
     backend_access: [backend_api, backend_database, backend_ports]
@@ -449,15 +461,15 @@ rules:
     backend_ports: []
 
     ref_app:
-      [ref_controllers, ref_operations, ref_models, ref_config, ref_database, backend_app, backend_audit]
+      [ref_controllers, ref_operations, ref_models, ref_config, ref_database, backend_app, backend_audit, backend_accounts]
     ref_migrations: [ref_models, ref_database, backend_database, backend_audit]
     ref_controllers:
       [ref_operations, ref_datatypes, backend_access, backend_audit, backend_rows]
     ref_operations:
-      [ref_repos, ref_models, ref_datatypes, ref_config, backend_access, backend_api, backend_audit, backend_rows]
+      [ref_repos, ref_models, ref_datatypes, ref_config, backend_access, backend_accounts, backend_api, backend_audit, backend_rows]
     ref_repos: [ref_models, backend_database, backend_rows]
-    ref_models: [backend_access, backend_audit, backend_grid_views, backend_database]
-    ref_config: [ref_datatypes, backend_access]
+    ref_models: [backend_access, backend_accounts, backend_audit, backend_grid_views, backend_database]
+    ref_config: [ref_datatypes, backend_access, backend_accounts]
     ref_database: [ref_config, backend_database]
     ref_datatypes: [backend_access, backend_api]
     ref_pages_app: [ref_pages_routes, ref_pages_adapter]
