@@ -52,12 +52,20 @@ export interface AnnotationAction {
   onAction: () => void
 }
 
+/**
+ * A field that is edited says what a change does. One that only shows its value has no edit
+ * mode, and need not.
+ */
+type Changes<Change> =
+  | { readOnly?: false; onValueChange: Change }
+  | { /** Shows the value without an edit mode. */ readOnly: true; onValueChange?: Change }
+
 type Typed<Type extends string, Value, Extra = object> = {
   type: Type
   value: Value | null
+} & Extra &
   /** Called once per committed edit, not per keystroke; null clears the value. */
-  onValueChange: (value: Value | null) => void
-} & Extra
+  Changes<(value: Value | null) => void>
 
 /** A value written as text, which what follows the field can follow as it is typed. */
 type Written<Type extends string, Value, Extra = object> = Typed<
@@ -120,8 +128,6 @@ interface CommonProps {
    */
   name?: string
   disabled?: boolean
-  /** Shows the value without an edit mode. */
-  readOnly?: boolean
   className?: string
 }
 
@@ -185,7 +191,7 @@ export type InlineFieldProps = CommonProps &
     | Typed<'select', string, SelectProps>
     /** Several options from a list, stored as their values in list order of picking. */
     | Typed<'multiSelect', string[], SelectProps>
-    | {
+    | ({
         /**
          * One or more boolean attributes, each shown as a badge that toggles on click. Badges
          * edit directly: there is no edit mode, and every click commits the whole record.
@@ -193,10 +199,9 @@ export type InlineFieldProps = CommonProps &
         type: 'badges'
         /** Keyed by BadgeOption.value; a missing key counts as false. */
         value: Record<string, boolean>
-        onValueChange: (value: Record<string, boolean>) => void
         /** The attributes to show, in display order. */
         options: BadgeOption[]
-      }
+      } & Changes<(value: Record<string, boolean>) => void>)
   )
 
 export type BadgesFieldProps = Extract<InlineFieldProps, { type: 'badges' }>

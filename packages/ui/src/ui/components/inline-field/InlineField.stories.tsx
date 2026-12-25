@@ -18,7 +18,7 @@ function Stateful(props: InlineFieldProps) {
     value,
     onValueChange: (next: typeof value) => {
       setValue(next)
-      ;(props.onValueChange as (next: typeof value) => void)(next)
+      ;(props.onValueChange as ((next: typeof value) => void) | undefined)?.(next)
     },
   } as InlineFieldProps
   return <InlineField {...field} />
@@ -67,7 +67,6 @@ export const LongTextReadOnly: Story = {
     label: 'Terms of carriage',
     lines: 4,
     readOnly: true,
-    onValueChange: fn(),
     value: Array.from(
       { length: 8 },
       (_, index) =>
