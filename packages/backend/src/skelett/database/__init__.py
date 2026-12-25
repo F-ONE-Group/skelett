@@ -1,6 +1,7 @@
 """The database under an app: the base its tables are declared on, their ids, the
 connection, and the repo its queries live in."""
 
+from skelett.database.alembic_env import run_migrations
 from skelett.database.base import (
     BaseWithTimestamps,
     PydanticJSONB,
@@ -30,5 +31,6 @@ __all__ = [
     "id_column",
     "id_prefix",
     "migrate_database",
+    "run_migrations",
     "session_factory",
 ]

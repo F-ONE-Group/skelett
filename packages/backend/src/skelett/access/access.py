@@ -163,7 +163,9 @@ class Access:
 
     def check_routes(self, app: Litestar) -> None:
         """Stops the app where a route names no policy: who a route is for is said, and
-        never left to a default. The API's own description is anybody's."""
+        never left to a default. The API's own description is anybody's, and says of
+        each route what its policy is: the permission it asks for, in its description,
+        and that it takes a session or a key."""
         config = app.openapi_config
         described = config and (
             config.openapi_router.path
@@ -178,7 +180,14 @@ class Access:
                 else [route.route_handler]
             )
             for handler in handlers:
-                if isinstance(handler.opt.get(POLICY), Policy):
+                policy = handler.opt.get(POLICY)
+                if isinstance(policy, Policy):
+                    if isinstance(handler, HTTPRouteHandler):
+                        _describe(
+                            handler,
+                            policy,
+                            bool(config and config.use_handler_docstrings),
+                        )
                     continue
                 # What Litestar answers itself and nobody wrote: what a browser asks
                 # before a request from another site, and the API's description.
@@ -198,6 +207,26 @@ class Access:
                 "Every route says who it is for, with requires(…), SIGNED_IN or "
                 "PUBLIC in its opt. These do not: " + ", ".join(sorted(unsaid))
             )
+
+
+def _describe(handler: HTTPRouteHandler, policy: Policy, with_docstring: bool) -> None:
+    """Says the route's policy in the API's description, after what the route says of
+    itself."""
+    if policy.kind == "public":
+        who = "For anybody, signed in or not."
+    elif policy.permission is None:
+        who = "For whoever is signed in, and for any key."
+    elif policy.anywhere:
+        who = f"Requires the permission `{policy.permission}`, held in any scope."
+    else:
+        who = f"Requires the permission `{policy.permission}`."
+    said = handler.description or (inspect.getdoc(handler.fn) if with_docstring else "")
+    # Said once, however often the app is started on the same handlers, as tests do.
+    if said and said.endswith(who):
+        return
+    handler.description = f"{said}\n\n{who}" if said else who
+    if policy.kind != "public":
+        handler.security = [{"session": []}, {"key": []}]
 
 
 def _session_controller(access: Access) -> type[Controller]:

@@ -196,8 +196,18 @@ modules:
     folder: packages/backend/src/skelett/testing
     components:
       file: *backend_files
+    at: [80, 4]
+    size: [11, 6]
+  - id: backend_app
+    label: App
+    zone: backend
+    lang: python
+    # An app's start in one call: Litestar with the parts wired as they belong together.
+    folder: packages/backend/src/skelett/app
+    components:
+      file: *backend_files
     at: [67, 4]
-    size: [24, 6]
+    size: [11, 6]
   - id: backend_grid_views
     label: Grid views
     zone: backend
@@ -287,6 +297,8 @@ rules:
     guide: []
     build: []
 
+    backend_app:
+      [backend_grid_views, backend_audit, backend_access, backend_api, backend_database]
     backend_testing: [backend_access, backend_ports]
     backend_grid_views: [backend_access, backend_api, backend_database]
     backend_audit: [backend_access, backend_rows, backend_api, backend_database, backend_ports]

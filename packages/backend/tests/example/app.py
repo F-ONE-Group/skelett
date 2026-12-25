@@ -2,14 +2,8 @@ import datetime
 import os
 from decimal import Decimal
 
-from advanced_alchemy.extensions.litestar import (
-    AsyncSessionConfig,
-    SQLAlchemyAsyncConfig,
-    SQLAlchemyPlugin,
-)
-from litestar import Litestar, get, post, put
+from litestar import get, post, put
 from litestar.exceptions import NotFoundException
-from litestar.plugins.pydantic import PydanticPlugin
 from pydantic import Field
 from sqlalchemy import select
 
@@ -21,23 +15,10 @@ from skelett.access import (
     SignedInRequest,
     requires,
 )
-from skelett.api import (
-    ApiSchema,
-    Refused,
-    log_unexpected_error,
-    refusal_handlers,
-    same_revision,
-)
-from skelett.audit import (
-    AuditEntrySchema,
-    AuditRepo,
-    check_protected,
-    record,
-    watch,
-    watch_access,
-)
+from skelett.api import ApiSchema, Refused, same_revision
+from skelett.app import create_app
+from skelett.audit import AuditEntrySchema, AuditRepo, record, watch, watch_access
 from skelett.database import BaseRepo, connect
-from skelett.grid_views import GridViewController
 from skelett.rows import RowPageRepo, RowPageRequest
 
 from .models import ItemModel, metadata
@@ -176,10 +157,8 @@ async def _make_tables() -> None:
         await connection.run_sync(metadata.create_all)
 
 
-app = Litestar(
-    route_handlers=[
-        access.controller,
-        GridViewController,
+app = create_app(
+    routes=[
         list_item_rows,
         get_item,
         save_item,
@@ -189,19 +168,9 @@ app = Litestar(
         who_am_i,
         list_shelves,
     ],
-    guards=[access.guard],
-    on_startup=[_make_tables, access.check_routes, check_protected],
-    after_exception=[log_unexpected_error],
-    plugins=[
-        SQLAlchemyPlugin(
-            config=SQLAlchemyAsyncConfig(
-                engine_instance=engine,
-                metadata=metadata,
-                session_config=AsyncSessionConfig(expire_on_commit=False),
-                create_all=False,
-            )
-        ),
-        PydanticPlugin(prefer_alias=True),
-    ],
-    exception_handlers=refusal_handlers,
+    access=access,
+    engine=engine,
+    metadata=metadata,
+    path="/",
+    on_startup=[_make_tables],
 )

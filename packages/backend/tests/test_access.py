@@ -341,6 +341,28 @@ def test_an_app_with_a_route_that_names_no_policy_does_not_start() -> None:
     access.check_routes(Litestar([said]))
 
 
+def test_the_api_s_description_says_who_each_route_is_for() -> None:
+    async def test(client: Client) -> None:
+        # Anybody's, as the description of an API is.
+        described = (await client.get("/schema/openapi.json")).json()
+        paths = described["paths"]
+        save = paths["/items/{item_id}"]["put"]
+        assert save["description"] == "Requires the permission `item.write`."
+        assert save["security"] == [{"session": []}, {"key": []}]
+        # What the route says of itself comes first.
+        printed = paths["/items/{item_id}/print"]["post"]["description"]
+        assert printed.startswith("Changes no row")
+        assert printed.endswith("Requires the permission `item.read`.")
+        shelves = paths["/shelves"]["get"]["description"]
+        assert shelves.endswith("`shelf.read`, held in any scope.")
+        assert "security" not in paths["/health"]["get"]
+        assert paths["/whoami"]["get"]["description"].startswith("For whoever")
+        schemes = described["components"]["securitySchemes"]
+        assert schemes["session"]["name"] == "example_session"
+
+    tests.with_app(test)
+
+
 def test_a_permission_is_named_once() -> None:
     class Again(Permission):
         READ = "item.read"
