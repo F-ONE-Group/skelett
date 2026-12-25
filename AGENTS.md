@@ -22,7 +22,8 @@ what the apps' pages are made of: its fields, components, layouts and form layer
 it is the package `@f-one/skelett`. it ships its sources, typescript and css as they are, and the app's vite compiles them: there is no build of its own. an app takes what the package exports and nothing else of `src`:
 
 - `@f-one/skelett`: what an app gets by importing skelett, including its global styles.
-- `@f-one/skelett/form`: the form layer, from which an app builds its own form hook.
+- `@f-one/skelett/form`: the form layer, from which an app builds its forms with `createAppForm`.
+- `@f-one/skelett/router`: skelett on tanstack router, for an app that uses it: the guard that asks before a page with unsaved changes is left, and what reads the page again once an action is done. the router is an optional peer, and nothing else of skelett imports it.
 - `@f-one/skelett/vite`: the plugin for the app's `vite.config.ts`. it keeps skelett out of vite's pre-bundling and names what skelett imports from other packages, runs the react compiler over skelett's sources, gives every stylesheet the `@custom-media` breakpoints, declares the order of the cascade layers ahead of every stylesheet, and applies the saved appearance before first paint.
 - `@f-one/skelett/stylelint`: the styling contract as a stylelint config, to which an app names the folders of its theme. it refuses `visibility: visible`: what is shown again says `inherit`, so that an ancestor out of sight, as a `Workspace`'s tab is, hides it too.
 
@@ -54,9 +55,10 @@ each folder named here is one module. it may import itself and what's listed her
 
 ### `packages/ui`
 
-- `src/public`: what an app gets by importing skelett, including its global styles: the package's entries. imports `form`, `form-ui`, `ui/layouts`, `ui/components`, `ui/format`, `ui/appearance`.
+- `src/public`: what an app gets by importing skelett, including its global styles: the package's entries. imports `form`, `form-ui`, `router`, `ui/layouts`, `ui/components`, `ui/format`, `ui/appearance`.
 - `src/form`: form state and submission, with no ui. imports nothing.
 - `src/form-ui`: where `form` and `ui/components` meet, so neither depends on the other. imports `form`, `ui/components`.
+- `src/router`: skelett on tanstack router, an entry of its own. imports `form`, `form-ui`, `ui/components`.
 - `src/ui/components`: the reusable ui components and their css. imports `ui/format`, `ui/utils`.
 - `src/ui/layouts`: components that arrange a page and its content. imports `ui/utils`.
 - `src/ui/format`: locale-aware formatting and parsing of values. imports nothing.

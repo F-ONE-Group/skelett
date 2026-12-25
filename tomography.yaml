@@ -86,6 +86,17 @@ modules:
       file: *ui_files
     at: [13, 22]
     size: [24, 6]
+  - id: router
+    label: Router
+    zone: ui
+    lang: typescript
+    # Skelett on TanStack Router: what needs to know where a page is and how it is read again.
+    # An entry of its own, which nothing else of the ui imports.
+    folder: packages/ui/src/router
+    components:
+      file: *ui_files
+    at: [51, 13]
+    size: [8, 6]
   - id: components
     label: UI components
     zone: ui
@@ -137,7 +148,8 @@ modules:
 rules:
   # A module may always import itself. Anything not listed here is a deviation.
   imports:
-    public_api: [form, form_ui, layouts, components, format, appearance]
+    public_api: [form, form_ui, router, layouts, components, format, appearance]
+    router: [form, form_ui, components]
     form_ui: [form, components]
     form: []
     components: [format, ui_utils]

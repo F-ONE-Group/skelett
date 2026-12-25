@@ -19,6 +19,7 @@
   "exports": {
     ".": "./src/public/index.ts",
     "./form": "./src/public/form.ts",
+    "./router": "./src/public/router.ts",
     "./vite": {
       "types": "./build/vite.d.ts",
       "default": "./build/vite.js"
@@ -58,6 +59,7 @@
   "devDependencies": {
     "@storybook/react-vite": "^10.6.4",
     "@tanstack/react-form": "^1.33.5",
+    "@tanstack/react-router": "^1.170.46",
     "@types/babel__core": "^7.20.5",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
@@ -74,6 +76,7 @@
   },
   "peerDependencies": {
     "@tanstack/react-form": "^1.33.5",
+    "@tanstack/react-router": "^1.170.46",
     "@vitejs/plugin-react": "^6.1.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -81,6 +84,9 @@
     "vite": "^8.3.0"
   },
   "peerDependenciesMeta": {
+    "@tanstack/react-router": {
+      "optional": true
+    },
     "stylelint": {
       "optional": true
     }
