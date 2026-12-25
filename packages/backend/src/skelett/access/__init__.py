@@ -25,6 +25,7 @@ from skelett.access.policy import (
 )
 from skelett.access.principal import Principal, acting_as, current_principal
 from skelett.access.role_model import GrantModel, RoleModel
+from skelett.access.secrets import digest
 from skelett.access.session_model import SessionModel
 
 __all__ = [
@@ -53,5 +54,6 @@ __all__ = [
     "SignedInRequest",
     "acting_as",
     "current_principal",
+    "digest",
     "requires",
 ]

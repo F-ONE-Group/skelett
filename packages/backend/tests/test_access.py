@@ -66,9 +66,8 @@ def test_signing_in_gives_a_session_and_signing_out_ends_it() -> None:
         assert session["login"] == "ann@example.test"
         assert session["hasFirstPassword"] is False
         # A role's "*" is written out, by the app's catalog.
-        assert session["held"] == [
-            {"scope": None, "permissions": ["item.read", "item.write", "shelf.read"]}
-        ]
+        assert session["held"] == [{"scope": None, "permissions": access.catalog}]
+        assert access.catalog[:3] == ["item.read", "item.write", "shelf.read"]
 
         token = client.cookies.get("example_session")
         assert token

@@ -15,6 +15,7 @@ from skelett.access import (
     SignedInRequest,
     requires,
 )
+from skelett.accounts import AccountLink, AccountPermission, Accounts
 from skelett.api import ApiSchema, Refused, same_revision
 from skelett.app import create_app
 from skelett.audit import AuditEntrySchema, AuditRepo, record, watch, watch_access
@@ -43,12 +44,22 @@ class ShelfPermission(Permission):
 
 # A request is about the shelf its query names, where it names one.
 access = Access(
-    [ItemPermission, ShelfPermission],
+    [ItemPermission, ShelfPermission, AccountPermission],
     cookie="example_session",
     cookie_path="/",
     scope=lambda connection: connection.query_params.get("shelf"),
 )
 
+
+# What was mailed, kept where the tests read it.
+mailed: list[AccountLink] = []
+
+
+async def _mail(link: AccountLink) -> None:
+    mailed.append(link)
+
+
+accounts = Accounts(access, send=_mail, sign_up=True)
 
 watch(ItemModel, "item", label="name")
 watch_access()
@@ -159,6 +170,8 @@ async def _make_tables() -> None:
 
 app = create_app(
     routes=[
+        accounts.controller,
+        accounts.link_controller,
         list_item_rows,
         get_item,
         save_item,

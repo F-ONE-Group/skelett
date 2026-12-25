@@ -6,6 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 # Skelett's own tables are on the same base once their models are imported.
 import skelett.access  # pyright: ignore[reportUnusedImport]
+import skelett.accounts  # pyright: ignore[reportUnusedImport]
 import skelett.audit  # pyright: ignore[reportUnusedImport]
 import skelett.grid_views  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from skelett.database import BaseWithTimestamps, RevisionMixin, id_column
