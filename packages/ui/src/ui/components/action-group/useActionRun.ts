@@ -2,6 +2,7 @@ import { use, useEffect, useRef, useState } from 'react'
 import { ComponentMessagesContext } from '../messages'
 import { useToast } from '../toast/useToast'
 import type { Action } from './ActionGroup'
+import { AfterActionContext } from './afterAction'
 
 /** What an action needs of the one asked to do it: which it is, and what it does. */
 export type Runnable = Pick<Action, 'key' | 'onSelect' | 'confirm' | 'done' | 'failed'>
@@ -26,6 +27,7 @@ function reasonOf(error: unknown): string | undefined {
 export function useActionRun() {
   const toast = useToast()
   const messages = use(ComponentMessagesContext).actionGroup
+  const afterAction = use(AfterActionContext)
   const [running, setRunning] = useState<string | null>(null)
   const [failed, setFailed] = useState<{ key: string; message: string } | null>(null)
   // The action being asked about. It stays while its dialog closes, so the dialog keeps its words.
@@ -50,6 +52,8 @@ export function useActionRun() {
     setRunning(action.key)
     try {
       await done
+      // The page is read again while the action still shows as running, so it never shows stale.
+      await afterAction?.()
       if (action.done) toast.add({ title: action.done, intent: 'success' })
       if (here.current) setAsking(false)
     } catch (error) {
