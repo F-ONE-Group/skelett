@@ -1,12 +1,10 @@
-import { useSelector } from '@tanstack/react-form'
 import { useRouter } from '@tanstack/react-router'
 import { use, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useFormContext } from '../form/contexts'
-import { firstMessage, FormMessagesContext } from '../form/messages'
+import { FormMessagesContext } from '../form/messages'
 import { submitForm } from '../form/save/submit'
-import { createAppForm } from '../form-ui'
-import { Button } from '../ui/components/button'
+import { createAppForm, formComponents } from '../form-ui'
 import {
   Card,
   CardContent,
@@ -16,7 +14,6 @@ import {
   CardTitle,
 } from '../ui/components/card'
 import { Notice } from '../ui/components/notice'
-import { Spinner } from '../ui/components/spinner'
 import { LayoutMessagesContext } from '../ui/layouts/messages'
 import { PageContainer } from '../ui/layouts/page-container'
 import { ownPath } from './signInSearch'
@@ -24,10 +21,57 @@ import styles from './SignedOutPages.module.css'
 
 const { useRecordForm } = createAppForm()
 
-interface SignedOutFormProps {
+export interface SignedOutPageProps {
+  /** What the page is for, or the app's logo, as its heading. */
   title: ReactNode
+  /** A line under it: what is asked of the person, or what became of it. */
   description?: ReactNode
-  /** The fields. */
+  /** What the page says beyond that. */
+  children?: ReactNode
+  /** At its foot: the button that does what the page is for, and links to where else to go. */
+  actions?: ReactNode
+}
+
+/** The card both are: its heading, what it holds, and its foot. */
+function SignedOutCard({ title, description, children, actions }: SignedOutPageProps) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle render={<h1 />}>{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      {children && <CardContent>{children}</CardContent>}
+      {actions && <CardFooter>{actions}</CardFooter>}
+    </Card>
+  )
+}
+
+/**
+ * A page of an app's own for a person who is not signed in, or need not be, as SignInPage
+ * looks: one small card in the middle of the screen. For what a mailed link leads to that asks
+ * nothing but a press, such as confirming a new address with an ActionButton, and for what is
+ * said once a form is sent. A page that asks for values is a SignedOutForm.
+ *
+ * @example
+ * <SignedOutPage
+ *   title="Confirm your new address"
+ *   actions={<ActionButton onSelect={confirm}>Confirm</ActionButton>}
+ * />
+ */
+export function SignedOutPage(props: SignedOutPageProps) {
+  return (
+    <PageContainer centered>
+      <SignedOutCard {...props} />
+    </PageContainer>
+  )
+}
+
+export interface SignedOutFormProps {
+  /** What the page is for, or the app's logo, as its heading. */
+  title: ReactNode
+  /** A line under it: what is asked of the person. */
+  description?: ReactNode
+  /** The fields, and what is said under them, such as the terms that sending accepts. */
   children: ReactNode
   /** The button that sends the form. */
   submitLabel: string
@@ -38,11 +82,21 @@ interface SignedOutFormProps {
 }
 
 /**
- * The surrounding form as one small card in the middle of the screen: its heading, its
- * fields, what was refused of it that is of no field, and the button that sends it, which
- * Enter in a field presses too.
+ * The surrounding form as a signed-out page of an app's own, as SignInPage looks: its heading,
+ * its fields, what was refused of it that is of no field, and the button that sends it, which
+ * Enter in a field presses too. For what the app asks of a person before they are signed in
+ * that Skelett has no page for, such as signing up a company.
+ *
+ * @example
+ * <form.AppForm>
+ *   <SignedOutForm title="Sign up your company" submitLabel="Sign up">
+ *     <form.AppField name="company">
+ *       {(field) => <field.TextField label="Company" autoFocus />}
+ *     </form.AppField>
+ *   </SignedOutForm>
+ * </form.AppForm>
  */
-function SignedOutForm({
+export function SignedOutForm({
   title,
   description,
   children,
@@ -52,8 +106,6 @@ function SignedOutForm({
 }: SignedOutFormProps) {
   const failed = use(FormMessagesContext).formActions.saveFailed
   const form = useFormContext()
-  const submitting = useSelector(form.store, (state) => state.isSubmitting)
-  const formError = useSelector(form.store, (state) => firstMessage(state.errors))
   return (
     <PageContainer centered>
       <form
@@ -63,25 +115,21 @@ function SignedOutForm({
           void submitForm(form, event.currentTarget, failed)
         }}
       >
-        <Card>
-          <CardHeader>
-            <CardTitle render={<h1 />}>{title}</CardTitle>
-            {description && <CardDescription>{description}</CardDescription>}
-          </CardHeader>
-          <CardContent>
-            {done || children}
-            {formError && <Notice intent="danger" title={formError} />}
-          </CardContent>
-          <CardFooter>
-            {!done && (
-              <Button type="submit" loading={submitting}>
-                {submitting && <Spinner data-icon="inline-start" />}
-                {submitLabel}
-              </Button>
-            )}
-            {links && <span className={styles.links}>{links}</span>}
-          </CardFooter>
-        </Card>
+        <SignedOutCard
+          title={title}
+          description={description}
+          actions={
+            (!done || links) && (
+              <>
+                {!done && <formComponents.SubmitButton>{submitLabel}</formComponents.SubmitButton>}
+                {links && <span className={styles.links}>{links}</span>}
+              </>
+            )
+          }
+        >
+          {done || children}
+          <formComponents.FormError />
+        </SignedOutCard>
       </form>
     </PageContainer>
   )

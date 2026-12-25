@@ -10,7 +10,8 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { useState } from 'react'
-import { AccessProvider, Badge, ListPage, Panel, RecordPage } from '../public'
+import { AccessProvider, ActionButton, Badge, ListPage, Panel, RecordPage } from '../public'
+import { createAppForm } from '../public/form'
 import {
   AppShell,
   ForgotPasswordPage,
@@ -18,6 +19,8 @@ import {
   pageViews,
   PasswordPage,
   ReloadAfterActions,
+  SignedOutForm,
+  SignedOutPage,
   SignInPage,
   signInSearch,
 } from '../public/router'
@@ -131,6 +134,87 @@ const linkRoute = createRoute({
   },
 })
 
+const { useRecordForm } = createAppForm()
+
+// A signed-out page of the app's own that asks for values: a company signs up.
+const signUpRoute = createRoute({
+  getParentRoute: () => root,
+  path: '/sign-up',
+  component: function SignUp() {
+    const [sentTo, setSentTo] = useState<string>()
+    const { form } = useRecordForm({
+      initial: { company: '', email: '' },
+      required: ['company', 'email'],
+      save: async ({ company, email }) => {
+        await wait(300)
+        if (company.trim() === 'Huber') {
+          throw { status: 409, detail: 'Huber has an account already.', issues: [] }
+        }
+        setSentTo(email)
+      },
+    })
+    if (sentTo) {
+      return (
+        <SignedOutPage
+          title="Look at your mail"
+          description={`We sent a link to ${sentTo}. It confirms the address and signs you in.`}
+          actions={<Link to="/sign-in">Back to signing in</Link>}
+        />
+      )
+    }
+    return (
+      <form.AppForm>
+        <SignedOutForm
+          title="Sign up your company"
+          description="“Huber” is taken."
+          submitLabel="Sign up"
+          links={<Link to="/sign-in">I have an account</Link>}
+        >
+          <form.AppField name="company">
+            {(field) => <field.TextField label="Company" autoComplete="organization" autoFocus />}
+          </form.AppField>
+          <form.AppField name="email">
+            {(field) => <field.TextField label="Email" type="email" autoComplete="username" />}
+          </form.AppField>
+        </SignedOutForm>
+      </form.AppForm>
+    )
+  },
+})
+
+// One that asks for nothing but a press: the link mailed to a new address. "used" is refused.
+const confirmRoute = createRoute({
+  getParentRoute: () => root,
+  path: '/confirm/$token',
+  component: function Confirm() {
+    const { token } = confirmRoute.useParams()
+    const [done, setDone] = useState(false)
+    return done ? (
+      <SignedOutPage
+        title="Your address is changed"
+        description="You sign in with the new one from now on."
+        actions={<Link to="/sign-in">Go on</Link>}
+      />
+    ) : (
+      <SignedOutPage
+        title="Confirm your new address"
+        description="Press the button to sign in with this address from now on."
+        actions={
+          <ActionButton
+            onSelect={async () => {
+              await wait(300)
+              if (token === 'used') throw { detail: 'The link was used already, or has run out.' }
+              setDone(true)
+            }}
+          >
+            Confirm
+          </ActionButton>
+        }
+      />
+    )
+  },
+})
+
 // The route the pages are under asks for a session, and for a password of the person's own.
 const pages = createRoute({
   getParentRoute: () => root,
@@ -229,6 +313,8 @@ const routeTree = root.addChildren([
   passwordRoute,
   forgotRoute,
   linkRoute,
+  signUpRoute,
+  confirmRoute,
   pages.addChildren([home, customers, customer, reports, about]),
 ])
 
@@ -279,3 +365,12 @@ export const Invitation: Story = { args: { at: '/link/abc' } }
 
 /** A link that was used already, or has run out. */
 export const UsedLink: Story = { args: { at: '/link/used' } }
+
+/**
+ * A signed-out page of the app's own: its form in the card signing in has. Sent empty it says
+ * Required on the fields, and as “Huber” what was refused; then the page says what was done.
+ */
+export const OwnSignedOutForm: Story = { args: { at: '/sign-up' } }
+
+/** One that asks for a press alone: an ActionButton runs it, and says why it was refused. */
+export const OwnSignedOutPage: Story = { args: { at: '/confirm/used' } }

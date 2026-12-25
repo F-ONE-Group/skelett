@@ -11,12 +11,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/components/dialog'
-import { Notice } from '../ui/components/notice'
-import { Spinner } from '../ui/components/spinner'
 import { useToast } from '../ui/components/toast'
 import { useFormContext } from '../form/contexts'
-import { firstMessage, FormMessagesContext } from '../form/messages'
+import { FormMessagesContext } from '../form/messages'
 import { submitForm } from '../form/save/submit'
+import { FormError, FormSubmit } from './FormSubmit'
 import styles from './FormDialog.module.css'
 
 export interface FormDialogProps {
@@ -73,7 +72,6 @@ export function FormDialog({
   const toast = useToast()
   const form = useFormContext()
   const submitting = useSelector(form.store, (state) => state.isSubmitting)
-  const formError = useSelector(form.store, (state) => firstMessage(state.errors))
 
   const submit = async (element: HTMLFormElement) => {
     if (!(await submitForm(form, element, messages.formActions.saveFailed))) return
@@ -100,16 +98,13 @@ export function FormDialog({
             {description && <DialogDescription>{description}</DialogDescription>}
           </DialogHeader>
           {children}
-          {formError && <Notice intent="danger" title={formError} />}
+          <FormError />
           <DialogFooter>
             {actions}
             <Button type="button" variant="outline" disabled={submitting} onClick={onClose}>
               {cancelLabel ?? messages.formDialog.cancel}
             </Button>
-            <Button type="submit" loading={submitting}>
-              {submitting && <Spinner data-icon="inline-start" />}
-              {submitLabel}
-            </Button>
+            <FormSubmit>{submitLabel}</FormSubmit>
           </DialogFooter>
         </form>
       </DialogContent>

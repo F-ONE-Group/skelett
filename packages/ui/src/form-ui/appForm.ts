@@ -12,6 +12,7 @@ import { FieldError } from './FieldError'
 import { FormActions } from './FormActions'
 import { FormDialog } from './FormDialog'
 import { FormInlineField, FormJoinedField } from './FormInlineField'
+import { FormError, FormSubmit } from './FormSubmit'
 import { FormTextField } from './FormTextField'
 
 /** Components bound to a form field: field.InlineField, field.TextField and field.FieldError. */
@@ -22,13 +23,15 @@ export const fieldComponents = {
 }
 
 /**
- * Components bound to the form: form.Form, form.FormActions, form.Dialog, form.JoinedField and
- * form.Annotate.
+ * Components bound to the form: form.Form, form.FormActions, form.Dialog, form.SubmitButton,
+ * form.FormError, form.JoinedField and form.Annotate.
  */
 export const formComponents = {
   Form,
   FormActions,
   Dialog: FormDialog,
+  SubmitButton: FormSubmit,
+  FormError,
   JoinedField: FormJoinedField,
   Annotate,
 }
@@ -82,9 +85,10 @@ function isStale(error: unknown) {
  * over an input that is always there, as where a person signs in, and field.FieldError shows a
  * field's error as text, such as a list's. Inside <form.AppForm>, form.Form is the element
  * around the fields and form.FormActions offers Save and Discard, or form.Dialog is both for a
- * short form in a dialog; form.JoinedField edits several fields as one value and form.Annotate
- * annotates fields from a rules function. Validators may
- * be functions or Standard Schemas (Zod, Valibot).
+ * short form in a dialog. A form done once on a page, such as a step of a flow, is sent by
+ * form.SubmitButton, with form.FormError where what was refused of no field is shown.
+ * form.JoinedField edits several fields as one value and form.Annotate annotates fields from a
+ * rules function. Validators may be functions or Standard Schemas (Zod, Valibot).
  *
  * @example
  * export const { useAppForm, useRecordForm, withForm, withFieldGroup } = createAppForm({
