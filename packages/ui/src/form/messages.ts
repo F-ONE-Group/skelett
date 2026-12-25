@@ -31,6 +31,11 @@ export interface FormMessages {
     /** Beside the buttons, when a save failed without saying why, such as with no network. */
     saveFailed: string
   }
+  /** What a form's own rules say of a field. */
+  rules: {
+    /** On a required field while it is empty. */
+    required: string
+  }
   /** UnsavedChangesDialog, which asks before a page with unsaved changes is left. */
   unsavedChangesDialog: {
     title: string
@@ -49,6 +54,7 @@ export const englishFormMessages: FormMessages = {
     unsavedChanges: 'Unsaved changes',
     saveFailed: 'Could not save',
   },
+  rules: { required: 'Required' },
   unsavedChangesDialog: {
     title: 'Discard unsaved changes?',
     description: 'Your changes on this page have not been saved and will be lost.',
