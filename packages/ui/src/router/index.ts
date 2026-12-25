@@ -9,8 +9,14 @@ export { PageFailed, PageLoading, PageNotAllowed, PageNotFound } from './Pages'
 export { pageViews } from './pageViews'
 export { loadRecord, useOpenCreated } from './record'
 export type { LoadedRecord, LoadRecordOptions } from './record'
-export { PasswordPage, SignInPage } from './SignedOutPages'
-export type { PasswordPageProps, SignInPageProps } from './SignedOutPages'
+export { ForgotPasswordPage, LinkPage, PasswordPage, SignInPage } from './SignedOutPages'
+export type {
+  FollowedLink,
+  ForgotPasswordPageProps,
+  LinkPageProps,
+  PasswordPageProps,
+  SignInPageProps,
+} from './SignedOutPages'
 export { signInSearch } from './signInSearch'
 export { ReloadAfterActions } from './ReloadAfterActions'
 export { UnsavedChangesGuard } from './UnsavedChangesGuard'

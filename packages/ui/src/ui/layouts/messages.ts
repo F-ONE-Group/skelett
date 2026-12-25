@@ -12,12 +12,39 @@ export interface LayoutMessages {
     /** Names the button that goes back a step. */
     back: string
   }
+  /** ForgotPasswordPage, where a person asks for a link to a new password. */
+  forgotPasswordPage: {
+    title: string
+    /** Under it: what happens. */
+    description: string
+    /** The button that asks. */
+    submit: string
+    /** Said once asked, whether or not the login is anybody's. */
+    sent: string
+  }
   /** Inspector and InspectorPage. */
   inspector: {
     /** Names the choice of the side shown, where only one fits. */
     views: string
     /** Names the fields' side, unless the app's fieldsLabel does. */
     fields: string
+  }
+  /** LinkPage, where a person chooses a password by a link mailed to them. */
+  linkPage: {
+    /** The heading for an invitation or a sign-up, with the person's name. */
+    welcome: (name: string) => string
+    /** The heading for a forgotten password. */
+    newPassword: string
+    /** Under it: whose password it is, by what they sign in with. */
+    description: (login: string) => string
+    /** The field of the password. */
+    password: string
+    /** The button that sets it and signs in. */
+    submit: string
+    /** The heading where the link is used up or has run out. */
+    invalid: string
+    /** What to do then. */
+    invalidText: string
   }
   /** ListDetailPage: the open record's pane. */
   listDetailPage: {
@@ -93,7 +120,22 @@ export interface LayoutMessages {
 
 export const englishLayoutMessages: LayoutMessages = {
   flowPage: { steps: 'Steps', back: 'Back' },
+  forgotPasswordPage: {
+    title: 'Forgot your password?',
+    description: 'We mail you a link to choose a new one.',
+    submit: 'Send the link',
+    sent: 'If there is an account for it, a mail with a link is on its way.',
+  },
   inspector: { views: 'Views', fields: 'Fields' },
+  linkPage: {
+    welcome: (name) => `Welcome, ${name}`,
+    newPassword: 'Choose a new password',
+    description: (login) => `The password you sign in with as ${login}.`,
+    password: 'Password',
+    submit: 'Set password and sign in',
+    invalid: 'This link no longer works',
+    invalidText: 'It was used already or has run out. Ask for a new one.',
+  },
   listDetailPage: { openRecord: 'Open record', back: 'Back', close: 'Close' },
   page: {
     loading: 'Loading…',
@@ -124,7 +166,22 @@ export const englishLayoutMessages: LayoutMessages = {
 /** The layouts' texts in German. */
 export const germanLayoutMessages: LayoutMessages = {
   flowPage: { steps: 'Schritte', back: 'Zurück' },
+  forgotPasswordPage: {
+    title: 'Passwort vergessen?',
+    description: 'Wir senden Ihnen einen Link, mit dem Sie ein neues wählen.',
+    submit: 'Link senden',
+    sent: 'Falls es dazu ein Konto gibt, ist eine E-Mail mit einem Link unterwegs.',
+  },
   inspector: { views: 'Ansichten', fields: 'Felder' },
+  linkPage: {
+    welcome: (name) => `Willkommen, ${name}`,
+    newPassword: 'Neues Passwort wählen',
+    description: (login) => `Das Passwort, mit dem Sie sich als ${login} anmelden.`,
+    password: 'Passwort',
+    submit: 'Passwort setzen und anmelden',
+    invalid: 'Dieser Link funktioniert nicht mehr',
+    invalidText: 'Er wurde bereits verwendet oder ist abgelaufen. Fordern Sie einen neuen an.',
+  },
   listDetailPage: { openRecord: 'Eintrag öffnen', back: 'Zurück', close: 'Schließen' },
   page: {
     loading: 'Wird geladen…',

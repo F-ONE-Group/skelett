@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-form'
 import { useRouter } from '@tanstack/react-router'
-import { use } from 'react'
+import { use, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useFormContext } from '../form/contexts'
 import { firstMessage, FormMessagesContext } from '../form/messages'
@@ -20,6 +20,7 @@ import { Spinner } from '../ui/components/spinner'
 import { LayoutMessagesContext } from '../ui/layouts/messages'
 import { PageContainer } from '../ui/layouts/page-container'
 import { ownPath } from './signInSearch'
+import styles from './SignedOutPages.module.css'
 
 const { useRecordForm } = createAppForm()
 
@@ -30,6 +31,8 @@ interface SignedOutFormProps {
   children: ReactNode
   /** The button that sends the form. */
   submitLabel: string
+  /** In place of the fields and the button, once there is nothing left to send. */
+  done?: ReactNode
   /** Beside the button: where else to go from here. */
   links?: ReactNode
 }
@@ -39,7 +42,14 @@ interface SignedOutFormProps {
  * fields, what was refused of it that is of no field, and the button that sends it, which
  * Enter in a field presses too.
  */
-function SignedOutForm({ title, description, children, submitLabel, links }: SignedOutFormProps) {
+function SignedOutForm({
+  title,
+  description,
+  children,
+  submitLabel,
+  done,
+  links,
+}: SignedOutFormProps) {
   const failed = use(FormMessagesContext).formActions.saveFailed
   const form = useFormContext()
   const submitting = useSelector(form.store, (state) => state.isSubmitting)
@@ -59,15 +69,17 @@ function SignedOutForm({ title, description, children, submitLabel, links }: Sig
             {description && <CardDescription>{description}</CardDescription>}
           </CardHeader>
           <CardContent>
-            {children}
+            {done || children}
             {formError && <Notice intent="danger" title={formError} />}
           </CardContent>
           <CardFooter>
-            <Button type="submit" loading={submitting}>
-              {submitting && <Spinner data-icon="inline-start" />}
-              {submitLabel}
-            </Button>
-            {links}
+            {!done && (
+              <Button type="submit" loading={submitting}>
+                {submitting && <Spinner data-icon="inline-start" />}
+                {submitLabel}
+              </Button>
+            )}
+            {links && <span className={styles.links}>{links}</span>}
           </CardFooter>
         </Card>
       </form>
@@ -240,6 +252,169 @@ export function PasswordPage({
           {(field) => (
             <field.TextField
               label={messages.repeated}
+              type="password"
+              autoComplete="new-password"
+            />
+          )}
+        </form.AppField>
+      </SignedOutForm>
+    </form.AppForm>
+  )
+}
+
+export interface ForgotPasswordPageProps {
+  /** @default the messages' forgotPasswordPage.title: 'Forgot your password?' */
+  title?: ReactNode
+  /** @default the messages' forgotPasswordPage.description */
+  description?: ReactNode
+  /** What a person signs in with. @default the messages' signInPage.login: 'Email' */
+  loginLabel?: string
+  /**
+   * Asks for the link: the app's call of POST /account-links, which answers alike whether or
+   * not the login is anybody's.
+   */
+  onAskForLink: (login: string) => Promise<unknown>
+  /** Beside the button: such as a link back to signing in. */
+  links?: ReactNode
+}
+
+/**
+ * The page a person who forgot their password asks for a link on, with skelett.accounts: what
+ * they sign in with, and one button. Once asked, it says that a mail is on its way if there is
+ * an account, and no more, so the page does not tell who has one.
+ */
+export function ForgotPasswordPage({
+  title,
+  description,
+  loginLabel,
+  onAskForLink,
+  links,
+}: ForgotPasswordPageProps) {
+  const messages = use(LayoutMessagesContext)
+  const [sent, setSent] = useState(false)
+  const { form } = useRecordForm({
+    initial: { login: '' },
+    required: ['login'],
+    save: async ({ login }) => {
+      await onAskForLink(login.trim())
+      setSent(true)
+    },
+  })
+  return (
+    <form.AppForm>
+      <SignedOutForm
+        title={title ?? messages.forgotPasswordPage.title}
+        description={description ?? messages.forgotPasswordPage.description}
+        submitLabel={messages.forgotPasswordPage.submit}
+        done={sent && <Notice intent="success" title={messages.forgotPasswordPage.sent} />}
+        links={links}
+      >
+        <form.AppField name="login">
+          {(field) => (
+            <field.TextField
+              label={loginLabel ?? messages.signInPage.login}
+              autoComplete="username"
+              autoFocus
+            />
+          )}
+        </form.AppField>
+      </SignedOutForm>
+    </form.AppForm>
+  )
+}
+
+/** What a link is for and whose it is, as skelett.accounts answers GET /account-links/{token}. */
+export interface FollowedLink {
+  purpose: 'invitation' | 'password' | 'sign_up'
+  login: string
+  name: string
+}
+
+export interface LinkPageProps {
+  /**
+   * The link, as the route's loader read it by the token of its address; null where the API
+   * answered 404, since the link is used up or has run out.
+   */
+  link: FollowedLink | null
+  /** The shortest password the API takes. @default 10, as skelett.access has it */
+  minLength?: number
+  /**
+   * Chooses the password: the app's call of POST /account-links/{token}, which signs the
+   * person in.
+   */
+  onChoosePassword: (password: string) => Promise<unknown>
+  /** The page to go on to, signed in. @default the app's first */
+  goOnTo?: string
+  /** Beside the button, and where the link no longer works: a link to asking for a new one. */
+  links?: ReactNode
+}
+
+/**
+ * The page a link mailed by skelett.accounts leads to: an invited person, one who signed up
+ * or one who forgot their password chooses a password, twice, and is signed in and goes on.
+ * A link that is used up or has run out says so.
+ */
+export function LinkPage({ link, minLength = 10, onChoosePassword, goOnTo, links }: LinkPageProps) {
+  const messages = use(LayoutMessagesContext)
+  const texts = messages.linkPage
+  const router = useRouter()
+  const { form } = useRecordForm({
+    initial: { next: '', repeated: '' },
+    required: ['next'],
+    rules: ({ next, repeated }) => {
+      const fields: Record<string, string> = {}
+      if (next && next.length < minLength) {
+        fields.next = messages.passwordPage.tooShort(minLength)
+      }
+      if (repeated !== next) fields.repeated = messages.passwordPage.differ
+      return { fields }
+    },
+    save: async ({ next }) => {
+      await onChoosePassword(next)
+      await router.invalidate()
+      router.history.push(ownPath(goOnTo))
+    },
+  })
+  return (
+    <form.AppForm>
+      <SignedOutForm
+        title={
+          !link
+            ? texts.invalid
+            : link.purpose === 'password'
+              ? texts.newPassword
+              : texts.welcome(link.name)
+        }
+        description={link ? texts.description(link.login) : texts.invalidText}
+        submitLabel={texts.submit}
+        done={!link && <></>}
+        links={links}
+      >
+        {/* For the browser, which keeps the password under what the person signs in with. */}
+        <input
+          type="text"
+          name="username"
+          autoComplete="username"
+          value={link?.login ?? ''}
+          readOnly
+          hidden
+        />
+        <form.AppField name="next">
+          {(field) => (
+            <field.TextField
+              label={texts.password}
+              type="password"
+              autoComplete="new-password"
+              autoFocus
+            >
+              {messages.passwordPage.tooShort(minLength)}
+            </field.TextField>
+          )}
+        </form.AppField>
+        <form.AppField name="repeated">
+          {(field) => (
+            <field.TextField
+              label={messages.passwordPage.repeated}
               type="password"
               autoComplete="new-password"
             />

@@ -13,6 +13,8 @@ import { useState } from 'react'
 import { AccessProvider, Badge, ListPage, Panel, RecordPage } from '../public'
 import {
   AppShell,
+  ForgotPasswordPage,
+  LinkPage,
   pageViews,
   PasswordPage,
   ReloadAfterActions,
@@ -72,6 +74,7 @@ const signInRoute = createRoute({
         description="Ada, Vera or Nora, at example.test, with the password “password”."
         onSignIn={signIn}
         goOnTo={signInRoute.useSearch().goOnTo}
+        links={<Link to="/forgot-password">Forgot your password?</Link>}
       />
     )
   },
@@ -96,6 +99,36 @@ const passwordRoute = createRoute({
       }}
     />
   ),
+})
+
+const forgotRoute = createRoute({
+  getParentRoute: () => root,
+  path: '/forgot-password',
+  component: () => (
+    <ForgotPasswordPage
+      onAskForLink={() => wait(300)}
+      links={<Link to="/sign-in">Back to signing in</Link>}
+    />
+  ),
+})
+
+// The link a mail carries: its token is of an invitation, or of one that was used already.
+const linkRoute = createRoute({
+  getParentRoute: () => root,
+  path: '/link/$token',
+  component: function FollowedLink() {
+    const used = linkRoute.useParams().token === 'used'
+    return (
+      <LinkPage
+        link={used ? null : { purpose: 'invitation', login: 'nora@example.test', name: 'Nora New' }}
+        onChoosePassword={async () => {
+          await wait(300)
+          session = { ...people['nora@example.test'], hasFirstPassword: false }
+        }}
+        links={used && <Link to="/forgot-password">Ask for a new link</Link>}
+      />
+    )
+  },
 })
 
 // The route the pages are under asks for a session, and for a password of the person's own.
@@ -194,6 +227,8 @@ const about = createRoute({
 const routeTree = root.addChildren([
   signInRoute,
   passwordRoute,
+  forgotRoute,
+  linkRoute,
   pages.addChildren([home, customers, customer, reports, about]),
 ])
 
@@ -235,3 +270,12 @@ export const NotAllowed: Story = { args: { at: '/reports', as: 'vera@example.tes
 
 /** Nora's password was set for her: she chooses her own before anything else. */
 export const FirstPassword: Story = { args: { at: '/customers', as: 'nora@example.test' } }
+
+/** Whoever forgot their password asks for a link; the answer does not tell who has an account. */
+export const ForgotPassword: Story = { args: { at: '/forgot-password' } }
+
+/** The link of an invitation: Nora chooses her password, is signed in and goes on. */
+export const Invitation: Story = { args: { at: '/link/abc' } }
+
+/** A link that was used already, or has run out. */
+export const UsedLink: Story = { args: { at: '/link/used' } }

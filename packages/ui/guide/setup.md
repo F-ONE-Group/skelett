@@ -176,7 +176,7 @@ export const Route = createFileRoute('/_pages')({
 })
 ```
 
-`AppShell` is the navigation beside the pages, with a link left out where the person does not hold what it `requires`, and signing out at its foot. `AccessProvider` says what the person holds to `useMay`, `May` and every action's `requires`. `/password` is a `PasswordPage`, where a person whose password somebody else set chooses their own. A page the API refuses with a 403 shows as `PageNotAllowed`, through `pageViews`.
+`AppShell` is the navigation beside the pages, with a link left out where the person does not hold what it `requires`, and signing out at its foot. `AccessProvider` says what the person holds to `useMay`, `May` and every action's `requires`. `/password` is a `PasswordPage`, where a person whose password somebody else set chooses their own. With `skelett.accounts`, `ForgotPasswordPage` asks for a mailed link and `LinkPage` is where such a link leads, for an invitation too. A page the API refuses with a 403 shows as `PageNotAllowed`, through `pageViews`.
 
 ### `data/api.ts` and `data/queryClient.ts`
 

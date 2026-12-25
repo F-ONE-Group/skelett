@@ -1,0 +1,15 @@
+@layer components {
+  /* What else a person does from here, beside the form's button: links, apart from it. */
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-inline-start: var(--space-3);
+    font-size: var(--font-size-sm);
+  }
+
+  /* With no button before them, they start where the card's text does. */
+  .links:first-child {
+    margin-inline-start: 0;
+  }
+}
