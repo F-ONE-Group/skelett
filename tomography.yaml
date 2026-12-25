@@ -97,6 +97,17 @@ modules:
       file: *ui_files
     at: [51, 13]
     size: [8, 6]
+  - id: query
+    label: Query
+    zone: ui
+    lang: typescript
+    # Skelett on TanStack Query: what a screen reads through the app's query client, and the
+    # protocol of a list a grid pages through. An entry of its own, as the router's is.
+    folder: packages/ui/src/query
+    components:
+      file: *ui_files
+    at: [51, 20]
+    size: [8, 6]
   - id: components
     label: UI components
     zone: ui
@@ -148,8 +159,9 @@ modules:
 rules:
   # A module may always import itself. Anything not listed here is a deviation.
   imports:
-    public_api: [form, form_ui, router, layouts, components, format, appearance]
+    public_api: [form, form_ui, router, query, layouts, components, format, appearance]
     router: [form, form_ui, components, layouts]
+    query: [components]
     form_ui: [form, components]
     form: []
     components: [format, ui_utils]

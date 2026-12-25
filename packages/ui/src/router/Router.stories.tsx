@@ -69,7 +69,10 @@ const trucks = createRoute({
     <RecordPage
       title="Trucks"
       actions={
-        <Button render={<Link to="/trucks/$truckId" params={{ truckId: 'new' }} />}>
+        <Button
+          nativeButton={false}
+          render={<Link to="/trucks/$truckId" params={{ truckId: 'new' }} />}
+        >
           New truck
         </Button>
       }

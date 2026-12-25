@@ -63,7 +63,13 @@ export function skelett() {
         // One copy of what Skelett shares with the app, also where Skelett is a linked checkout
         // with packages of its own beside it.
         resolve: {
-          dedupe: ['react', 'react-dom', '@tanstack/react-form', '@tanstack/react-router'],
+          dedupe: [
+            'react',
+            'react-dom',
+            '@tanstack/query-core',
+            '@tanstack/react-form',
+            '@tanstack/react-router',
+          ],
         },
         optimizeDeps: {
           exclude: ['@f-one/skelett'],
