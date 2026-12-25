@@ -16,3 +16,9 @@ GUIDE.md
 .idea
 .DS_Store
 *.sw?
+
+# Python
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache

@@ -33,3 +33,33 @@ jobs:
       # The guide a release ships is written from the sources: it has to be writable from these.
       - run: npm run guide
       - run: npm run build-storybook
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/backend
+    services:
+      # As packages/backend/compose.yaml has it, which the tests' database defaults to.
+      postgres:
+        image: postgres:18.1
+        env:
+          POSTGRES_USER: skelett
+          POSTGRES_PASSWORD: skelett
+          POSTGRES_DB: skelett
+        ports: ['5436:5432']
+        options: >-
+          --health-cmd "pg_isready -U skelett -d skelett" --health-interval 2s
+          --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: packages/backend/uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pyright
+      # On a database of their own, which they make.
+      - run: uv run pytest

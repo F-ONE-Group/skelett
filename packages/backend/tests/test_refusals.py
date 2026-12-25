@@ -1,0 +1,114 @@
+"""How the API refuses a request, as the pages read it."""
+
+import pytest
+from sqlalchemy.orm.exc import StaleDataError
+
+from skelett.database import BaseRepo
+from skelett.testing import Client
+
+from .conftest import tests
+from .example.models import ItemModel
+
+_ITEM = {"id": "item_aaaaaaaaaa", "name": "Pallet", "price": "12.50"}
+
+
+def test_a_record_is_saved_and_read_in_camel_case() -> None:
+    async def test(client: Client) -> None:
+        saved = await client.put(
+            "/items/item_aaaaaaaaaa", json={**_ITEM, "dueOn": "2027-01-31"}
+        )
+        assert saved.status_code == 200, saved.text
+        read = (await client.get("/items/item_aaaaaaaaaa")).json()
+        assert read["dueOn"] == "2027-01-31"
+        assert read["revision"] == 1
+
+    tests.with_app(test)
+
+
+def test_what_a_schema_refuses_is_an_issue_at_its_path() -> None:
+    async def test(client: Client) -> None:
+        refused = await client.put(
+            "/items/item_aaaaaaaaaa", json={**_ITEM, "name": "", "dueOn": "soon"}
+        )
+        assert refused.status_code == 400
+        body = refused.json()
+        assert {tuple(issue["path"]) for issue in body["extra"]} == {
+            ("name",),
+            ("dueOn",),
+        }
+        assert all(issue["message"] for issue in body["extra"])
+
+    tests.with_app(test)
+
+
+def test_an_operation_refuses_in_its_own_words_on_a_field() -> None:
+    async def test(client: Client) -> None:
+        refused = await client.put(
+            "/items/item_aaaaaaaaaa", json={**_ITEM, "name": "Forbidden"}
+        )
+        assert refused.status_code == 400
+        assert refused.json() == {
+            "status_code": 400,
+            "detail": "Not as it is.",
+            "extra": [{"path": ["name"], "message": "Taken by the house"}],
+        }
+
+    tests.with_app(test)
+
+
+def test_the_second_of_two_who_opened_a_record_is_told_and_overwrites_nothing() -> None:
+    async def test(client: Client) -> None:
+        await client.put("/items/item_aaaaaaaaaa", json=_ITEM)
+        opened = (await client.get("/items/item_aaaaaaaaaa")).json()
+
+        first = await client.put(
+            "/items/item_aaaaaaaaaa", json={**opened, "note": "The first's"}
+        )
+        assert first.status_code == 200, first.text
+        assert first.json()["revision"] == 2
+
+        second = await client.put(
+            "/items/item_aaaaaaaaaa", json={**opened, "note": "The second's"}
+        )
+        assert second.status_code == 409
+        assert second.json()["code"] == "stale"
+        assert (await client.get("/items/item_aaaaaaaaaa")).json()[
+            "note"
+        ] == "The first's"
+
+        # With the record as it is now, the second's save goes through.
+        again = await client.put(
+            "/items/item_aaaaaaaaaa", json={**first.json(), "note": "The second's"}
+        )
+        assert again.status_code == 200, again.text
+        assert again.json()["revision"] == 3
+
+    tests.with_app(test)
+
+
+def test_a_save_overtaken_between_its_read_and_its_write_is_refused() -> None:
+    async def test(client: Client) -> None:
+        await client.put("/items/item_aaaaaaaaaa", json=_ITEM)
+        async with BaseRepo.open() as slow, BaseRepo.open() as fast:
+            mine = await slow.session.get_one(ItemModel, "item_aaaaaaaaaa")
+            theirs = await fast.session.get_one(ItemModel, "item_aaaaaaaaaa")
+            theirs.note = "Theirs"
+            await fast.commit()
+            mine.note = "Mine"
+            with pytest.raises(StaleDataError):
+                await slow.commit()
+        assert (await client.get("/items/item_aaaaaaaaaa")).json()["note"] == "Theirs"
+
+    tests.with_app(test)
+
+
+def test_a_name_another_record_has_conflicts() -> None:
+    async def test(client: Client) -> None:
+        await client.put("/items/item_aaaaaaaaaa", json=_ITEM)
+        taken = await client.put(
+            "/items/item_bbbbbbbbbb", json={**_ITEM, "id": "item_bbbbbbbbbb"}
+        )
+        assert taken.status_code == 409
+        assert taken.json()["detail"] == "Conflicts with stored data"
+
+    tests.with_app(test)

@@ -7,6 +7,7 @@ skelett is what the apps are made of: packages an app depends on, so that what t
 each package is a folder of `packages` and complete in it: its manifest, its tooling and its checks are there and are run from there. the repository's folder holds what the packages share and nothing that is installed or run: these instructions, the map, the licence, and how text is checked out and edited. a package for another side of an app, such as its backend, goes beside the others, in its own language and with its own tooling, and no package imports another.
 
 - `packages/ui`: `@f-one/skelett`, for npm. what the apps' pages are made of.
+- `packages/backend`: `skelett`, for python. what the apps' backends are made of, for litestar, sqlalchemy and postgres.
 
 ## coding guidelines
 
@@ -53,6 +54,26 @@ an app pins a version of the package as that version's packed file, checked in b
 - tests: plain logic, such as parsing and formatting, has its tests beside it as `*.test.ts`, run by node's own test runner without a dependency: `npm test`.
 - checks, from `packages/ui`: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run guide`.
 
+## `packages/backend`
+
+what the apps' backends are made of: the api's contract with the pages, the list a grid pages through, and the database under both. it is the python package `skelett`, in `src/skelett`, and an app takes a part of it by its module, `from skelett.api import ApiSchema`, and names no file of it. it speaks the contract `packages/ui` reads: what `skelett.rows` answers is what `@f-one/skelett/query` asks for, and what `skelett.api` refuses with is what the form layer shows on a field. a change to one side of that contract is made with the other.
+
+### how an app takes it
+
+- the app's tables and skelett's own are declared on one base, `skelett.database.BaseWithTimestamps`, and so are one metadata: skelett ships models and no migrations, and the app's alembic writes the revision for both. an app keeps what it wants to say of a row of skelett's in a table of its own that names the row.
+- the app connects once, `skelett.database.connect(url)`, and repos open their sessions on that.
+- the app gives litestar `skelett.api.refusal_handlers` as its `exception_handlers`, beside any of its own.
+- time and randomness are asked of `skelett.ports`, by skelett and by the app, so a test or a simulation replaces them once for both.
+
+### coding guidelines
+
+- what an app does today is the default: a part is taken from the apps' own code, and stays as they wrote it where they agree.
+- a part is useful on its own. an app that wants the list and not the sessions takes the list.
+- skelett names no table of an app's and no setting of an app's: what it needs to know, the app passes in.
+- a record's id is a string to skelett, whatever an app writes in it.
+- tests: `tests`, run from `packages/backend` with `uv run pytest`, on a database of their own in the postgres of `compose.yaml` (`docker compose up -d --wait`), or the one `TEST_DATABASE_URL` names. they run `tests/example`, a small app made of skelett, as an app's own tests run the app: through `skelett.testing`, which an app's tests use too.
+- checks, from `packages/backend`: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`, `uv run pytest`.
+
 ## modules
 
 each folder named here is one module. it may import itself and what's listed here, nothing else. the map, `tomography.yaml` in the repository's folder, declares this for every package, each a zone of its own, and tomography checks the code against it: `tomography check`, from anywhere in the repository. the check passes without a baseline: fix a new error, do not excuse it.
@@ -72,3 +93,13 @@ each folder named here is one module. it may import itself and what's listed her
 - `src/ui/tokens`: the design tokens as css variables, which other css reads through `var(--x)`. imports nothing.
 - `guide`: what writes the guide a release ships. imports nothing.
 - `build`: what an app's build takes from skelett, as plain javascript that node runs from `node_modules`, each file with its types beside it: the vite plugin, the stylelint config and the appearance script. imports nothing of `src`.
+
+### `packages/backend`
+
+each folder of `src/skelett` is one module, and a part an app takes.
+
+- `ports`: the clock and the randomness, which a test or a simulation replaces. imports nothing.
+- `database`: the base the tables are declared on, their ids, a record's revision, the connection, the repo, and bringing a database to the newest revision. imports `ports`.
+- `api`: the api's contract with the pages: `ApiSchema`, camelCase on the wire, and how a request is refused, with a stale save among it. imports nothing.
+- `rows`: the list a grid pages through, filtered, sorted and paged by the database. imports `api`, `database`.
+- `testing`: what an app's tests are written with: the app on a database of its own, and its clock. imports `ports`.

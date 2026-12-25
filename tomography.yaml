@@ -1,6 +1,7 @@
 # skelett: the intended architecture. Scan the repo root.
 #
-# One zone is one package, a folder of packages. ui is @f-one/skelett.
+# One zone is one package, a folder of packages. ui is @f-one/skelett, for npm; backend is
+# skelett, for Python.
 #
 # One district is one folder, with everything in it: a component's CSS belongs with the component.
 #
@@ -10,9 +11,16 @@
 # name nothing else of src. Build is what an app's build runs in Node, beside the sources.
 #
 # A file's case says what it is: a component is Pascal case, a hook or plain code is camel case.
+#
+# The backend is parts an app takes one by one, each a folder of the package skelett: an app
+# imports a part by its module, skelett.api, and reaches into no file of it. A part is listed
+# below what it is built on.
 name: skelett
-roots: []
+roots: ['packages/backend/src']
 ignore:
+  # The backend's tests and the small app they run stand beside the package, not in it.
+  - 'packages/backend/tests/**'
+  - 'packages/backend/.venv/**'
   - '**/*.stories.*'
   # Tests stand beside what they test and are no part of a module, as stories are not.
   - '**/*.test.*'
@@ -33,8 +41,11 @@ meta:
       'index.ts',
     ]
 
+  backend_files: &backend_files ['*.py']
+
 zones:
   ui: { at: [0, 0], size: [61, 75] }
+  backend: { at: [64, 0], size: [30, 75] }
 
 modules:
   - id: public_api
@@ -166,6 +177,56 @@ modules:
       file: ['{camel}.js']
     at: [51, 27]
     size: [8, 6]
+  - id: backend_testing
+    label: Testing
+    zone: backend
+    lang: python
+    # What an app's tests are written with. Nothing of the app itself imports it.
+    folder: packages/backend/src/skelett/testing
+    components:
+      file: *backend_files
+    at: [67, 4]
+    size: [24, 6]
+  - id: backend_rows
+    label: Rows
+    zone: backend
+    lang: python
+    # The list a grid pages through: the backend's half of the ui's Query.
+    folder: packages/backend/src/skelett/rows
+    components:
+      file: *backend_files
+    at: [67, 13]
+    size: [24, 6]
+  - id: backend_api
+    label: API
+    zone: backend
+    lang: python
+    # The API's contract with the pages: schemas in camelCase, and how a request is refused.
+    folder: packages/backend/src/skelett/api
+    components:
+      file: *backend_files
+    at: [67, 49]
+    size: [24, 6]
+  - id: backend_database
+    label: Database
+    zone: backend
+    lang: python
+    # The base an app's tables and skelett's own are declared on, ids, the connection, the repo.
+    folder: packages/backend/src/skelett/database
+    components:
+      file: *backend_files
+    at: [67, 58]
+    size: [24, 6]
+  - id: backend_ports
+    label: Ports
+    zone: backend
+    lang: python
+    # The clock and the randomness, which a test or a simulation replaces.
+    folder: packages/backend/src/skelett/ports
+    components:
+      file: *backend_files
+    at: [67, 67]
+    size: [24, 6]
 
 rules:
   # A module may always import itself. Anything not listed here is a deviation.
@@ -183,6 +244,12 @@ rules:
     tokens: []
     guide: []
     build: []
+
+    backend_testing: [backend_ports]
+    backend_rows: [backend_api, backend_database]
+    backend_api: []
+    backend_database: [backend_ports]
+    backend_ports: []
 
   # For the reviewer, through `tomography complexity`: `check` doesn't look at these.
   limits:
