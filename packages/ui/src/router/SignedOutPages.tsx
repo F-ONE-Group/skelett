@@ -41,7 +41,7 @@ function SignedOutCard({ title, description, children, actions }: SignedOutPageP
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       {children && <CardContent>{children}</CardContent>}
-      {actions && <CardFooter>{actions}</CardFooter>}
+      {actions && <CardFooter className={styles.foot}>{actions}</CardFooter>}
     </Card>
   )
 }
