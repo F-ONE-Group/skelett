@@ -9,13 +9,23 @@ import { Form } from '../form/save/Form'
 import { Annotate } from './Annotate'
 import { FieldError } from './FieldError'
 import { FormActions } from './FormActions'
+import { FormDialog } from './FormDialog'
 import { FormInlineField, FormJoinedField } from './FormInlineField'
 
 /** Components bound to a form field: field.InlineField and field.FieldError. */
 export const fieldComponents = { InlineField: FormInlineField, FieldError }
 
-/** Components bound to the form: form.Form, form.FormActions, form.JoinedField, form.Annotate. */
-export const formComponents = { Form, FormActions, JoinedField: FormJoinedField, Annotate }
+/**
+ * Components bound to the form: form.Form, form.FormActions, form.Dialog, form.JoinedField and
+ * form.Annotate.
+ */
+export const formComponents = {
+  Form,
+  FormActions,
+  Dialog: FormDialog,
+  JoinedField: FormJoinedField,
+  Annotate,
+}
 
 // TanStack's own bound for the components an app adds: each takes whatever props it declares.
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -31,8 +41,11 @@ export interface RecordFormOptions<TRecord> {
   required?: readonly (keyof TRecord & string)[]
   /** What else must hold, reported on the field to fix by its name. */
   rules?: FormRules<TRecord>
-  /** Stores the record, and returns it as stored. */
-  save: (record: TRecord) => Promise<TRecord>
+  /**
+   * Stores the record, and returns it as stored. A form done once, such as an invitation in a
+   * dialog, returns nothing: what was sent is then what was stored.
+   */
+  save: (record: TRecord) => Promise<TRecord | void>
   /**
    * After a new record's first save, instead of resetting the form: such as going to the saved
    * record's page, which replaces this form.
@@ -48,8 +61,9 @@ export interface RecordFormOptions<TRecord> {
  * forms share, such as an address, and useRecordForm is the form of one record saved whole.
  * Inside <form.AppField name="…">, field.InlineField edits that field and field.FieldError shows
  * a field's error as text, such as a list's. Inside <form.AppForm>, form.Form is the element
- * around the fields, form.FormActions offers Save and Discard, form.JoinedField edits several
- * fields as one value and form.Annotate annotates fields from a rules function. Validators may
+ * around the fields and form.FormActions offers Save and Discard, or form.Dialog is both for a
+ * short form in a dialog; form.JoinedField edits several fields as one value and form.Annotate
+ * annotates fields from a rules function. Validators may
  * be functions or Standard Schemas (Zod, Valibot).
  *
  * @example
@@ -100,7 +114,7 @@ export function createAppForm<
         onChange: ({ value }) => recordErrors(value, required, requiredMessage, rules),
       },
       onSubmit: async ({ value, formApi }) => {
-        const record = await save(value)
+        const record = (await save(value)) ?? value
         if (onCreated) {
           await onCreated(record)
           return

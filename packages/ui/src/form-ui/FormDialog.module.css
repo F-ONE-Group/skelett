@@ -1,0 +1,6 @@
+@layer components {
+  /* The form is no box of its own: its parts are the dialog's, at the dialog's spacing. */
+  .form {
+    display: contents;
+  }
+}

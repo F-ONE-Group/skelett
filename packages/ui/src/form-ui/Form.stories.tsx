@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { fn } from 'storybook/test'
-import { Badge, Button, Grid, Panel, Row } from '../public'
+import { Badge, Button, Grid, ListItem, ListPanel, Panel, Row } from '../public'
 import type { BadgeOption, SelectOption } from '../public'
 import { createAppForm } from '../public/form'
 import type { Annotations } from '../public/form'
@@ -444,5 +444,81 @@ export const ServerRejects: Story = {
         ],
       })
     }),
+  },
+}
+
+const roles: SelectOption[] = [
+  { value: 'member', label: 'Member' },
+  { value: 'manager', label: 'Manager' },
+]
+
+/** Stands in for the API: a person who is in already is refused on the field that names them. */
+async function invitePerson({ email }: { email: string }) {
+  await wait(900)
+  if (email.startsWith('anna')) {
+    throw Object.assign(new Error('409'), {
+      detail: 'Invitation refused',
+      issues: [{ path: ['email'], message: 'Is a member already' }],
+    })
+  }
+}
+
+/** A form of its own, made as the dialog opens, so each opening starts a fresh one. */
+function InviteDialog({ onClose }: { onClose: () => void }) {
+  const { form } = useRecordForm({
+    initial: { email: '', role: 'member' as string | null },
+    required: ['email', 'role'],
+    rules: ({ email }) =>
+      email && !email.includes('@') ? { fields: { email: 'Not an email address' } } : undefined,
+    save: invitePerson,
+  })
+  return (
+    <form.AppForm>
+      <form.Dialog
+        title="Invite a person"
+        description="They get a mail with a link into the organization."
+        submitLabel="Send invitation"
+        done="Invitation sent"
+        onClose={onClose}
+      >
+        <Panel>
+          <form.AppField name="email">
+            {(field) => <field.InlineField type="string" label="Email" width="100%" />}
+          </form.AppField>
+          <form.AppField name="role">
+            {(field) => (
+              <field.InlineField type="select" label="Role" width="100%" options={roles} />
+            )}
+          </form.AppField>
+        </Panel>
+      </form.Dialog>
+    </form.AppForm>
+  )
+}
+
+/**
+ * A short task of its own in a dialog: form.Dialog is the form, its heading and its buttons.
+ * Send it empty for Required, with "anna@…" for the server's refusal on the field, and with any
+ * other address to send it: the dialog cannot be closed meanwhile, then closes and says so.
+ */
+export const InADialog: Story = {
+  args: { initial: emptyOrder, save: saveAfter(0) },
+  render: function Render() {
+    const [inviting, setInviting] = useState(false)
+    return (
+      <>
+        <ListPanel
+          title="People"
+          actions={
+            <Button size="sm" onClick={() => setInviting(true)}>
+              Invite
+            </Button>
+          }
+        >
+          <ListItem>Anna Huber</ListItem>
+        </ListPanel>
+        {inviting && <InviteDialog onClose={() => setInviting(false)} />}
+      </>
+    )
   },
 }
