@@ -10,6 +10,10 @@ export interface ComponentMessages {
   actionGroup: {
     /** Names the button that opens the actions that are not buttons. */
     moreActions: string
+    /** The button that leaves an action it asked about, unless the action says another. */
+    cancel: string
+    /** Why an action could not be done, where neither the error nor the action says. */
+    failed: string
   }
   /** Breadcrumb. */
   breadcrumb: {
@@ -201,7 +205,7 @@ export interface ComponentMessages {
 }
 
 export const englishComponentMessages: ComponentMessages = {
-  actionGroup: { moreActions: 'More actions' },
+  actionGroup: { moreActions: 'More actions', cancel: 'Cancel', failed: 'That did not work' },
   breadcrumb: { label: 'Breadcrumb' },
   dataGrid: {
     yes: 'Yes',
