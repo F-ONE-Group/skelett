@@ -54,29 +54,27 @@ const shipments: Shipment[] = [
 ]
 
 const columns: DataGridColumn<Shipment>[] = [
-  { id: 'id', header: 'Shipment', kind: 'text', required: true, value: (row) => row.id },
-  { id: 'customer', header: 'Customer', kind: 'text', value: (row) => row.customer },
+  { id: 'id', header: 'Shipment', kind: 'text', required: true },
+  { id: 'customer', header: 'Customer', kind: 'text' },
   {
     id: 'status',
     header: 'Status',
     kind: 'enum',
-    value: (row) => row.status,
     options: [
       { value: 'planned', label: 'Planned' },
       { value: 'underway', label: 'Underway' },
       { value: 'delivered', label: 'Delivered' },
     ],
   },
-  { id: 'weight', header: 'Weight (kg)', kind: 'number', value: (row) => row.weight },
-  { id: 'pickup', header: 'Pickup', kind: 'date', value: (row) => row.pickup },
+  { id: 'weight', header: 'Weight (kg)', kind: 'number' },
+  { id: 'pickup', header: 'Pickup', kind: 'date' },
   {
     id: 'booked',
     header: 'Booked',
     kind: 'datetime',
     defaultHidden: true,
-    value: (row) => row.booked,
   },
-  { id: 'hazardous', header: 'Hazardous', kind: 'boolean', value: (row) => row.hazardous },
+  { id: 'hazardous', header: 'Hazardous', kind: 'boolean' },
 ]
 
 const meta = {

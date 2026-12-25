@@ -16,3 +16,5 @@ export type {
   BreadcrumbSeparatorProps,
   BreadcrumbEllipsisProps,
 } from './Breadcrumb'
+export { PageTrail } from './PageTrail'
+export type { PageTrailProps } from './PageTrail'

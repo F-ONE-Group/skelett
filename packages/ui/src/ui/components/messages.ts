@@ -10,6 +10,10 @@ export interface ComponentMessages {
   actionGroup: {
     /** Names the button that opens the actions that are not buttons. */
     moreActions: string
+    /** The button that leaves an action it asked about, unless the action says another. */
+    cancel: string
+    /** Why an action could not be done, where neither the error nor the action says. */
+    failed: string
   }
   /** Breadcrumb. */
   breadcrumb: {
@@ -201,7 +205,7 @@ export interface ComponentMessages {
 }
 
 export const englishComponentMessages: ComponentMessages = {
-  actionGroup: { moreActions: 'More actions' },
+  actionGroup: { moreActions: 'More actions', cancel: 'Cancel', failed: 'That did not work' },
   breadcrumb: { label: 'Breadcrumb' },
   dataGrid: {
     yes: 'Yes',
@@ -302,6 +306,118 @@ export const englishComponentMessages: ComponentMessages = {
     close: 'Close',
     closeTab: (label) => `Close ${label}`,
     unsaved: 'unsaved changes',
+  },
+}
+
+/** The components' texts in German. */
+export const germanComponentMessages: ComponentMessages = {
+  actionGroup: {
+    moreActions: 'Weitere Aktionen',
+    cancel: 'Abbrechen',
+    failed: 'Das hat nicht geklappt',
+  },
+  breadcrumb: { label: 'Navigationspfad' },
+  dataGrid: {
+    yes: 'Ja',
+    no: 'Nein',
+    search: 'Suchen',
+    searchLabel: (label) => `${label} durchsuchen`,
+    actions: 'Aktionen',
+    loading: 'Wird geladen',
+    loadingMore: 'Weitere werden geladen',
+    loadMore: 'Weitere laden',
+    empty: 'Keine Einträge',
+    noMatches: 'Keine passenden Einträge',
+    rowCount: (shown, total) =>
+      shown === total
+        ? `${total} ${total === 1 ? 'Eintrag' : 'Einträge'}`
+        : `${shown} von ${total} Einträgen`,
+    loadedCount: (shown, more) =>
+      `${shown} ${shown === 1 ? 'Eintrag' : 'Einträge'}${more ? ', weitere darunter' : ''}`,
+    clearFilters: (count) => (count === 1 ? 'Filter zurücksetzen' : `${count} Filter zurücksetzen`),
+    filter: (header) => `${header} filtern`,
+    apply: 'Anwenden',
+    clear: 'Zurücksetzen',
+    contains: 'Enthält',
+    equals: 'Ist gleich',
+    match: 'Vergleich',
+    value: 'Wert',
+    from: 'Von',
+    to: 'Bis',
+    values: 'Werte',
+    columns: 'Spalten',
+    moveUp: (header) => `${header} nach oben`,
+    moveDown: (header) => `${header} nach unten`,
+    views: 'Ansichten',
+    standardView: 'Standard',
+    defaultView: 'voreingestellt',
+    modified: 'geändert',
+    saveView: 'Änderungen speichern',
+    saveViewAs: 'Als neue Ansicht speichern…',
+    discardChanges: 'Änderungen verwerfen',
+    makeDefault: 'Mit dieser Ansicht öffnen',
+    deleteView: 'Ansicht löschen',
+    viewName: 'Name',
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    newViewTitle: 'Als neue Ansicht speichern',
+    nameTaken: 'Eine Ansicht mit diesem Namen gibt es schon',
+    deleteViewTitle: (name) => `Die Ansicht „${name}“ löschen?`,
+    deleteViewDescription: 'Das lässt sich nicht rückgängig machen.',
+    delete: 'Löschen',
+  },
+  dialog: { close: 'Schließen' },
+  fileField: {
+    oneOf: 'Eines davon',
+    expected: 'Erwartet',
+    or: 'oder',
+    upload: 'Datei hochladen',
+    another: 'Weitere hinzufügen',
+    drop: 'PDF oder Foto auswählen oder hier ablegen. Es wird sofort geprüft.',
+    checking: 'Wird geprüft…',
+    useAnyway: 'Trotzdem verwenden',
+    forced: 'Trotzdem verwendet: Prüfen Sie, was daraus gelesen wurde.',
+    remove: (name) => `${name} entfernen`,
+  },
+  inlineField: {
+    invalidNumber: 'Geben Sie eine Zahl ein',
+    invalidInteger: 'Geben Sie eine ganze Zahl ein',
+    invalidDate: 'Geben Sie ein Datum ein, z. B. 3.11 oder 3.11.26',
+    invalidTime: 'Geben Sie eine Uhrzeit im 24-Stunden-Format ein, z. B. 8 oder 14:30',
+    invalidDateTime: 'Geben Sie Datum und Uhrzeit ein, z. B. 3.11 14:30',
+    invalidZonedDateTime:
+      'Geben Sie Datum und Uhrzeit ein, z. B. 3.11 14:30. Eine Uhrzeit, die bei der Umstellung auf Sommerzeit übersprungen wird, gibt es nicht.',
+    expand: 'In einem größeren Feld bearbeiten',
+    noMatches: 'Keine Treffer',
+    searching: 'Wird gesucht…',
+    create: (text) => `„${text}“ anlegen`,
+    more: (count) => `${count} weitere, tippen Sie zum Eingrenzen`,
+    remove: (label) => `${label} entfernen`,
+    clear: 'Leeren',
+    createFailed: 'Konnte nicht angelegt werden',
+  },
+  map: { zoomIn: 'Vergrößern', zoomOut: 'Verkleinern' },
+  pageViewer: {
+    previousPage: 'Vorherige Seite',
+    nextPage: 'Nächste Seite',
+    page: (page, pages) => `Seite ${page} von ${pages}`,
+    showPage: (page) => `Seite ${page} anzeigen`,
+  },
+  progressRing: { value: (done, total) => `${done} von ${total}` },
+  sheet: { close: 'Schließen' },
+  sidebar: {
+    toggle: 'Seitenleiste ein- oder ausblenden',
+    title: 'Seitenleiste',
+    description: 'Zeigt die Seitenleiste auf dem Handy an.',
+  },
+  summaryTable: { actions: 'Aktionen' },
+  toast: { close: 'Schließen' },
+  workspace: {
+    minimize: 'Minimieren',
+    maximize: 'Maximieren',
+    close: 'Schließen',
+    closeTab: (label) => `${label} schließen`,
+    unsaved: 'ungespeicherte Änderungen',
   },
 }
 

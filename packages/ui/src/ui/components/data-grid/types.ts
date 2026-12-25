@@ -6,12 +6,8 @@ export interface DataGridOption {
   label: string
 }
 
-interface ColumnBase<Row> {
-  /** Stable: saved views name the column by it. */
-  id: string
+interface ColumnBase {
   header: string
-  /** The cell's content, such as a link to the record. By default, the value formatted. */
-  cell?: (row: Row) => ReactNode
   /** Hidden until a view shows it. */
   defaultHidden?: boolean
   /** Always shown, such as the column that links to the record. */
@@ -22,39 +18,48 @@ interface ColumnBase<Row> {
   filterable?: boolean
 }
 
-export interface DataGridTextColumn<Row> extends ColumnBase<Row> {
-  kind: 'text'
-  value: (row: Row) => string | null | undefined
-}
+/** The fields of a row that hold such a value. */
+type FieldOf<Row, Value> = {
+  [Field in keyof Row & string]: Row[Field] extends Value | null | undefined ? Field : never
+}[keyof Row & string]
 
-export interface DataGridNumberColumn<Row> extends ColumnBase<Row> {
-  kind: 'number'
-  value: (row: Row) => number | null | undefined
-}
+/**
+ * What a column shows of a row. A column named after a field of the row shows that field, and
+ * says no more; any other says what its value is.
+ */
+type Shows<Row, Value> = {
+  /** The cell's content, such as a link to the record. By default, the value formatted. */
+  cell?: (row: Row) => ReactNode
+} & (
+  | {
+      /** Stable: saved views name the column by it. The row's field, where the column shows one. */
+      id: FieldOf<Row, Value>
+      value?: undefined
+    }
+  | {
+      id: string
+      /** The row's value in this column, which it sorts, filters and is searched by. */
+      value: (row: Row) => Value | null | undefined
+    }
+)
 
-export interface DataGridDateColumn<Row> extends ColumnBase<Row> {
-  kind: 'date'
-  /** "YYYY-MM-DD". */
-  value: (row: Row) => string | null | undefined
-}
+export type DataGridTextColumn<Row> = ColumnBase & { kind: 'text' } & Shows<Row, string>
 
-export interface DataGridDateTimeColumn<Row> extends ColumnBase<Row> {
-  kind: 'datetime'
-  /** An ISO date-time with its offset. It filters by the user's day. */
-  value: (row: Row) => string | null | undefined
-}
+export type DataGridNumberColumn<Row> = ColumnBase & { kind: 'number' } & Shows<Row, number>
 
-export interface DataGridBooleanColumn<Row> extends ColumnBase<Row> {
-  kind: 'boolean'
-  value: (row: Row) => boolean | null | undefined
-}
+/** Its value is "YYYY-MM-DD". */
+export type DataGridDateColumn<Row> = ColumnBase & { kind: 'date' } & Shows<Row, string>
 
-export interface DataGridEnumColumn<Row> extends ColumnBase<Row> {
+/** Its value is an ISO date-time with its offset. It filters by the user's day. */
+export type DataGridDateTimeColumn<Row> = ColumnBase & { kind: 'datetime' } & Shows<Row, string>
+
+export type DataGridBooleanColumn<Row> = ColumnBase & { kind: 'boolean' } & Shows<Row, boolean>
+
+export type DataGridEnumColumn<Row> = ColumnBase & {
   kind: 'enum'
-  value: (row: Row) => string | null | undefined
   /** Every value the column has, in the order the filter offers them. */
   options: readonly DataGridOption[]
-}
+} & Shows<Row, string>
 
 /** A column: what it shows of a row, and what kind of value that is, which sets how it sorts, filters and shows. */
 export type DataGridColumn<Row> =

@@ -33,7 +33,8 @@ export function useFieldEdit(props: InlineFieldProps) {
   }
 
   function commit(value: unknown, end: EditEnd) {
-    ;(props.onValueChange as (value: unknown) => void)(value)
+    // A field that only shows its value never gets here: it has no edit mode.
+    ;(props.onValueChange as ((value: unknown) => void) | undefined)?.(value)
     finish(end)
   }
 

@@ -58,14 +58,18 @@ function focusFirstInvalid(form: AnyFormApi, element: ParentNode) {
  * form; one without issues, such as a 500, shows its detail on the form. Anything else, such as
  * a network failure or a bug in onSubmit, shows saveFailed, such as "Could not save", and is
  * rethrown, so it still reaches the console. A refused save keeps the issues still standing;
- * once a save succeeds, the record's show again (see showRecordIssues).
+ * once a save succeeds, the record's show again (see showRecordIssues). True once it is saved.
  */
-export async function submitForm(form: AnyFormApi, element: ParentNode, saveFailed: string) {
+export async function submitForm(
+  form: AnyFormApi,
+  element: ParentNode,
+  saveFailed: string,
+): Promise<boolean> {
   const active = document.activeElement
   if (active instanceof HTMLElement && active.closest('[data-name]')) active.blur()
   if (unparsed.get(form.store)?.size) {
     focusFirstInvalid(form, element)
-    return
+    return false
   }
   // Issues no change has cleared still stand if the save is refused, so they show again then.
   const standing = standingIssues(form)
@@ -84,8 +88,10 @@ export async function submitForm(form: AnyFormApi, element: ParentNode, saveFail
     showIssues(form, [...issues, ...standing], message)
     focusFirstInvalid(form, element)
     if (!report) throw error
-    return
+    return false
   }
   showRecordIssues(form)
   focusFirstInvalid(form, element)
+  // A rule that does not hold stops the save before it is sent.
+  return form.state.isSubmitSuccessful
 }

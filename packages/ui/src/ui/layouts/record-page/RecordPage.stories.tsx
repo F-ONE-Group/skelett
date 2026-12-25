@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Badge } from '../../components/badge'
+import { PageTrail } from '../../components/breadcrumb'
 import { Button } from '../../components/button'
 import { InlineField } from '../../components/inline-field'
 import { ListItem, ListPanel } from '../list-panel'
@@ -82,6 +83,11 @@ function Stop({ number, place, kind }: { number: number; place: string; kind: st
 export const Order: Story = {
   args: {
     title: 'Order 1085312',
+    trail: (
+      <PageTrail>
+        <a href="#orders">Orders</a>
+      </PageTrail>
+    ),
     status: (
       <Badge variant="soft" intent="info">
         Confirmed
