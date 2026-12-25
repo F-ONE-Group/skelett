@@ -69,5 +69,23 @@ export const englishFormMessages: FormMessages = {
   },
 }
 
+/** The form layer's texts in German. */
+export const germanFormMessages: FormMessages = {
+  formActions: {
+    save: 'Speichern',
+    discard: 'Verwerfen',
+    unsavedChanges: 'Ungespeicherte Änderungen',
+    saveFailed: 'Konnte nicht gespeichert werden',
+  },
+  formDialog: { cancel: 'Abbrechen' },
+  rules: { required: 'Pflichtfeld' },
+  unsavedChangesDialog: {
+    title: 'Ungespeicherte Änderungen verwerfen?',
+    description: 'Ihre Änderungen auf dieser Seite wurden nicht gespeichert und gehen verloren.',
+    keepEditing: 'Weiter bearbeiten',
+    discard: 'Verwerfen',
+  },
+}
+
 /** The form layer's texts; SkelettProvider passes the app's, and English stands without one. */
 export const FormMessagesContext = createContext(englishFormMessages)

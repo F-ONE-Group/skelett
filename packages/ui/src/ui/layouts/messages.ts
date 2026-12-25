@@ -48,5 +48,14 @@ export const englishLayoutMessages: LayoutMessages = {
   recordPage: { context: 'Context' },
 }
 
+/** The layouts' texts in German. */
+export const germanLayoutMessages: LayoutMessages = {
+  flowPage: { steps: 'Schritte', back: 'Zurück' },
+  inspector: { views: 'Ansichten', fields: 'Felder' },
+  listDetailPage: { openRecord: 'Eintrag öffnen', back: 'Zurück', close: 'Schließen' },
+  panel: { loading: 'Wird geladen…' },
+  recordPage: { context: 'Kontext' },
+}
+
 /** The layouts' texts; SkelettProvider passes the app's, and English stands without one. */
 export const LayoutMessagesContext = createContext(englishLayoutMessages)
