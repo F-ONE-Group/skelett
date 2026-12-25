@@ -37,6 +37,7 @@ from skelett.audit import (
     watch_access,
 )
 from skelett.database import BaseRepo, connect
+from skelett.grid_views import GridViewController
 from skelett.rows import RowPageRepo, RowPageRequest
 
 from .models import ItemModel, metadata
@@ -178,6 +179,7 @@ async def _make_tables() -> None:
 app = Litestar(
     route_handlers=[
         access.controller,
+        GridViewController,
         list_item_rows,
         get_item,
         save_item,

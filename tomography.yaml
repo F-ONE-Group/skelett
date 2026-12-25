@@ -198,6 +198,16 @@ modules:
       file: *backend_files
     at: [67, 4]
     size: [24, 6]
+  - id: backend_grid_views
+    label: Grid views
+    zone: backend
+    lang: python
+    # A grid's saved views, each person's own: the schema mirrors the ui's DataGridConfig.
+    folder: packages/backend/src/skelett/grid_views
+    components:
+      file: *backend_files
+    at: [67, 40]
+    size: [24, 6]
   - id: backend_audit
     label: Audit
     zone: backend
@@ -278,6 +288,7 @@ rules:
     build: []
 
     backend_testing: [backend_access, backend_ports]
+    backend_grid_views: [backend_access, backend_api, backend_database]
     backend_audit: [backend_access, backend_rows, backend_api, backend_database, backend_ports]
     backend_access: [backend_api, backend_database, backend_ports]
     backend_rows: [backend_api, backend_database]
