@@ -3,5 +3,7 @@
  * app that uses another router leaves this entry out, and writes these few parts itself.
  */
 
+export { PageFailed, PageLoading, PageNotFound } from './Pages'
+export { pageViews } from './pageViews'
 export { ReloadAfterActions } from './ReloadAfterActions'
 export { UnsavedChangesGuard } from './UnsavedChangesGuard'

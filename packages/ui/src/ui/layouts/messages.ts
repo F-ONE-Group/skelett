@@ -28,6 +28,19 @@ export interface LayoutMessages {
     /** Names the button that closes it beside the list. */
     close: string
   }
+  /** A page in place of the one asked for, as the router's entry shows them. */
+  page: {
+    /** The heading while the page is being read. */
+    loading: string
+    /** The heading where the page could not be read. */
+    failed: string
+    /** The button that reads it again. */
+    tryAgain: string
+    /** The heading where there is no such page. */
+    notFound: string
+    /** What that means, under the heading. */
+    notFoundText: string
+  }
   /** Panel and Section. */
   panel: {
     /** The line while their content is being read. */
@@ -44,6 +57,13 @@ export const englishLayoutMessages: LayoutMessages = {
   flowPage: { steps: 'Steps', back: 'Back' },
   inspector: { views: 'Views', fields: 'Fields' },
   listDetailPage: { openRecord: 'Open record', back: 'Back', close: 'Close' },
+  page: {
+    loading: 'Loading…',
+    failed: 'This page could not be loaded',
+    tryAgain: 'Try again',
+    notFound: 'Page not found',
+    notFoundText: 'Nothing is at this address.',
+  },
   panel: { loading: 'Loading…' },
   recordPage: { context: 'Context' },
 }
@@ -53,6 +73,13 @@ export const germanLayoutMessages: LayoutMessages = {
   flowPage: { steps: 'Schritte', back: 'Zurück' },
   inspector: { views: 'Ansichten', fields: 'Felder' },
   listDetailPage: { openRecord: 'Eintrag öffnen', back: 'Zurück', close: 'Schließen' },
+  page: {
+    loading: 'Wird geladen…',
+    failed: 'Diese Seite konnte nicht geladen werden',
+    tryAgain: 'Erneut versuchen',
+    notFound: 'Seite nicht gefunden',
+    notFoundText: 'Unter dieser Adresse gibt es nichts.',
+  },
   panel: { loading: 'Wird geladen…' },
   recordPage: { context: 'Kontext' },
 }

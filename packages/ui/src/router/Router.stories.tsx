@@ -5,13 +5,14 @@ import {
   createRoute,
   createRouter,
   Link,
+  notFound,
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ActionButton, InlineField, PageTrail, Panel, RecordPage } from '../public'
 import { createAppForm } from '../public/form'
-import { ReloadAfterActions, UnsavedChangesGuard } from '../public/router'
+import { pageViews, ReloadAfterActions, UnsavedChangesGuard } from '../public/router'
 
 // An app builds its forms the same way, with the router's guard among the form's components.
 const { useRecordForm } = createAppForm({ formComponents: { UnsavedChangesGuard } })
@@ -49,8 +50,63 @@ const trucks = createRoute({
       <Panel>
         <Link to="/">KU-482 XY</Link>
       </Panel>
+      <Panel title="Pages in place of a page">
+        <Link to="/slow">A page that takes its time</Link>
+        <Link to="/refused">A page the server refuses once</Link>
+        <Link to="/broken">A page that fails without a reason</Link>
+        <Link to="/trucks/$truckId" params={{ truckId: 'none' }}>
+          A truck there is none of
+        </Link>
+      </Panel>
     </RecordPage>
   ),
+})
+
+const back = (
+  <PageTrail>
+    <Link to="/trucks">Trucks</Link>
+  </PageTrail>
+)
+
+const slow = createRoute({
+  getParentRoute: () => root,
+  path: '/slow',
+  loader: () => wait(3000),
+  component: () => <RecordPage title="Here at last" trail={back} />,
+})
+
+// Stands in for a server that is back after one refusal.
+let refusals = 0
+
+const refused = createRoute({
+  getParentRoute: () => root,
+  path: '/refused',
+  loader: async () => {
+    await wait(300)
+    refusals += 1
+    if (refusals % 2) {
+      throw Object.assign(new Error('503'), { detail: 'The fleet service is not answering.' })
+    }
+  },
+  component: () => <RecordPage title="Read on the second try" trail={back} />,
+})
+
+const broken = createRoute({
+  getParentRoute: () => root,
+  path: '/broken',
+  loader: () => {
+    throw new Error('A bug in the loader')
+  },
+  component: () => null,
+})
+
+const noTruck = createRoute({
+  getParentRoute: () => root,
+  path: '/trucks/$truckId',
+  loader: () => {
+    throw notFound()
+  },
+  component: () => null,
 })
 
 function TruckPage() {
@@ -119,8 +175,9 @@ function TruckPage() {
 function App() {
   const [router] = useState(() =>
     createRouter({
-      routeTree: root.addChildren([truck, trucks]),
+      routeTree: root.addChildren([truck, trucks, slow, refused, broken, noTruck]),
       history: createMemoryHistory({ initialEntries: ['/'] }),
+      ...pageViews,
     }),
   )
   return <RouterProvider router={router} />
@@ -137,6 +194,7 @@ type Story = StoryObj<typeof meta>
 /**
  * A record's page in a router. Lock is an action that says only what it does: once it is done,
  * the page is read again and shows the truck locked. Change the number and follow Trucks: the
- * guard asks before the changes are lost.
+ * guard asks before the changes are lost. Trucks lists pages that are slow, refused, broken and
+ * not there: the router shows pageViews in their place.
  */
 export const RecordInARouter: Story = {}

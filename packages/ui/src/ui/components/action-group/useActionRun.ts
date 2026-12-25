@@ -11,7 +11,7 @@ export type Runnable = Pick<Action, 'key' | 'onSelect' | 'confirm' | 'done' | 'f
  * Why it was refused, as whoever refused it says: the detail of the error, which an API
  * client's error carries as the server's reason. An error without one is not a refusal.
  */
-function reasonOf(error: unknown): string | undefined {
+export function refusalReason(error: unknown): string | undefined {
   if (!error || typeof error !== 'object') return undefined
   const { detail } = error as { detail?: unknown }
   return typeof detail === 'string' && detail ? detail : undefined
@@ -57,7 +57,7 @@ export function useActionRun() {
       if (action.done) toast.add({ title: action.done, intent: 'success' })
       if (here.current) setAsking(false)
     } catch (error) {
-      const reason = reasonOf(error)
+      const reason = refusalReason(error)
       const message = reason ?? action.failed ?? messages.failed
       if (here.current) setFailed({ key: action.key, message })
       else toast.add({ title: message, intent: 'danger', priority: 'high' })

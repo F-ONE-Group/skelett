@@ -149,7 +149,7 @@ rules:
   # A module may always import itself. Anything not listed here is a deviation.
   imports:
     public_api: [form, form_ui, router, layouts, components, format, appearance]
-    router: [form, form_ui, components]
+    router: [form, form_ui, components, layouts]
     form_ui: [form, components]
     form: []
     components: [format, ui_utils]
