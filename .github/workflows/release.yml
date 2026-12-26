@@ -1,4 +1,6 @@
-# Packs a release, uploads the packed file as an artifact of the run, and publishes it to npm.
+# Packs a release, uploads the packed files as artifacts of the run, and publishes the pages' one to npm.
+# The backend's package is a wheel, the artifact python-backend, which an app checks in beside its
+# backend as it does the pages' packed file: it is published nowhere.
 #
 # A release is published on GitHub, under Releases, on a tag named v<version>, such as v0.3.0. The tag is
 # the version: packages/ui/package.json keeps 0.0.0, and the package takes the tag's number as it is packed.
@@ -52,6 +54,39 @@ jobs:
         with:
           name: npm-ui
           path: packages/ui/*.tgz
+          if-no-files-found: error
+
+  pack-backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      # Python's versions have no hyphen: 0.3.0-beta.1 is 0.3.0b1 there, and what comes after a
+      # hyphen and is no alpha, beta or rc, such as next.4, is a development version, 0.3.0.dev4.
+      - name: The package takes the tag's version
+        if: github.event_name == 'release'
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-([A-Za-z]+)\.?([0-9]+))?$ ]]; then
+            echo "::error::The tag $GITHUB_REF_NAME is not v<version>, such as v0.3.0 or v0.3.0-beta.1"
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          case "${BASH_REMATCH[3]}" in
+            "") ;;
+            alpha) version+="a${BASH_REMATCH[4]}" ;;
+            beta) version+="b${BASH_REMATCH[4]}" ;;
+            rc) version+="rc${BASH_REMATCH[4]}" ;;
+            *) version+=".dev${BASH_REMATCH[4]}" ;;
+          esac
+          uv version "$version"
+      - run: uv build --wheel
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-backend
+          path: packages/backend/dist/*.whl
           if-no-files-found: error
 
   publish-ui:

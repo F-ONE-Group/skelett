@@ -62,6 +62,7 @@ what the apps' backends are made of: the api's contract with the pages, the list
 
 ### how an app takes it
 
+- an app pins a version of the package as that version's wheel, checked in beside its backend (`skelett = { path = "vendor/skelett-0.8.0-py3-none-any.whl" }` under `[tool.uv.sources]`), so an install asks nothing of this repository, as with the pages' packed file. `.github/workflows/release.yml` builds the wheel of each release with its tag's version, as python writes it, and an app takes it from the release's run, its artifact `python-backend`, into `vendor` beside its `backend`, and removes the file it replaces.
 - the app's tables and skelett's own are declared on one base, `skelett.database.BaseWithTimestamps`, and so are one metadata: skelett ships models and no migrations, and the app's alembic writes the revision for both. an app keeps what it wants to say of a row of skelett's in a table of its own that names the row.
 - the app connects once, `skelett.database.connect(url)`, and repos open their sessions on that.
 - the app is made by `skelett.app.create_app`, of its routes, its `Access`, its engine and its metadata: litestar with the parts wired as the points below say, each part taken where its table is in the metadata. an app that wants another wiring makes its litestar itself, of the same parts.
