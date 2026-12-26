@@ -1,7 +1,7 @@
 import { AccessProvider } from '@f-one/skelett'
 import { AppShell } from '@f-one/skelett/router'
 import { createFileRoute, Outlet, redirect, useRouter } from '@tanstack/react-router'
-import { BuildingIcon, UsersIcon } from 'lucide-react'
+import { BuildingIcon, UserCogIcon, UsersIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { onSignedOut } from '../data/api'
 import { readSession, signOut } from '../data/session'
@@ -44,6 +44,7 @@ function Pages() {
             links: [{ title: 'People', icon: UsersIcon, to: '/people', requires: 'account.read' }],
           },
         ]}
+        account={[{ title: 'Your account', icon: UserCogIcon, to: '/account' }]}
         person={session.name}
         onSignOut={signOut}
       >

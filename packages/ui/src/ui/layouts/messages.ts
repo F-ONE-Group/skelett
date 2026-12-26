@@ -33,6 +33,10 @@ export interface LayoutMessages {
   linkPage: {
     /** The heading for an invitation or a sign-up, with the person's name. */
     welcome: (name: string) => string
+    /** The same where the person says their name on the page. */
+    welcomeNew: string
+    /** The field of the person's name, where nobody said it for them. */
+    name: string
     /** The heading for a forgotten password. */
     newPassword: string
     /** Under it: whose password it is, by what they sign in with. */
@@ -41,6 +45,18 @@ export interface LayoutMessages {
     password: string
     /** The button that sets it and signs in. */
     submit: string
+    /** The heading for a new address to sign in with. */
+    newLogin: string
+    /** Under it: the address, which is the person's login once they say so. */
+    newLoginText: (login: string) => string
+    /** The button that makes it their login. */
+    useLogin: string
+    /** The heading for an invitation to whoever has an account already. */
+    invited: string
+    /** Under it: the account that takes the invitation. */
+    invitedText: (login: string) => string
+    /** The button that takes it. */
+    accept: string
     /** The heading where the link is used up or has run out. */
     invalid: string
     /** What to do then. */
@@ -129,10 +145,18 @@ export const englishLayoutMessages: LayoutMessages = {
   inspector: { views: 'Views', fields: 'Fields' },
   linkPage: {
     welcome: (name) => `Welcome, ${name}`,
+    welcomeNew: 'Welcome',
+    name: 'Your name',
     newPassword: 'Choose a new password',
     description: (login) => `The password you sign in with as ${login}.`,
     password: 'Password',
     submit: 'Set password and sign in',
+    newLogin: 'Sign in with a new address',
+    newLoginText: (login) => `From now on you sign in as ${login}, with the password you have.`,
+    useLogin: 'Use this address',
+    invited: 'You are invited',
+    invitedText: (login) => `You take the invitation as ${login}, and sign in as you do.`,
+    accept: 'Accept the invitation',
     invalid: 'This link no longer works',
     invalidText: 'It was used already or has run out. Ask for a new one.',
   },
@@ -175,10 +199,20 @@ export const germanLayoutMessages: LayoutMessages = {
   inspector: { views: 'Ansichten', fields: 'Felder' },
   linkPage: {
     welcome: (name) => `Willkommen, ${name}`,
+    welcomeNew: 'Willkommen',
+    name: 'Ihr Name',
     newPassword: 'Neues Passwort wählen',
     description: (login) => `Das Passwort, mit dem Sie sich als ${login} anmelden.`,
     password: 'Passwort',
     submit: 'Passwort setzen und anmelden',
+    newLogin: 'Mit neuer Adresse anmelden',
+    newLoginText: (login) =>
+      `Ab jetzt melden Sie sich als ${login} an, mit Ihrem bisherigen Passwort.`,
+    useLogin: 'Diese Adresse verwenden',
+    invited: 'Sie sind eingeladen',
+    invitedText: (login) =>
+      `Sie nehmen die Einladung als ${login} an und melden sich an wie bisher.`,
+    accept: 'Einladung annehmen',
     invalid: 'Dieser Link funktioniert nicht mehr',
     invalidText: 'Er wurde bereits verwendet oder ist abgelaufen. Fordern Sie einen neuen an.',
   },

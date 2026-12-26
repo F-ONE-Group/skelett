@@ -1,20 +1,27 @@
-"""Accounts as people come by them and as they are looked after: an invitation, a new
-password by a mailed link, signing up where an app lets people, and the routes of
-the page that manages people and their roles. Optional, on top of skelett.access: an
-app whose accounts come from elsewhere, such as its employees' records, takes
-sessions alone."""
+"""Accounts as people come by them and as they are looked after: a link mailed to an
+address, which whoever follows it shows to be theirs, for an invitation, a sign-up
+where an app lets people, a new password and a new address to sign in with; and the
+routes of the page that manages people and their roles. Optional, on top of
+skelett.access: an app whose accounts are made another way takes sessions alone."""
 
 from skelett.accounts.account_link_model import AccountLinkModel
-from skelett.accounts.accounts import AccountLink, AccountPermission, Accounts
+from skelett.accounts.accounts import (
+    AccountLink,
+    AccountPermission,
+    Accounts,
+    LoginChanged,
+)
 from skelett.accounts.accounts_schema import (
     AccountDocument,
     AccountRowPage,
     AccountRowSchema,
     AccountSaveRequest,
+    InvitationDocument,
     InvitationRequest,
     LinkDocument,
-    LinkPasswordRequest,
+    LinkFollowRequest,
     LinkRequest,
+    LoginChangeRequest,
     RoleDocument,
     SignUpRequest,
 )
@@ -28,10 +35,13 @@ __all__ = [
     "AccountRowSchema",
     "AccountSaveRequest",
     "Accounts",
+    "InvitationDocument",
     "InvitationRequest",
     "LinkDocument",
-    "LinkPasswordRequest",
+    "LinkFollowRequest",
     "LinkRequest",
+    "LoginChangeRequest",
+    "LoginChanged",
     "RoleDocument",
     "SignUpRequest",
 ]

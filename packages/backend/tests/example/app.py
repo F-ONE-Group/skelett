@@ -11,11 +11,19 @@ from skelett.access import (
     PUBLIC,
     SIGNED_IN,
     Access,
+    AccessRepo,
+    AccountModel,
     Permission,
     SignedInRequest,
     requires,
 )
-from skelett.accounts import AccountLink, AccountPermission, Accounts
+from skelett.accounts import (
+    AccountLink,
+    AccountLinkModel,
+    AccountPermission,
+    Accounts,
+    LoginChanged,
+)
 from skelett.api import ApiSchema, Refused, same_revision
 from skelett.app import create_app
 from skelett.audit import AuditEntrySchema, AuditRepo, record, watch, watch_access
@@ -59,7 +67,28 @@ async def _mail(link: AccountLink) -> None:
     mailed.append(link)
 
 
-accounts = Accounts(access, send=_mail, sign_up=True)
+# The addresses that were told their account signs in with another one now.
+told: list[LoginChanged] = []
+
+
+async def _tell(changed: LoginChanged) -> None:
+    told.append(changed)
+
+
+async def _followed(
+    repo: AccessRepo, link: AccountLinkModel, account: AccountModel
+) -> None:
+    """Whoever signs up for a shelf, which the link remembers, reads that shelf."""
+    shelf = (link.data or {}).get("shelf")
+    if link.purpose == "sign_up" and shelf:
+        service = access.service(repo)
+        reader = await service.keep_role("Shelf reader", [ShelfPermission.READ])
+        await service.grant(account.id, reader.id, shelf)
+
+
+accounts = Accounts(
+    access, send=_mail, sign_up=True, followed=_followed, login_changed=_tell
+)
 
 watch(ItemModel, "item", label="name")
 watch_access()

@@ -1,16 +1,17 @@
 import datetime
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any
 
-from litestar import Controller, Request, Response, get, post, put
+from litestar import Controller, Request, Response, delete, get, post, put
 from litestar.exceptions import NotFoundException
-from litestar.status_codes import HTTP_429_TOO_MANY_REQUESTS
+from litestar.status_codes import HTTP_204_NO_CONTENT, HTTP_429_TOO_MANY_REQUESTS
 from sqlalchemy import select, update
 
 from skelett.access import (
     PUBLIC,
+    SIGNED_IN,
     Access,
     AccessRepo,
     AccessService,
@@ -29,10 +30,12 @@ from skelett.accounts.accounts_schema import (
     AccountRowPage,
     AccountRowSchema,
     AccountSaveRequest,
+    InvitationDocument,
     InvitationRequest,
     LinkDocument,
-    LinkPasswordRequest,
+    LinkFollowRequest,
     LinkRequest,
+    LoginChangeRequest,
     RoleDocument,
     SignUpRequest,
 )
@@ -41,8 +44,6 @@ from skelett.ports import ClockPort, RandomPort
 from skelett.rows import RowPageRepo, RowPageRequest
 
 log = logging.getLogger(__name__)
-
-Purpose = Literal["invitation", "password", "sign_up"]
 
 # Asking for a link, from an address on the internet: for any account, and whether
 # there is one or not.
@@ -64,14 +65,40 @@ class AccountPermission(Permission):
 
 @dataclass(frozen=True)
 class AccountLink:
-    """What the app mails: to whom, what for, and the token its link carries. The app
-    writes the mail and the link, to the page of its own that follows it."""
+    """What the app mails: to which address, what for, and the token its link
+    carries. The app writes the mail and the link, to the page of its own that
+    follows it."""
 
-    purpose: Purpose
+    purpose: str
+    # The address to mail it to. For a new login, the new one.
     login: str
-    name: str
+    # Whom the mail greets, where it is known.
+    name: str | None
     token: str
     expires_at: datetime.datetime
+    # What the app gave the link to remember.
+    data: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class LoginChanged:
+    """An account signs in with another address from now on: what the app tells the
+    address before, so that its owner hears of a change that was not theirs."""
+
+    before: str
+    login: str
+    name: str
+
+
+@dataclass(frozen=True)
+class Followed:
+    """What following a link did."""
+
+    account: AccountModel
+    # It chose the account's password, so its owner is signed in by it.
+    chose_password: bool
+    # The address the account signed in with before, where the link changed it.
+    login_before: str | None = None
 
 
 class Accounts:
@@ -80,15 +107,25 @@ class Accounts:
 
         accounts = Accounts(access, send=mail_account_link)
 
-        create_app(routes=[accounts.controller, …], …)
+        create_app(routes=[accounts.controller, accounts.link_controller, …], …)
+
+    A link is mailed to an address, and whoever follows it shows the address to be
+    theirs. So there is an account once its address is shown: an invitation and a
+    sign-up make none until their link is followed, and then make it, with the
+    password its owner chooses there. A link to a new login makes the address the
+    account's once it is followed, and a link to a password lets its owner choose a
+    new one.
 
     send is the app's: it mails the link, by whatever the app mails with. sign_up
-    lets anybody make an account of their own, which is theirs once they followed the
-    link mailed to them; without it an account is made by invitation alone.
+    lets anybody ask for an account of their own; without it an account is made by
+    invitation alone. followed is what the app does once a link is followed, in the
+    transaction that follows it: such as making the company a sign-up names, which
+    the app kept in the link's data. login_changed tells the address an account
+    signed in with before.
 
     Under /accounts are the routes of the page that manages people, for whoever holds
-    AccountPermission, and under /account-links what a person without a session
-    does: asking for a link, and choosing a password by one."""
+    AccountPermission, and under /account-links what a person does about their own
+    account: asking for a link, and following one."""
 
     def __init__(
         self,
@@ -97,76 +134,246 @@ class Accounts:
         send: Callable[[AccountLink], Awaitable[None]],
         link_lifetime: datetime.timedelta = datetime.timedelta(days=3),
         sign_up: bool = False,
+        followed: Callable[
+            [AccessRepo, AccountLinkModel, AccountModel], Awaitable[None]
+        ]
+        | None = None,
+        login_changed: Callable[[LoginChanged], Awaitable[None]] | None = None,
     ) -> None:
         self.access = access
         self.send = send
         self.link_lifetime = link_lifetime
         self.sign_up = sign_up
+        self.followed = followed
+        self.login_changed = login_changed
         self.controller = _accounts_controller(self)
         self.link_controller = _links_controller(self)
 
-    async def invite(
-        self, repo: AccessRepo, login: str, name: str, role_ids: list[str]
-    ) -> tuple[AccountModel, AccountLink]:
-        """A new account without a password, holding the roles everywhere, and the
-        link that lets its owner choose one. For an app's own operation, which mails
-        the link once it has committed."""
-        service = self.access.service(repo)
-        try:
-            account = await service.add_account(login, name)
-        except AccessService.TakenError as error:
-            raise Refused(
-                "There is an account for this already.",
-                {"login": "Has an account already"},
-            ) from error
-        for role_id in role_ids:
-            await service.grant(account.id, role_id)
-        return account, await self.link(repo, account, "invitation")
-
     async def link(
-        self, repo: AccessRepo, account: AccountModel, purpose: Purpose
+        self,
+        repo: AccessRepo,
+        purpose: str,
+        login: str,
+        *,
+        account: AccountModel | None = None,
+        name: str | None = None,
+        role_ids: Sequence[str] = (),
+        scope: str | None = None,
+        data: dict[str, Any] | None = None,
     ) -> AccountLink:
-        """A new link for the account, in place of any it was sent before."""
+        """A new link to the address, in place of any open one of its purpose and
+        scope that was mailed there before. For an app's own operation, which mails
+        it once it has committed. purpose may be the app's own: what following such
+        a link does is then all in followed."""
+        _, link = await self.stored_link(
+            repo,
+            purpose,
+            login,
+            account=account,
+            name=name,
+            role_ids=role_ids,
+            scope=scope,
+            data=data,
+        )
+        return link
+
+    async def stored_link(
+        self,
+        repo: AccessRepo,
+        purpose: str,
+        login: str,
+        *,
+        account: AccountModel | None = None,
+        name: str | None = None,
+        role_ids: Sequence[str] = (),
+        scope: str | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> tuple[AccountLinkModel, AccountLink]:
+        """As link, with the row that keeps it, for what shows it before it is
+        followed, as a list of open invitations does."""
+        address = AccessService.login_of(login)
         now = ClockPort.now()
         await repo.session.execute(
             update(AccountLinkModel)
             .where(
-                AccountLinkModel.account_id == account.id,
+                AccountLinkModel.purpose == purpose,
+                AccountLinkModel.login == address,
+                AccountLinkModel.scope.is_not_distinct_from(scope),
                 AccountLinkModel.used_at.is_(None),
             )
             .values(used_at=now)
         )
         token = RandomPort.token(_TOKEN_LENGTH)
         expires_at = now + self.link_lifetime
-        repo.add(
-            AccountLinkModel(
-                account_id=account.id,
-                purpose=purpose,
-                token_hash=digest(token),
-                expires_at=expires_at,
-            )
+        called = name.strip() if name else None
+        stored = AccountLinkModel(
+            purpose=purpose,
+            login=address,
+            account_id=account.id if account else None,
+            name=called,
+            role_ids=list(role_ids),
+            scope=scope,
+            data=data,
+            token_hash=digest(token),
+            expires_at=expires_at,
         )
+        repo.add(stored)
         await repo.flush()
-        return AccountLink(purpose, account.login, account.name, token, expires_at)
+        greeted = called or (account.name if account else None)
+        return stored, AccountLink(purpose, address, greeted, token, expires_at, data)
 
-    async def followed(
+    async def invite(
+        self,
+        repo: AccessRepo,
+        login: str,
+        *,
+        name: str | None = None,
+        role_ids: Sequence[str] = (),
+        scope: str | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> AccountLink:
+        """An invitation to the address: once it is followed, there is an account
+        with that login, which holds the roles, in the scope or everywhere. Whoever
+        has an account already is given the roles by following it, and keeps their
+        password. Without a name, the invited person says theirs."""
+        return await self.link(
+            repo,
+            "invitation",
+            login,
+            name=name,
+            role_ids=role_ids,
+            scope=scope,
+            data=data,
+        )
+
+    async def invitations(
+        self, repo: AccessRepo, scope: str | None = None
+    ) -> list[AccountLinkModel]:
+        """The invitations not yet followed that give roles in the scope, or
+        everywhere: the people a page lists beside those who have an account."""
+        found = await repo.session.scalars(
+            select(AccountLinkModel)
+            .where(
+                AccountLinkModel.purpose == "invitation",
+                AccountLinkModel.scope.is_not_distinct_from(scope),
+                AccountLinkModel.used_at.is_(None),
+                AccountLinkModel.expires_at > ClockPort.now(),
+            )
+            .order_by(AccountLinkModel.login)
+        )
+        return list(found)
+
+    async def take_back(self, repo: AccessRepo, link: AccountLinkModel) -> None:
+        """The link opens nothing any more, as an invitation that was withdrawn."""
+        if link.used_at is None:
+            link.used_at = ClockPort.now()
+            await repo.flush()
+
+    async def open_link(
         self, repo: AccessRepo, token: str
-    ) -> tuple[AccountLinkModel, AccountModel]:
-        """The link the token is of and its account, while it opens anything: not
-        used, not run out, and not a locked account's."""
+    ) -> tuple[AccountLinkModel, AccountModel | None]:
+        """The link the token is of, while it opens anything, and the account it is
+        about, where there is one by now: not used, not run out, not a locked
+        account's, and not to an address that has become another account's."""
         found = await repo.session.scalar(
             select(AccountLinkModel).where(AccountLinkModel.token_hash == digest(token))
         )
-        account = found and await repo.account(found.account_id)
+        refusal = NotFoundException("This link is used up or has run out.")
         if (
             found is None
-            or account is None
             or found.used_at is not None
             or found.expires_at <= ClockPort.now()
-            or account.locked_at is not None
         ):
-            raise NotFoundException("This link is used up or has run out.")
+            raise refusal
+        of_address = await repo.account_by_login(found.login)
+        if found.account_id is None:
+            # A sign-up is for an address that is nobody's yet.
+            if found.purpose == "sign_up" and of_address is not None:
+                raise refusal
+            account = of_address
+        else:
+            account = await repo.account(found.account_id)
+            # A new login that another account took meanwhile.
+            taken = of_address is not None and of_address.id != found.account_id
+            if account is None or (found.purpose == "login" and taken):
+                raise refusal
+        if account is not None and account.locked_at is not None:
+            raise refusal
+        if account is None and found.purpose in ("password", "login"):
+            raise refusal
         return found, account
+
+    @staticmethod
+    def asks_password(link: AccountLinkModel, account: AccountModel | None) -> bool:
+        """Whether whoever follows the link chooses a password: for a new one, and
+        for an account that has none."""
+        if link.purpose == "login":
+            return False
+        return (
+            link.purpose == "password"
+            or account is None
+            or account.password_hash is None
+        )
+
+    async def follow(
+        self,
+        repo: AccessRepo,
+        token: str,
+        *,
+        password: str | None = None,
+        name: str | None = None,
+    ) -> Followed:
+        """Does what the link is for, and uses it up: makes the account where there
+        is none, with the name the link has or the one given; gives it the password
+        where it asks for one; makes the link's address its login where it is for
+        that; gives it the link's roles; and then does what the app does on a link
+        followed. 404 for a link that opens nothing, 400 on the field where a name
+        or a password is asked for and not given."""
+        link, account = await self.open_link(repo, token)
+        service = self.access.service(repo)
+        asks_password = self.asks_password(link, account)
+        if asks_password and not password:
+            raise Refused("Choose a password.", {"password": "Choose a password"})
+        before = None
+        if account is None:
+            called = link.name or (name or "").strip()
+            if not called:
+                raise Refused("Say what you are called.", {"name": "Say your name"})
+            account = await service.add_account(link.login, called)
+        elif link.purpose == "login":
+            before = account.login
+            account.login = link.login
+            # Another address asked for before is theirs no more to take.
+            await repo.session.execute(
+                update(AccountLinkModel)
+                .where(
+                    AccountLinkModel.purpose == "login",
+                    AccountLinkModel.account_id == account.id,
+                    AccountLinkModel.used_at.is_(None),
+                )
+                .values(used_at=ClockPort.now())
+            )
+        if asks_password and password:
+            await service.set_password(account, password, by_its_owner=True)
+            await repo.end_sessions(account.id)
+        for role_id in link.role_ids:
+            await service.grant(account.id, role_id, link.scope)
+        link.account_id = account.id
+        link.used_at = ClockPort.now()
+        await repo.flush()
+        if self.followed is not None:
+            await self.followed(repo, link, account)
+        return Followed(account, asks_password, before)
+
+
+def _invitation(link: AccountLinkModel) -> InvitationDocument:
+    return InvitationDocument(
+        id=link.id,
+        login=link.login,
+        name=link.name,
+        role_ids=sorted(link.role_ids),
+        expires_at=link.expires_at,
+    )
 
 
 async def _document(repo: AccessRepo, account: AccountModel) -> AccountDocument:
@@ -230,18 +437,48 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
             async with AccessRepo.open() as repo:
                 return await _document(repo, await stored(repo, account_id))
 
-        @post(opt=requires(AccountPermission.MANAGE))
-        async def invite(self, data: InvitationRequest) -> AccountDocument:
-            """Makes the account and mails its owner a link to choose a password by.
-            400 on the login where it has an account already."""
+        @get("/invitations")
+        async def list_invitations(self) -> list[InvitationDocument]:
+            """The invitations not yet followed, which give roles everywhere."""
             async with AccessRepo.open() as repo:
-                account, link = await accounts.invite(
-                    repo, data.login, data.name, data.role_ids
+                return [_invitation(link) for link in await accounts.invitations(repo)]
+
+        @post(opt=requires(AccountPermission.MANAGE))
+        async def invite(self, data: InvitationRequest) -> InvitationDocument:
+            """Mails the address a link that makes its account once it is followed,
+            with a password its owner chooses then and the roles named here. 400 on
+            the login where it has an account already."""
+            async with AccessRepo.open() as repo:
+                login = AccessService.login_of(data.login)
+                if await repo.account_by_login(login) is not None:
+                    raise Refused(
+                        "There is an account for this already.",
+                        {"login": "Has an account already"},
+                    )
+                invitation, link = await accounts.stored_link(
+                    repo, "invitation", login, name=data.name, role_ids=data.role_ids
                 )
-                document = await _document(repo, account)
+                document = _invitation(invitation)
                 await repo.commit()
             await accounts.send(link)
             return document
+
+        @delete(
+            "/invitations/{invitation_id:str}",
+            opt=requires(AccountPermission.MANAGE),
+        )
+        async def withdraw_invitation(self, invitation_id: str) -> None:
+            """The invitation's link opens nothing any more."""
+            async with AccessRepo.open() as repo:
+                found = [
+                    link
+                    for link in await accounts.invitations(repo)
+                    if link.id == invitation_id
+                ]
+                if not found:
+                    raise NotFoundException()
+                await accounts.take_back(repo, found[0])
+                await repo.commit()
 
         @put("/{account_id:str}", opt=requires(AccountPermission.MANAGE))
         async def save_account(
@@ -282,16 +519,14 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
             opt=requires(AccountPermission.MANAGE),
         )
         async def send_link(self, account_id: str) -> None:
-            """Mails the account's owner a link again: the invitation while they have
-            no password, a link to choose a new one after."""
+            """Mails the account's owner a link to choose a password by: a new one, or
+            a first one where the account has none."""
             async with AccessRepo.open() as repo:
                 account = await stored(repo, account_id)
                 if account.locked_at is not None:
                     raise Refused("The account is locked.")
                 link = await accounts.link(
-                    repo,
-                    account,
-                    "invitation" if account.password_hash is None else "password",
+                    repo, "password", account.login, account=account
                 )
                 await repo.commit()
             await accounts.send(link)
@@ -347,9 +582,47 @@ def _links_controller(accounts: Accounts) -> type[Controller]:
                 )
                 link = None
                 if account is not None and account.locked_at is None:
-                    link = await accounts.link(repo, account, "password")
+                    link = await accounts.link(
+                        repo, "password", account.login, account=account
+                    )
                     await repo.commit()
             await mail(link)
+
+        @post("/login", status_code=204, opt=SIGNED_IN)
+        async def ask_for_login(
+            self, request: SignedInRequest, data: LoginChangeRequest
+        ) -> None:
+            """Mails the new address a link that makes it what the signed-in person
+            signs in with, once it is followed: until then they sign in as before.
+            400 for a wrong password, on its field; 429 after too many. Whether
+            another account has the address is told by nothing here."""
+            async with AccessRepo.open() as repo:
+                service = access.service(repo)
+                account = await repo.account(request.user.account_id or "")
+                if account is None:
+                    raise NotFoundException()
+                try:
+                    right = await service.password_is_right(account, data.password)
+                except AccessService.LockedError as error:
+                    seconds = int(error.retry_after.total_seconds()) + 1
+                    raise Refused(
+                        "Too many wrong passwords. Try again later.",
+                        status_code=HTTP_429_TOO_MANY_REQUESTS,
+                        code="too_many_attempts",
+                        headers={"Retry-After": str(seconds)},
+                    ) from error
+                if not right:
+                    raise Refused(
+                        "The password is wrong.", {"password": "Not your password"}
+                    )
+                if service.login_of(data.login) == account.login:
+                    raise Refused(
+                        "You sign in with this already.",
+                        {"login": "You sign in with this already"},
+                    )
+                link = await accounts.link(repo, "login", data.login, account=account)
+                await repo.commit()
+            await accounts.send(link)
 
         if accounts.sign_up:
 
@@ -357,20 +630,23 @@ def _links_controller(accounts: Accounts) -> type[Controller]:
             async def sign_up(
                 self, request: Request[Any, Any, Any], data: SignUpRequest
             ) -> None:
-                """Makes an account of the caller's own and mails them the link that
-                makes it theirs. Where the login has an account already, its owner
-                is mailed a link to a new password instead, and the answer is the
-                same. What a new account may do is the app's to say, by the roles it
-                gives it then."""
+                """Mails the address a link that makes the caller's account once it is
+                followed, with a password they choose then. Where the login has an
+                account already, its owner is mailed a link to a new password
+                instead, and the answer is the same. What a new account may do is
+                the app's to say, by what it does on a link followed."""
                 slowed(request)
                 async with AccessRepo.open() as repo:
-                    service = access.service(repo)
-                    account = await repo.account_by_login(service.login_of(data.login))
+                    login = AccessService.login_of(data.login)
+                    account = await repo.account_by_login(login)
                     if account is None:
-                        account = await service.add_account(data.login, data.name)
-                        link = await accounts.link(repo, account, "sign_up")
+                        link = await accounts.link(
+                            repo, "sign_up", login, name=data.name
+                        )
                     elif account.locked_at is None:
-                        link = await accounts.link(repo, account, "password")
+                        link = await accounts.link(
+                            repo, "password", login, account=account
+                        )
                     else:
                         link = None
                     await repo.commit()
@@ -378,29 +654,50 @@ def _links_controller(accounts: Accounts) -> type[Controller]:
 
         @get("/{token:str}")
         async def get_link(self, token: str) -> LinkDocument:
-            """What the link is for and whose; 404 once it is used up or has run out."""
+            """What the link is for, whose, and what following it asks for; 404 once
+            it is used up or has run out."""
             async with AccessRepo.open() as repo:
-                found, account = await accounts.followed(repo, token)
+                found, account = await accounts.open_link(repo, token)
+                name = found.name or (account.name if account else None)
                 return LinkDocument(
-                    purpose=found.purpose,  # pyright: ignore[reportArgumentType]
-                    login=account.login,
-                    name=account.name,
+                    purpose=found.purpose,
+                    login=found.login,
+                    name=name,
+                    asks_name=name is None,
+                    asks_password=accounts.asks_password(found, account),
                 )
 
         @post("/{token:str}", status_code=200)
-        async def choose_password(
-            self, request: Request[Any, Any, Any], token: str, data: LinkPasswordRequest
-        ) -> Response[SessionDocument]:
-            """Gives the link's account the password and signs its owner in. The link
-            is used up, and whoever else was signed in as the account is signed out."""
+        async def follow_link(
+            self, request: Request[Any, Any, Any], token: str, data: LinkFollowRequest
+        ) -> Response[SessionDocument | None]:
+            """Does what the link is for, and uses it up. Where it chose the account's
+            password, its owner is signed in, and whoever else was signed in as the
+            account is signed out; otherwise it answers 204, and whoever followed it
+            signs in as they do."""
             async with AccessRepo.open() as repo:
-                service = access.service(repo)
-                found, account = await accounts.followed(repo, token)
-                await service.set_password(account, data.password, by_its_owner=True)
-                found.used_at = ClockPort.now()
-                await repo.end_sessions(account.id)
-                signed_in = await service.start_session(account, "link")
+                followed = await accounts.follow(
+                    repo, token, password=data.password, name=data.name
+                )
+                account = followed.account
+                changed = None
+                if followed.login_before is not None:
+                    changed = LoginChanged(
+                        followed.login_before, account.login, account.name
+                    )
+                signed_in = None
+                if followed.chose_password:
+                    signed_in = await access.service(repo).start_session(
+                        account, "link"
+                    )
                 await repo.commit()
+            if changed is not None and accounts.login_changed is not None:
+                try:
+                    await accounts.login_changed(changed)
+                except Exception:
+                    log.exception("The address before was not told of a new login")
+            if signed_in is None:
+                return Response(None, status_code=HTTP_204_NO_CONTENT)
             return Response(
                 access.document(signed_in.principal),
                 cookies=[access.session_cookie(signed_in.token, request)],

@@ -14,6 +14,7 @@ import { Route as ForgotPasswordRouteImport } from './../routes/forgot-password'
 import { Route as PasswordRouteImport } from './../routes/password'
 import { Route as SignInRouteImport } from './../routes/sign-in'
 import { Route as PagesIndexRouteImport } from './../routes/_pages/index'
+import { Route as PagesAccountRouteImport } from './../routes/_pages/account'
 import { Route as LinkTokenRouteImport } from './../routes/link.$token'
 import { Route as PagesCustomersIndexRouteImport } from './../routes/_pages/customers/index'
 import { Route as PagesCustomersCustomerIdRouteImport } from './../routes/_pages/customers/$customerId'
@@ -43,6 +44,11 @@ const PagesIndexRoute = PagesIndexRouteImport.update({
   path: '/',
   getParentRoute: () => PagesRoute,
 } as any)
+const PagesAccountRoute = PagesAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => PagesRoute,
+} as any)
 const LinkTokenRoute = LinkTokenRouteImport.update({
   id: '/link/$token',
   path: '/link/$token',
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/password': typeof PasswordRoute
   '/sign-in': typeof SignInRoute
+  '/account': typeof PagesAccountRoute
   '/link/$token': typeof LinkTokenRoute
   '/customers/$customerId': typeof PagesCustomersCustomerIdRoute
   '/customers/': typeof PagesCustomersIndexRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/password': typeof PasswordRoute
   '/sign-in': typeof SignInRoute
+  '/account': typeof PagesAccountRoute
   '/link/$token': typeof LinkTokenRoute
   '/': typeof PagesIndexRoute
   '/customers/$customerId': typeof PagesCustomersCustomerIdRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/password': typeof PasswordRoute
   '/sign-in': typeof SignInRoute
+  '/_pages/account': typeof PagesAccountRoute
   '/link/$token': typeof LinkTokenRoute
   '/_pages/': typeof PagesIndexRoute
   '/_pages/customers/$customerId': typeof PagesCustomersCustomerIdRoute
@@ -104,6 +113,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/password'
     | '/sign-in'
+    | '/account'
     | '/link/$token'
     | '/customers/$customerId'
     | '/customers/'
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/password'
     | '/sign-in'
+    | '/account'
     | '/link/$token'
     | '/'
     | '/customers/$customerId'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/password'
     | '/sign-in'
+    | '/_pages/account'
     | '/link/$token'
     | '/_pages/'
     | '/_pages/customers/$customerId'
@@ -176,6 +188,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PagesIndexRouteImport
       parentRoute: typeof PagesRoute
     }
+    '/_pages/account': {
+      id: '/_pages/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof PagesAccountRouteImport
+      parentRoute: typeof PagesRoute
+    }
     '/link/$token': {
       id: '/link/$token'
       path: '/link/$token'
@@ -208,6 +227,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface PagesRouteChildren {
+  PagesAccountRoute: typeof PagesAccountRoute
   PagesIndexRoute: typeof PagesIndexRoute
   PagesCustomersCustomerIdRoute: typeof PagesCustomersCustomerIdRoute
   PagesCustomersIndexRoute: typeof PagesCustomersIndexRoute
@@ -215,6 +235,7 @@ interface PagesRouteChildren {
 }
 
 const PagesRouteChildren: PagesRouteChildren = {
+  PagesAccountRoute: PagesAccountRoute,
   PagesIndexRoute: PagesIndexRoute,
   PagesCustomersCustomerIdRoute: PagesCustomersCustomerIdRoute,
   PagesCustomersIndexRoute: PagesCustomersIndexRoute,

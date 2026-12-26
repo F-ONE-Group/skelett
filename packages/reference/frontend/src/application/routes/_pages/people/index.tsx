@@ -1,11 +1,30 @@
-import { ActionMenu, Badge, Button, DataGrid, ListPage, useGridConfig } from '@f-one/skelett'
+import {
+  ActionMenu,
+  Badge,
+  Button,
+  DataGrid,
+  InlineField,
+  ListItem,
+  ListPage,
+  ListPanel,
+  Row,
+  useGridConfig,
+} from '@f-one/skelett'
 import type { DataGridColumn } from '@f-one/skelett'
 import { createFileRoute } from '@tanstack/react-router'
 import { UserPlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { May } from '../../../data/access'
-import { accounts, getAccount, getRoles, sendLinkAgain } from '../../../data/accounts'
-import type { Account, AccountRow } from '../../../data/accounts'
+import {
+  accounts,
+  getAccount,
+  getRoles,
+  invite,
+  sendLinkAgain,
+  useInvitations,
+  withdrawInvitation,
+} from '../../../data/accounts'
+import type { Account, AccountRow, Role } from '../../../data/accounts'
 import { useGridRows } from '../../../data/queryClient'
 import { PersonDialog } from './-components/PersonDialog'
 
@@ -45,6 +64,7 @@ function PeoplePage() {
   return (
     <ListPage
       title="People"
+      lead={<Invited roles={roles} />}
       actions={
         <May requires="account.manage">
           <Button onClick={() => setOpen({ person: null })}>
@@ -75,7 +95,7 @@ function PeoplePage() {
               },
               {
                 key: 'link',
-                label: 'Mail a link again',
+                label: 'Mail a link to a new password',
                 requires: 'account.manage',
                 onSelect: () => sendLinkAgain(person.id),
                 done: `A link was mailed to ${person.login}`,
@@ -86,5 +106,61 @@ function PeoplePage() {
       />
       {open && <PersonDialog person={open.person} roles={roles} onClose={() => setOpen(null)} />}
     </ListPage>
+  )
+}
+
+/**
+ * Who was invited and has not followed the link yet: they have no account until they do, so
+ * the list of people does not hold them. Nothing shows while nobody is.
+ */
+function Invited({ roles }: { roles: Role[] }) {
+  const invitations = useInvitations().data ?? []
+  if (invitations.length === 0) return null
+  const named = (ids: string[]) =>
+    roles
+      .filter((role) => ids.includes(role.id))
+      .map((role) => role.name)
+      .join(', ')
+  return (
+    <ListPanel title="Invited" count={invitations.length}>
+      {invitations.map((invitation) => (
+        <ListItem
+          key={invitation.id}
+          action={
+            <ActionMenu
+              label={`${invitation.login}: actions`}
+              actions={[
+                {
+                  key: 'again',
+                  label: 'Mail the invitation again',
+                  requires: 'account.manage',
+                  onSelect: () => invite(invitation),
+                  done: `The invitation was mailed to ${invitation.login}`,
+                },
+                {
+                  key: 'withdraw',
+                  label: 'Withdraw',
+                  intent: 'danger',
+                  requires: 'account.manage',
+                  onSelect: () => withdrawInvitation(invitation.id),
+                },
+              ]}
+            />
+          }
+        >
+          <InlineField type="string" label="Email" readOnly value={invitation.login} />
+          <Row>
+            <InlineField type="string" label="Name" readOnly value={invitation.name} />
+            <InlineField type="string" label="Roles" readOnly value={named(invitation.roleIds)} />
+          </Row>
+          <InlineField
+            type="dateTime"
+            label="Link works until"
+            readOnly
+            value={invitation.expiresAt}
+          />
+        </ListItem>
+      ))}
+    </ListPanel>
   )
 }

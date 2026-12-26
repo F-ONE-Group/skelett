@@ -371,11 +371,19 @@ export function ForgotPasswordPage({
   )
 }
 
-/** What a link is for and whose it is, as skelett.accounts answers GET /account-links/{token}. */
+/**
+ * What a link is for, whose it is and what following it asks for, as skelett.accounts answers
+ * GET /account-links/{token}.
+ */
 export interface FollowedLink {
-  purpose: 'invitation' | 'password' | 'sign_up'
+  /** invitation, password, sign_up or login, or a purpose of the app's own. */
+  purpose: string
+  /** The address it was mailed to: what the account signs in with once it is followed. */
   login: string
-  name: string
+  /** What the account is called; null where the person says it here. */
+  name: string | null
+  asksName: boolean
+  asksPassword: boolean
 }
 
 export interface LinkPageProps {
@@ -387,54 +395,80 @@ export interface LinkPageProps {
   /** The shortest password the API takes. @default 10, as skelett.access has it */
   minLength?: number
   /**
-   * Chooses the password: the app's call of POST /account-links/{token}, which signs the
-   * person in.
+   * Follows the link, with what the page asked for: the app's call of POST
+   * /account-links/{token}, which signs the person in where they chose a password.
    */
-  onChoosePassword: (password: string) => Promise<unknown>
-  /** The page to go on to, signed in. @default the app's first */
+  onFollow: (given: { password?: string; name?: string }) => Promise<unknown>
+  /** The page to go on to: signed in, or by way of signing in. @default the app's first */
   goOnTo?: string
   /** Beside the button, and where the link no longer works: a link to asking for a new one. */
   links?: ReactNode
 }
 
 /**
- * The page a link mailed by skelett.accounts leads to: an invited person, one who signed up
- * or one who forgot their password chooses a password, twice, and is signed in and goes on.
- * A link that is used up or has run out says so.
+ * The page a link mailed by skelett.accounts leads to, which does what the link is for. An
+ * invited person, one who signed up or one who forgot their password chooses a password,
+ * twice, saying their name first where nobody said it for them, and is signed in and goes on.
+ * Whoever asked to sign in with another address, or is invited and has an account already,
+ * says yes with one button. A link that is used up or has run out says so.
  */
-export function LinkPage({ link, minLength = 10, onChoosePassword, goOnTo, links }: LinkPageProps) {
+export function LinkPage({ link, minLength = 10, onFollow, goOnTo, links }: LinkPageProps) {
   const messages = use(LayoutMessagesContext)
   const texts = messages.linkPage
   const router = useRouter()
+  const asksName = link?.asksName ?? false
+  const asksPassword = link?.asksPassword ?? false
   const { form } = useRecordForm({
-    initial: { next: '', repeated: '' },
-    required: ['next'],
+    initial: { name: '', next: '', repeated: '' },
+    required: [...(asksName ? ['name' as const] : []), ...(asksPassword ? ['next' as const] : [])],
     rules: ({ next, repeated }) => {
       const fields: Record<string, string> = {}
+      if (!asksPassword) return { fields }
       if (next && next.length < minLength) {
         fields.next = messages.passwordPage.tooShort(minLength)
       }
       if (repeated !== next) fields.repeated = messages.passwordPage.differ
       return { fields }
     },
-    save: async ({ next }) => {
-      await onChoosePassword(next)
+    save: async ({ name, next }) => {
+      await onFollow({
+        ...(asksName && { name: name.trim() }),
+        ...(asksPassword && { password: next }),
+      })
       await router.invalidate()
       router.history.push(ownPath(goOnTo))
     },
   })
+  const words = !link
+    ? { title: texts.invalid, description: texts.invalidText, submit: texts.submit }
+    : link.purpose === 'login'
+      ? {
+          title: texts.newLogin,
+          description: texts.newLoginText(link.login),
+          submit: texts.useLogin,
+        }
+      : !asksPassword
+        ? {
+            title: texts.invited,
+            description: texts.invitedText(link.login),
+            submit: texts.accept,
+          }
+        : {
+            title:
+              link.purpose === 'password'
+                ? texts.newPassword
+                : link.name
+                  ? texts.welcome(link.name)
+                  : texts.welcomeNew,
+            description: texts.description(link.login),
+            submit: texts.submit,
+          }
   return (
     <form.AppForm>
       <SignedOutForm
-        title={
-          !link
-            ? texts.invalid
-            : link.purpose === 'password'
-              ? texts.newPassword
-              : texts.welcome(link.name)
-        }
-        description={link ? texts.description(link.login) : texts.invalidText}
-        submitLabel={texts.submit}
+        title={words.title}
+        description={words.description}
+        submitLabel={words.submit}
         done={!link && <></>}
         links={links}
       >
@@ -447,27 +481,36 @@ export function LinkPage({ link, minLength = 10, onChoosePassword, goOnTo, links
           readOnly
           hidden
         />
-        <form.AppField name="next">
-          {(field) => (
-            <field.TextField
-              label={texts.password}
-              type="password"
-              autoComplete="new-password"
-              autoFocus
-            >
-              {messages.passwordPage.tooShort(minLength)}
-            </field.TextField>
-          )}
-        </form.AppField>
-        <form.AppField name="repeated">
-          {(field) => (
-            <field.TextField
-              label={messages.passwordPage.repeated}
-              type="password"
-              autoComplete="new-password"
-            />
-          )}
-        </form.AppField>
+        {asksName && (
+          <form.AppField name="name">
+            {(field) => <field.TextField label={texts.name} autoComplete="name" autoFocus />}
+          </form.AppField>
+        )}
+        {asksPassword && (
+          <>
+            <form.AppField name="next">
+              {(field) => (
+                <field.TextField
+                  label={texts.password}
+                  type="password"
+                  autoComplete="new-password"
+                  autoFocus={!asksName}
+                >
+                  {messages.passwordPage.tooShort(minLength)}
+                </field.TextField>
+              )}
+            </form.AppField>
+            <form.AppField name="repeated">
+              {(field) => (
+                <field.TextField
+                  label={messages.passwordPage.repeated}
+                  type="password"
+                  autoComplete="new-password"
+                />
+              )}
+            </form.AppField>
+          </>
+        )}
       </SignedOutForm>
     </form.AppForm>
   )

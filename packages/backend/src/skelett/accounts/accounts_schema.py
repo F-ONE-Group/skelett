@@ -1,7 +1,6 @@
 """What the pages send and read of accounts and of the links mailed to them."""
 
 import datetime
-from typing import Literal
 
 from pydantic import Field
 
@@ -41,16 +40,27 @@ class AccountDocument(ApiSchema):
     login: str
     name: str
     is_locked: bool
-    # Whether it can sign in with a password yet: an invitation not yet followed
-    # leaves it without one.
+    # Whether it can sign in with a password: an account that signs in another way,
+    # or was made without one, has none.
     has_password: bool
     role_ids: list[str]
 
 
 class InvitationRequest(ApiSchema):
     login: str = _Login
-    name: str = _Name
+    # What the account will be called. Left out, the invited person says it.
+    name: str | None = Field(default=None, min_length=1, max_length=200)
     role_ids: list[str] = Field(default_factory=list[str])
+
+
+class InvitationDocument(ApiSchema):
+    """An invitation not yet followed: there is no account of it until it is."""
+
+    id: str
+    login: str
+    name: str | None
+    role_ids: list[str]
+    expires_at: datetime.datetime
 
 
 class AccountSaveRequest(ApiSchema):
@@ -70,13 +80,30 @@ class SignUpRequest(ApiSchema):
     name: str = _Name
 
 
+class LoginChangeRequest(ApiSchema):
+    """A signed-in person asks to sign in with another address, and shows by their
+    password that it is them who asks."""
+
+    login: str = _Login
+    password: str = Field(min_length=1, max_length=1000)
+
+
 class LinkDocument(ApiSchema):
     """What a link is for and whose it is, for the page that follows it."""
 
-    purpose: Literal["invitation", "password", "sign_up"]
+    # invitation, password, sign_up or login, or a purpose of the app's own.
+    purpose: str
     login: str
-    name: str
+    # None where nobody said yet what the account is called.
+    name: str | None
+    # What whoever follows it is asked for: a name where the link makes an account
+    # and has none, a password where the account has none or chooses a new one.
+    asks_name: bool
+    asks_password: bool
 
 
-class LinkPasswordRequest(ApiSchema):
-    password: str = Field(min_length=PASSWORD_MIN_LENGTH, max_length=1000)
+class LinkFollowRequest(ApiSchema):
+    password: str | None = Field(
+        default=None, min_length=PASSWORD_MIN_LENGTH, max_length=1000
+    )
+    name: str | None = Field(default=None, min_length=1, max_length=200)

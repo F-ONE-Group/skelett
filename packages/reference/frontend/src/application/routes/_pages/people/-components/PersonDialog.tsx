@@ -20,13 +20,14 @@ const newPerson = (): Account => ({
 })
 
 /**
- * A short task in a dialog: inviting a person, who is mailed a link to choose a password by,
- * or changing what an account is called, which roles it holds and whether it is locked.
+ * A short task in a dialog: inviting a person, who is mailed a link and has an account once
+ * they followed it, or changing what an account is called, which roles it holds and whether it is locked.
  */
 export function PersonDialog({ person, roles, onClose }: PersonDialogProps) {
   const { form } = useRecordForm({
     initial: person ?? newPerson(),
-    required: person ? ['name'] : ['login', 'name'],
+    // An invitation may leave the name to the invited person.
+    required: person ? ['name'] : ['login'],
     save: (values) => (person ? saveAccount(values) : invite(values)),
   })
   return (
@@ -34,7 +35,9 @@ export function PersonDialog({ person, roles, onClose }: PersonDialogProps) {
       <form.Dialog
         title={person ? person.login : 'Invite a person'}
         description={
-          person ? undefined : 'They are mailed a link, and choose their password by it.'
+          person
+            ? undefined
+            : 'They are mailed a link, and have an account once they chose their password by it.'
         }
         submitLabel={person ? 'Save' : 'Send invitation'}
         done={person ? undefined : 'The invitation was mailed'}
@@ -45,7 +48,13 @@ export function PersonDialog({ person, roles, onClose }: PersonDialogProps) {
             {(field) => <field.TextField label="Email" type="email" autoFocus />}
           </form.AppField>
         )}
-        <form.AppField name="name">{(field) => <field.TextField label="Name" />}</form.AppField>
+        <form.AppField name="name">
+          {(field) => (
+            <field.TextField label="Name">
+              {!person && 'Left empty, they say it themselves.'}
+            </field.TextField>
+          )}
+        </form.AppField>
         <Panel>
           <form.AppField name="roleIds">
             {(field) => (

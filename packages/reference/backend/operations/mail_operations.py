@@ -16,8 +16,9 @@ outbox: deque[dict[str, str]] = deque(maxlen=20)
 
 
 async def mail_account_link(link: AccountLink) -> None:
-    """Mails the link that lets its account's owner choose a password. The page that
-    follows it is the app's, at /link/<token>."""
+    """Mails the link to the address it is for: an invitation, a new password, or a
+    new address to sign in with. The page that follows it is the app's, at
+    /link/<token>."""
     url = f"{env.PAGES_URL}/link/{link.token}"
     outbox.appendleft({"to": link.login, "purpose": link.purpose, "url": url})
     log.info("Mail to %s (%s): %s", link.login, link.purpose, url)

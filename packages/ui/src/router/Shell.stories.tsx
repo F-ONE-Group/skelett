@@ -39,6 +39,7 @@ import {
   SignInPage,
   signInSearch,
 } from '../public/router'
+import type { FollowedLink } from '../public/router'
 import { ColumnsIcon, FilterIcon, InfoIcon } from '../ui/components/Icons'
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -130,20 +131,53 @@ const forgotRoute = createRoute({
   ),
 })
 
-// The link a mail carries: its token is of an invitation, or of one that was used already.
+// The links a mail carries, by their tokens: an invitation, one whose person says their name, a
+// new address to sign in with, an invitation to whoever has an account, and one used already.
+const followedLinks: Record<string, FollowedLink | null> = {
+  invitation: {
+    purpose: 'invitation',
+    login: 'nora@example.test',
+    name: 'Nora New',
+    asksName: false,
+    asksPassword: true,
+  },
+  nameless: {
+    purpose: 'invitation',
+    login: 'nora@example.test',
+    name: null,
+    asksName: true,
+    asksPassword: true,
+  },
+  login: {
+    purpose: 'login',
+    login: 'nora.new@example.test',
+    name: 'Nora New',
+    asksName: false,
+    asksPassword: false,
+  },
+  member: {
+    purpose: 'invitation',
+    login: 'nora@example.test',
+    name: 'Nora New',
+    asksName: false,
+    asksPassword: false,
+  },
+  used: null,
+}
+
 const linkRoute = createRoute({
   getParentRoute: () => root,
   path: '/link/$token',
-  component: function FollowedLink() {
-    const used = linkRoute.useParams().token === 'used'
+  component: function Followed() {
+    const link = followedLinks[linkRoute.useParams().token] ?? null
     return (
       <LinkPage
-        link={used ? null : { purpose: 'invitation', login: 'nora@example.test', name: 'Nora New' }}
-        onChoosePassword={async () => {
+        link={link}
+        onFollow={async () => {
           await wait(300)
           session = { ...people['nora@example.test'], hasFirstPassword: false }
         }}
-        links={used && <Link to="/forgot-password">Ask for a new link</Link>}
+        links={!link && <Link to="/forgot-password">Ask for a new link</Link>}
       />
     )
   },
@@ -403,7 +437,16 @@ export const FirstPassword: Story = { args: { at: '/customers', as: 'nora@exampl
 export const ForgotPassword: Story = { args: { at: '/forgot-password' } }
 
 /** The link of an invitation: Nora chooses her password, is signed in and goes on. */
-export const Invitation: Story = { args: { at: '/link/abc' } }
+export const Invitation: Story = { args: { at: '/link/invitation' } }
+
+/** An invitation that says no name: the invited person says theirs, and chooses a password. */
+export const InvitationWithoutAName: Story = { args: { at: '/link/nameless' } }
+
+/** The link mailed to a new address: one button makes it what Nora signs in with. */
+export const NewLogin: Story = { args: { at: '/link/login' } }
+
+/** An invitation to whoever has an account already: they take it, and keep their password. */
+export const InvitationToAnAccount: Story = { args: { at: '/link/member' } }
 
 /** A link that was used already, or has run out. */
 export const UsedLink: Story = { args: { at: '/link/used' } }
