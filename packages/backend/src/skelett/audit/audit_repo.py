@@ -1,4 +1,6 @@
-from sqlalchemy import select, text
+import datetime
+
+from sqlalchemy import delete, select, text
 
 from skelett.audit.audit_entry_model import IS_PROTECTED, AuditEntryModel
 from skelett.database import BaseRepo
@@ -6,7 +8,8 @@ from skelett.rows import RowSelect
 
 
 class AuditRepo(BaseRepo):
-    """Reading the trail. Nothing here writes it: the recording does, and only adds."""
+    """Reading the trail, and letting go of what an app keeps no longer. Nothing here
+    writes it: the recording does, and only adds."""
 
     async def history(
         self, kind: str, record_id: str, limit: int = 200
@@ -34,6 +37,25 @@ class AuditRepo(BaseRepo):
             return entries
         return entries.where(AuditEntryModel.scope.in_(scopes))
 
+    async def delete_before(self, before: datetime.datetime, limit: int) -> int:
+        """Deletes at most `limit` entries from before the instant, the oldest first,
+        and says how many: for an app whose protection says how many years an entry
+        is kept. The database refuses the lot where one of them is younger than that,
+        and refuses every one where the protection names no period."""
+        deleted = await self.session.scalars(
+            delete(AuditEntryModel)
+            .where(
+                AuditEntryModel.id.in_(
+                    select(AuditEntryModel.id)
+                    .where(AuditEntryModel.occurred_at < before)
+                    .order_by(AuditEntryModel.occurred_at, AuditEntryModel.position)
+                    .limit(limit)
+                )
+            )
+            .returning(AuditEntryModel.id)
+        )
+        return len(deleted.all())
+
     async def is_protected(self) -> bool:
         return bool(await self.session.scalar(text(IS_PROTECTED)))
 
@@ -45,5 +67,5 @@ async def check_protected() -> None:
         if not await repo.is_protected():
             raise RuntimeError(
                 "The audit trail is not protected: the revision that makes "
-                "audit_trail runs skelett.audit.PROTECTION"
+                "audit_trail runs skelett.audit.protection()"
             )

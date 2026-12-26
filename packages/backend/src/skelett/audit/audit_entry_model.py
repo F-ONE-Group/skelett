@@ -12,7 +12,7 @@ from skelett.ports import ClockPort
 class AuditEntryModel(BaseWithTimestamps):
     """One thing that happened to a record: who did what to it, when, and from what
     to what. Written once, in the transaction of what it records, and never changed
-    or deleted, which the database refuses (PROTECTION).
+    or deleted while it is kept, which the database refuses (protection).
 
     It names what it is about by plain values, without foreign keys: an entry
     outlives the record, the account and the scope it names, and what they were
@@ -58,29 +58,51 @@ class AuditEntryModel(BaseWithTimestamps):
 
 _TRIGGER = "audit_trail_append_only"
 
-# What makes the database refuse a change to an entry, whoever asks: the app's own
-# code, a script, a person with a console. Its statements, one by one. An app's
-# revision that makes the table runs them, since Alembic draws up no triggers:
-#
-#     for statement in PROTECTION:
-#         op.execute(statement)
-#
-# Emptying the whole table at once (TRUNCATE) is not refused: tests do it, and the
-# role the app runs as in production is not given that privilege.
-PROTECTION = (
-    """
+
+def protection(kept_years: int | None = None) -> tuple[str, str]:
+    """What makes the database refuse a change to an entry, whoever asks: the app's
+    own code, a script, a person with a console. Its statements, one by one. An app's
+    revision that makes the table runs them, since Alembic draws up no triggers:
+
+        for statement in protection():
+            op.execute(statement)
+
+    An entry is never changed, and never deleted either, unless the app says how many
+    years it keeps one: an app that may not keep what it knows of a person for ever
+    says kept_years, and an entry may be deleted once it is older than that, by the
+    database's own clock, and not a day before. AuditRepo.delete_before deletes them.
+    Run again in a later revision, the statements replace what an earlier one made,
+    which is how a period is set or changed.
+
+    Emptying the whole table at once (TRUNCATE) is not refused: tests do it, and the
+    role the app runs as in production is not given that privilege."""
+    if kept_years is None:
+        kept, let_go = "", ""
+    elif kept_years < 1:
+        raise ValueError(f"An entry is kept a year at least, not {kept_years!r}")
+    else:
+        kept = f" and kept {kept_years} years"
+        let_go = f"""
+        IF TG_OP = 'DELETE'
+            AND OLD.occurred_at < now() - interval '{int(kept_years)} years'
+        THEN
+            RETURN OLD;
+        END IF;"""
+    return (
+        f"""
     CREATE OR REPLACE FUNCTION audit_trail_is_append_only() RETURNS trigger AS $$
-    BEGIN
-        RAISE EXCEPTION 'The audit trail is written once: % is refused', TG_OP;
+    BEGIN{let_go}
+        RAISE EXCEPTION 'The audit trail is written once{kept}: % is refused', TG_OP;
     END;
     $$ LANGUAGE plpgsql
     """,
-    f"""
-    CREATE TRIGGER {_TRIGGER}
+        f"""
+    CREATE OR REPLACE TRIGGER {_TRIGGER}
     BEFORE UPDATE OR DELETE ON audit_trail
     FOR EACH ROW EXECUTE FUNCTION audit_trail_is_append_only()
     """,
-)
+    )
+
 
 # Asks whether the protection is there.
 IS_PROTECTED = f"""
@@ -88,9 +110,9 @@ IS_PROTECTED = f"""
     WHERE tgname = '{_TRIGGER}' AND tgrelid = 'audit_trail'::regclass AND tgenabled = 'O'
 """
 
-# Where the table is made from the models as they are, as a test's database is, it is
-# protected as it is made.
-for _statement in PROTECTION:
+# Where the table is made from the models as they are, and not by a revision, it is
+# protected as it is made, and keeps every entry.
+for _statement in protection():
     # DDL reads a % as the start of a placeholder of its own.
     event.listen(
         AuditEntryModel.__table__,

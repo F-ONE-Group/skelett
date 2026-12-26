@@ -1,12 +1,15 @@
 """The trail of who changed what."""
 
+import datetime
+
 import pytest
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import DBAPIError
 
 from skelett.access import AccessRepo, Principal, acting_as
-from skelett.audit import AuditEntryModel, AuditRepo
+from skelett.audit import AuditEntryModel, AuditRepo, protection
 from skelett.database import BaseRepo
+from skelett.ports import ClockPort
 from skelett.testing import Client, sign_in
 
 from .conftest import tests
@@ -189,5 +192,79 @@ def test_the_database_refuses_to_change_or_delete_an_entry() -> None:
         assert len(entries) == 1 and entries[0].actor_label == "Tester"
         async with AuditRepo.open() as trail:
             assert await trail.is_protected()
+
+    tests.with_app(test)
+
+
+async def _protect(kept_years: int | None) -> None:
+    """As a revision of the app's does."""
+    async with BaseRepo.open() as repo:
+        for statement in protection(kept_years):
+            await repo.session.execute(text(statement))
+        await repo.commit()
+
+
+def test_an_entry_older_than_the_years_an_app_keeps_it_may_go_and_no_other() -> None:
+    async def test(client: Client) -> None:
+        now = ClockPort.now()
+
+        def days_ago(days: int) -> datetime.datetime:
+            return now - datetime.timedelta(days=days)
+
+        # Ten years are 3652 days, or 3653.
+        async with BaseRepo.open() as repo:
+            for event, days in [("old", 4400), ("older", 4800), ("nearly", 3640)]:
+                repo.add(
+                    AuditEntryModel(
+                        event=f"item.{event}",
+                        record_kind="item",
+                        root_kind="item",
+                        actor_kind="system",
+                        occurred_at=days_ago(days),
+                    )
+                )
+                await repo.flush()
+            await repo.commit()
+        await sign_in(client, access, ItemPermission.WRITE)
+        await client.put(f"/items/{_ID}", json=_ITEM)
+
+        await _protect(kept_years=10)
+        try:
+            # One that is not ten years old among them: none goes.
+            async with AuditRepo.open() as trail:
+                with pytest.raises(DBAPIError, match="kept 10 years"):
+                    await trail.delete_before(days_ago(3600), 10)
+            assert len(await _trail("item")) == 4
+            # Old as it is, an entry is not changed.
+            async with BaseRepo.open() as repo:
+                with pytest.raises(DBAPIError, match="written once"):
+                    await repo.session.execute(
+                        update(AuditEntryModel)
+                        .where(AuditEntryModel.event == "item.older")
+                        .values(actor_label="Nobody")
+                    )
+            # The oldest first, and no more than asked for.
+            async with AuditRepo.open() as trail:
+                assert await trail.delete_before(days_ago(3660), 1) == 1
+                await trail.commit()
+            assert [entry.event for entry in await _trail("item")] == [
+                "item.old",
+                "item.nearly",
+                "item.created",
+            ]
+            async with AuditRepo.open() as trail:
+                assert await trail.delete_before(days_ago(3660), 10) == 1
+                assert await trail.delete_before(days_ago(3660), 10) == 0
+                await trail.commit()
+            assert [entry.event for entry in await _trail("item")] == [
+                "item.nearly",
+                "item.created",
+            ]
+        finally:
+            await _protect(kept_years=None)
+        # Without a period again, also what is old stays.
+        async with BaseRepo.open() as repo:
+            with pytest.raises(DBAPIError, match="written once"):
+                await repo.session.execute(delete(AuditEntryModel))
 
     tests.with_app(test)

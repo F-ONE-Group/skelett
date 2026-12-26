@@ -8,7 +8,7 @@ Create Date: 2026-12-25 17:52:23.370335
 
 import sqlalchemy as sa
 from alembic import op
-from skelett.audit import PROTECTION
+from skelett.audit import protection
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0648e02fb2d9"
@@ -194,7 +194,7 @@ def upgrade() -> None:
     )
     # ### end Alembic commands ###
     # Alembic draws up no triggers: the audit trail is written once.
-    for statement in PROTECTION:
+    for statement in protection():
         op.execute(statement)
 
 
