@@ -1,10 +1,12 @@
 """Who is calling, and what they may do."""
 
 import datetime
+from typing import Any
 
 import pytest
 from litestar import Litestar, get
 from litestar.exceptions import ImproperlyConfiguredException
+from litestar.openapi import OpenAPIConfig
 
 from skelett.access import (
     EVERYTHING,
@@ -13,6 +15,7 @@ from skelett.access import (
     AccessRepo,
     Permission,
     Principal,
+    requires,
 )
 from skelett.ports import ClockPort
 from skelett.testing import Client, sign_in
@@ -338,6 +341,29 @@ def test_an_app_with_a_route_that_names_no_policy_does_not_start() -> None:
     assert "said" not in str(refusal.value)
     # With every route said, the API's own description is anybody's, and it starts.
     access.check_routes(Litestar([said]))
+
+
+def test_a_route_s_policy_is_described_only_where_the_app_asks_for_it() -> None:
+    @get("/kept", opt=requires(ItemPermission.READ), security=[{"customerKey": []}])
+    async def kept() -> None:
+        """Written for the customers' developers."""
+
+    def described(app: Litestar) -> dict[str, Any]:
+        return app.openapi_schema.to_schema()["paths"]["/kept"]["get"]
+
+    # Checked alone, the route's description stays what the app wrote for its readers.
+    checked = Litestar([kept], openapi_config=OpenAPIConfig("Kept", "1"))
+    access.check_routes(checked)
+    assert "description" not in described(checked)
+    assert described(checked)["security"] == [{"customerKey": []}]
+
+    @get("/kept", opt=requires(ItemPermission.READ))
+    async def told() -> None: ...
+
+    told_of = Litestar([told], openapi_config=OpenAPIConfig("Told", "1"))
+    access.describe_routes(told_of)
+    assert described(told_of)["description"] == "Requires the permission `item.read`."
+    assert described(told_of)["security"] == [{"session": []}, {"key": []}]
 
 
 def test_the_api_s_description_says_who_each_route_is_for() -> None:

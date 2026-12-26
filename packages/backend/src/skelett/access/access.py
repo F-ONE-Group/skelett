@@ -53,7 +53,9 @@ class Access:
     The guard asks every route's policy (requires, SIGNED_IN, PUBLIC) and puts the
     Principal where the handler reads it, as request.user. The controller is
     /session: signing in and out, who is signed in, and changing one's password.
-    check_routes stops an app with a route that names no policy."""
+    check_routes stops an app with a route that names no policy. An app whose API's
+    description is read by those who hold its roles adds describe_routes, which says
+    each route's policy there."""
 
     def __init__(
         self,
@@ -163,9 +165,7 @@ class Access:
 
     def check_routes(self, app: Litestar) -> None:
         """Stops the app where a route names no policy: who a route is for is said, and
-        never left to a default. The API's own description is anybody's, and says of
-        each route what its policy is: the permission it asks for, in its description,
-        and that it takes a session or a key."""
+        never left to a default. The API's own description is anybody's."""
         config = app.openapi_config
         described = config and (
             config.openapi_router.path
@@ -180,14 +180,7 @@ class Access:
                 else [route.route_handler]
             )
             for handler in handlers:
-                policy = handler.opt.get(POLICY)
-                if isinstance(policy, Policy):
-                    if isinstance(handler, HTTPRouteHandler):
-                        _describe(
-                            handler,
-                            policy,
-                            bool(config and config.use_handler_docstrings),
-                        )
+                if isinstance(handler.opt.get(POLICY), Policy):
                     continue
                 # What Litestar answers itself and nobody wrote: what a browser asks
                 # before a request from another site, and the API's description.
@@ -207,6 +200,24 @@ class Access:
                 "Every route says who it is for, with requires(…), SIGNED_IN or "
                 "PUBLIC in its opt. These do not: " + ", ".join(sorted(unsaid))
             )
+
+    def describe_routes(self, app: Litestar) -> None:
+        """Says each route's policy in the API's description: the permission it asks
+        for, after what the route says of itself, and that it takes a session or a
+        key, by the security schemes `session` and `key`, which the app's description
+        declares, as create_app's does. An app whose description is written for
+        somebody else, such as its customers' developers, leaves this out and says
+        there what they need."""
+        config = app.openapi_config
+        for route in app.routes:
+            if not isinstance(route, HTTPRoute):
+                continue
+            for handler in route.route_handlers:
+                policy = handler.opt.get(POLICY)
+                if isinstance(policy, Policy):
+                    _describe(
+                        handler, policy, bool(config and config.use_handler_docstrings)
+                    )
 
 
 def _describe(handler: HTTPRouteHandler, policy: Policy, with_docstring: bool) -> None:

@@ -68,7 +68,7 @@ def create_app(
         async with engine.begin() as connection:
             await migrate_database(connection, migrations)
 
-    checks: list[Callable[..., Any]] = [access.check_routes]
+    checks: list[Callable[..., Any]] = [access.check_routes, access.describe_routes]
     if "audit_trail" in metadata.tables:
         from skelett.audit import check_protected
 
