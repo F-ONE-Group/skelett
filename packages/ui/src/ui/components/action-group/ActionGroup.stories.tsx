@@ -5,6 +5,7 @@ import { Panel } from '../../layouts/panel'
 import { AccessProvider, May } from '../access'
 import type { Held } from '../access'
 import { InlineField } from '../inline-field'
+import { UploadIcon, XIcon } from '../Icons'
 import { ToggleGroup, ToggleGroupItem } from '../toggle-group'
 import { ActionButton, ActionGroup, ActionMenu } from './ActionGroup'
 import type { Action } from './ActionGroup'
@@ -111,7 +112,8 @@ export const AsksFirst: Story = {
 
 /**
  * One action by itself, in a panel's header. Plan again is refused with a reason; Lock asks
- * first. A second action is variant="outline".
+ * first. A second action is variant="outline". Send now has an icon, and Take off is an icon
+ * alone: while either runs, the spinner stands where the icon was.
  */
 export const SingleButtons: Story = {
   args: { actions: [] },
@@ -137,6 +139,23 @@ export const SingleButtons: Story = {
           >
             Lock
           </ActionButton>
+          <ActionButton
+            variant="ghost"
+            size="sm"
+            icon={<UploadIcon data-icon="inline-start" />}
+            onSelect={() => wait(1200)}
+          >
+            Send now
+          </ActionButton>
+          <ActionButton
+            variant="outline"
+            size="sm"
+            iconOnly
+            icon={<XIcon data-icon="" />}
+            aria-label="Take off the plan"
+            title="Take off the plan"
+            onSelect={() => wait(1200)}
+          />
         </>
       }
     >

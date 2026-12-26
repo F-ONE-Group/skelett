@@ -281,10 +281,17 @@ export interface ActionButtonProps
   extends
     ButtonAppearance,
     Pick<Action, 'onSelect' | 'confirm' | 'done' | 'failed' | 'disabled' | 'requires'> {
-  /** What it does, in a word or two, with an icon before it where it has one. */
-  children: ReactNode
+  /** What it does, in a word or two. A button that is an icon alone has none. */
+  children?: ReactNode
+  /**
+   * Before the label, marked with data-icon, or all there is of an iconOnly button. While the
+   * action runs, the spinner stands in its place.
+   */
+  icon?: ReactNode
   /** What a screen reader calls a button that is an icon alone. */
   'aria-label'?: string
+  /** What hovering over a button that is an icon alone says of it. */
+  title?: string
   className?: string
 }
 
@@ -302,6 +309,7 @@ export function ActionButton({
   failed,
   disabled,
   requires,
+  icon,
   children,
   ...props
 }: ActionButtonProps) {
@@ -310,7 +318,7 @@ export function ActionButton({
   const button = useRef<HTMLButtonElement>(null)
   const action: Action = {
     key: 'action',
-    label: typeof children === 'string' ? children : '',
+    label: typeof children === 'string' ? children : (props['aria-label'] ?? ''),
     intent: props.intent,
     onSelect,
     confirm,
@@ -329,7 +337,7 @@ export function ActionButton({
         loading={loading}
         onClick={() => run.select(action)}
       >
-        {loading && <Spinner data-icon="inline-start" />}
+        {loading ? <Spinner data-icon={props.iconOnly ? '' : 'inline-start'} /> : icon}
         {children}
       </Button>
       <ActionFeedback run={run} actions={[action]} anchor={button} />
