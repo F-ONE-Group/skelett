@@ -10,7 +10,22 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { useState } from 'react'
-import { AccessProvider, ActionButton, Badge, ListPage, Panel, RecordPage } from '../public'
+import {
+  AccessProvider,
+  ActionButton,
+  Badge,
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxInputGroup,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+  ListPage,
+  Panel,
+  RecordPage,
+  useSidebar,
+} from '../public'
 import { createAppForm } from '../public/form'
 import {
   AppShell,
@@ -215,6 +230,32 @@ const confirmRoute = createRoute({
   },
 })
 
+const companies = ['Huber Logistik', 'Meier Transporte', 'Nordfracht']
+
+// What every page is of, chosen under the brand. Collapsed to icons, the navigation has no
+// room for it.
+function CompanyChoice() {
+  const { isMobile, state } = useSidebar()
+  if (state === 'collapsed' && !isMobile) return null
+  return (
+    <Combobox items={companies} defaultValue={companies[0]}>
+      <ComboboxInputGroup size="sm">
+        <ComboboxInput aria-label="Company" />
+        <ComboboxTrigger aria-label="Show the companies" />
+      </ComboboxInputGroup>
+      <ComboboxContent>
+        <ComboboxList>
+          {(company: string) => (
+            <ComboboxItem key={company} value={company}>
+              {company}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  )
+}
+
 // The route the pages are under asks for a session, and for a password of the person's own.
 const pages = createRoute({
   getParentRoute: () => root,
@@ -241,6 +282,7 @@ const pages = createRoute({
             // Nobody here holds it: the section is left out with its one link.
             { title: 'Setup', links: [{ title: 'Roles', to: '/roles', requires: 'role.write' }] },
           ]}
+          header={<CompanyChoice />}
           account={[{ title: 'About', icon: InfoIcon, to: '/about' }]}
           person={session.name}
           onSignOut={async () => {

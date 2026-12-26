@@ -166,6 +166,10 @@ export function ComboboxContent({
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
+        // The side flips only where the list does not fit on it. A list that would reach past
+        // the screen's edge sideways is moved in, and stays on its side: a short list of an
+        // input at the edge, as in a Sidebar, would else open above the input.
+        collisionAvoidance={{ side: 'flip', align: 'shift' }}
         data-slot="combobox-positioner"
         className={popupStyles.positioner}
       >
