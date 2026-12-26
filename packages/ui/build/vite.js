@@ -44,9 +44,10 @@ const dependencies = [
 ]
 
 // Skelett's sources, wherever the package is: Vite names a file with forward slashes, and Babel,
-// which is handed the same pattern, with the machine's own.
+// which is handed the same pattern, with the machine's own. A dev server names a .ts file of a
+// package with a query after it, its version.
 const ownSources = new RegExp(
-  `^${sources.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('/', '[/\\\\]')}.*\\.tsx?$`,
+  `^${sources.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('/', '[/\\\\]')}.*\\.tsx?(?:$|\\?)`,
 )
 
 /**

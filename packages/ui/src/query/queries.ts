@@ -67,10 +67,9 @@ export function createQueries(client: QueryClient) {
   function useObserved<T>(options: QueryObserverOptions<T, Error, T, T, QueryKey>) {
     const [observer] = useState(() => new QueryObserver(client, options))
     useEffect(() => observer.setOptions(options))
-    return useSyncExternalStore(
-      (changed) => observer.subscribe(changed),
-      () => observer.getCurrentResult(),
-    )
+    // One subscription for as long as the screen shows it: a new one would ask the query again.
+    const [subscribe] = useState(() => (changed: () => void) => observer.subscribe(changed))
+    return useSyncExternalStore(subscribe, () => observer.getCurrentResult())
   }
 
   /**
@@ -114,10 +113,8 @@ export function createQueries(client: QueryClient) {
 
     const [observer] = useState(() => new InfiniteQueryObserver(client, options))
     useEffect(() => observer.setOptions(options))
-    const found = useSyncExternalStore(
-      (changed) => observer.subscribe(changed),
-      () => observer.getCurrentResult(),
-    )
+    const [subscribe] = useState(() => (changed: () => void) => observer.subscribe(changed))
+    const found = useSyncExternalStore(subscribe, () => observer.getCurrentResult())
 
     return {
       rows: found.data?.pages.flatMap((page) => page.rows) ?? [],
