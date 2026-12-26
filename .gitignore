@@ -6,6 +6,9 @@ node_modules
 dist
 *.local
 storybook-static
+# The browser test's traces
+test-results
+playwright-report
 # Written from the sources as a release is packed: packages/ui/guide
 GUIDE.md
 *.tgz
@@ -16,3 +19,9 @@ GUIDE.md
 .idea
 .DS_Store
 *.sw?
+
+# Python
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache

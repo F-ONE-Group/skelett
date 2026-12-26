@@ -1,7 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { PageHeader } from '../../layouts/page-header'
 import { Panel } from '../../layouts/panel'
+import { AccessProvider, May } from '../access'
+import type { Held } from '../access'
 import { InlineField } from '../inline-field'
+import { UploadIcon, XIcon } from '../Icons'
+import { ToggleGroup, ToggleGroupItem } from '../toggle-group'
 import { ActionButton, ActionGroup, ActionMenu } from './ActionGroup'
 import type { Action } from './ActionGroup'
 
@@ -107,7 +112,8 @@ export const AsksFirst: Story = {
 
 /**
  * One action by itself, in a panel's header. Plan again is refused with a reason; Lock asks
- * first. A second action is variant="outline".
+ * first. A second action is variant="outline". Send now has an icon, and Take off is an icon
+ * alone: while either runs, the spinner stands where the icon was.
  */
 export const SingleButtons: Story = {
   args: { actions: [] },
@@ -133,10 +139,104 @@ export const SingleButtons: Story = {
           >
             Lock
           </ActionButton>
+          <ActionButton
+            variant="ghost"
+            size="sm"
+            icon={<UploadIcon data-icon="inline-start" />}
+            onSelect={() => wait(1200)}
+          >
+            Send now
+          </ActionButton>
+          <ActionButton
+            variant="outline"
+            size="sm"
+            iconOnly
+            icon={<XIcon data-icon="" />}
+            aria-label="Take off the plan"
+            title="Take off the plan"
+            onSelect={() => wait(1200)}
+          />
         </>
       }
     >
       <InlineField type="dateTime" label="Planned at" value="2026-11-09T08:14:00Z" readOnly />
     </Panel>
   ),
+}
+
+/** What each of three people holds, as their session's document lists it. */
+const people: Record<string, Held[]> = {
+  Viewer: [{ scope: null, permissions: ['shipment.read'] }],
+  Dispatcher: [
+    { scope: null, permissions: ['shipment.read', 'shipment.send'] },
+    { scope: 'vienna', permissions: ['shipment.remove', 'shipment.price'] },
+  ],
+  Admin: [
+    {
+      scope: null,
+      permissions: ['shipment.read', 'shipment.send', 'shipment.remove', 'shipment.price'],
+    },
+  ],
+}
+
+/**
+ * An action says the permission it asks for, and whoever does not hold it is not shown it: the
+ * page writes no check. Switch the person: the viewer sees Copy and Print alone, the dispatcher
+ * may send everywhere and remove what is Vienna's, which this shipment is, and the admin sees
+ * all of it. The price is a panel inside May, which only who may see prices is shown.
+ */
+export const ByPermission: Story = {
+  args: { actions },
+  render: function Render() {
+    const [person, setPerson] = useState('Dispatcher')
+    const guarded: Action[] = [
+      { key: 'send', label: 'Send', requires: 'shipment.send' },
+      { key: 'copy', label: 'Copy' },
+      { key: 'print', label: 'Print', section: 'more' },
+      {
+        key: 'remove',
+        label: 'Remove',
+        intent: 'danger',
+        section: 'remove',
+        requires: { permission: 'shipment.remove', scope: 'vienna' },
+      },
+    ]
+    return (
+      <div style={{ display: 'grid', gap: '1.5rem' }}>
+        <ToggleGroup
+          aria-label="Signed in as"
+          variant="outline"
+          value={[person]}
+          onValueChange={([next]) => next && setPerson(next)}
+        >
+          {Object.keys(people).map((name) => (
+            <ToggleGroupItem key={name} value={name}>
+              {name}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        <AccessProvider held={people[person]}>
+          <PageHeader title="Shipment SHP-1042" actions={<ActionGroup actions={guarded} />} />
+          <div style={{ maxInlineSize: '24rem', display: 'grid', gap: '1rem' }}>
+            <Panel title="Route">
+              <InlineField readOnly type="string" label="From" value="Vienna" />
+              <InlineField readOnly type="string" label="To" value="Hamburg" />
+            </Panel>
+            <May requires={{ permission: 'shipment.price', scope: 'vienna' }}>
+              <Panel
+                title="Price"
+                actions={
+                  <ActionButton size="sm" variant="outline" requires="shipment.price">
+                    Reprice everywhere
+                  </ActionButton>
+                }
+              >
+                <InlineField readOnly type="string" label="Agreed" value="€ 1.100,00" />
+              </Panel>
+            </May>
+          </div>
+        </AccessProvider>
+      </div>
+    )
+  },
 }

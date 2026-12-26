@@ -33,3 +33,92 @@ jobs:
       # The guide a release ships is written from the sources: it has to be writable from these.
       - run: npm run guide
       - run: npm run build-storybook
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/backend
+    services:
+      # As packages/backend/compose.yaml has it, which the tests' database defaults to.
+      postgres:
+        image: postgres:18.1
+        env:
+          POSTGRES_USER: skelett
+          POSTGRES_PASSWORD: skelett
+          POSTGRES_DB: skelett
+        ports: ['5436:5432']
+        options: >-
+          --health-cmd "pg_isready -U skelett -d skelett" --health-interval 2s
+          --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: packages/backend/uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pyright
+      # On a database of their own, which they make.
+      - run: uv run pytest
+
+  # The reference app, made of both packages as they are on this commit: its own checks, and
+  # then the built pages clicked through in a browser against its backend.
+  reference:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql+asyncpg://skelett:skelett@localhost:5436/skelett
+    services:
+      postgres:
+        image: postgres:18.1
+        env:
+          POSTGRES_USER: skelett
+          POSTGRES_PASSWORD: skelett
+          POSTGRES_DB: skelett
+        ports: ['5436:5432']
+        options: >-
+          --health-cmd "pg_isready -U skelett -d skelett" --health-interval 2s
+          --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: packages/reference/backend/uv.lock
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/reference/frontend/package-lock.json
+      - name: Backend checks
+        working-directory: packages/reference/backend
+        run: |
+          uv sync --frozen
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run pyright
+          uv run pytest
+      - name: Frontend checks and build
+        working-directory: packages/reference/frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm run format:check
+          npm run build
+      - name: Start the backend, with two people and a few customers
+        working-directory: packages/reference/backend
+        env:
+          REFERENCE_SEED: 'true'
+        run: |
+          uv run litestar --app app.app:app run --port 8011 > backend.log 2>&1 &
+          curl --retry 30 --retry-connrefused --retry-delay 1 -sf http://localhost:8011/api/health
+      - name: Browser test
+        working-directory: packages/reference/frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - if: failure()
+        run: cat packages/reference/backend/backend.log

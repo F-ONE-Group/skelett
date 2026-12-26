@@ -1,0 +1,49 @@
+from sqlalchemy import select, text
+
+from skelett.audit.audit_entry_model import IS_PROTECTED, AuditEntryModel
+from skelett.database import BaseRepo
+from skelett.rows import RowSelect
+
+
+class AuditRepo(BaseRepo):
+    """Reading the trail. Nothing here writes it: the recording does, and only adds."""
+
+    async def history(
+        self, kind: str, record_id: str, limit: int = 200
+    ) -> list[AuditEntryModel]:
+        """What happened to the record and to what is part of it, the newest first:
+        what the record's page shows as its history."""
+        found = await self.session.scalars(
+            select(AuditEntryModel)
+            .where(
+                AuditEntryModel.root_kind == kind,
+                AuditEntryModel.root_id == record_id,
+            )
+            .order_by(AuditEntryModel.position.desc())
+            .limit(limit)
+        )
+        return list(found)
+
+    @staticmethod
+    def rows(scopes: set[str] | None = None) -> RowSelect:
+        """The trail as a list a grid pages through, with RowPageRepo and a row schema
+        of the app's: all of it, or the entries of these scopes, as a principal's
+        scopes() gives them."""
+        entries = select(*AuditEntryModel.__table__.columns)
+        if scopes is None:
+            return entries
+        return entries.where(AuditEntryModel.scope.in_(scopes))
+
+    async def is_protected(self) -> bool:
+        return bool(await self.session.scalar(text(IS_PROTECTED)))
+
+
+async def check_protected() -> None:
+    """Stops the app where the database would let an entry be changed or deleted: for
+    its on_startup, after the database was brought to its newest revision."""
+    async with AuditRepo.open() as repo:
+        if not await repo.is_protected():
+            raise RuntimeError(
+                "The audit trail is not protected: the revision that makes "
+                "audit_trail runs skelett.audit.PROTECTION"
+            )

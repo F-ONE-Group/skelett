@@ -28,7 +28,9 @@ export interface LoadRecordOptions<TStored, TDraft> {
  * export const Route = createFileRoute('/trucks/$truckId')({
  *   loader: ({ params }) => loadRecord(params.truckId, { create: newTruck, read: getTruck }),
  *   gcTime: 0,
- *   component: () => <TruckPage key={Route.useParams().truckId} />,
+ *   component: function TruckRoute() {
+ *     return <TruckPage key={Route.useParams().truckId} />
+ *   },
  * })
  */
 export async function loadRecord<TStored, TDraft = TStored>(

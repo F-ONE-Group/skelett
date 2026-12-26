@@ -1,6 +1,7 @@
 # skelett: the intended architecture. Scan the repo root.
 #
-# One zone is one package, a folder of packages. ui is @f-one/skelett.
+# One zone is one package, a folder of packages. ui is @f-one/skelett, for npm; backend is
+# skelett, for Python.
 #
 # One district is one folder, with everything in it: a component's CSS belongs with the component.
 #
@@ -10,9 +11,25 @@
 # name nothing else of src. Build is what an app's build runs in Node, beside the sources.
 #
 # A file's case says what it is: a component is Pascal case, a hook or plain code is camel case.
+#
+# The reference app is an app made of the other two, and has an app's layers in both halves: the
+# one zone that imports another, the backend's, as an app does.
+#
+# The backend is parts an app takes one by one, each a folder of the package skelett: an app
+# imports a part by its module, skelett.api, and reaches into no file of it. A part is listed
+# below what it is built on.
 name: skelett
-roots: []
+roots: ['packages/backend/src', 'packages/reference/backend']
 ignore:
+  # The backend's tests and the small app they run stand beside the package, not in it.
+  - 'packages/backend/tests/**'
+  - 'packages/backend/.venv/**'
+  - 'packages/reference/backend/tests/**'
+  - 'packages/reference/backend/.venv/**'
+  # The browser test and the tools' config stand beside the pages, as the ui's do.
+  - 'packages/reference/frontend/e2e/**'
+  - 'packages/reference/frontend/*.config.ts'
+  - 'packages/reference/frontend/*.config.js'
   - '**/*.stories.*'
   # Tests stand beside what they test and are no part of a module, as stories are not.
   - '**/*.test.*'
@@ -33,8 +50,12 @@ meta:
       'index.ts',
     ]
 
+  backend_files: &backend_files ['*.py']
+
 zones:
   ui: { at: [0, 0], size: [61, 75] }
+  backend: { at: [64, 0], size: [30, 75] }
+  reference: { at: [97, 0], size: [56, 75] }
 
 modules:
   - id: public_api
@@ -108,6 +129,17 @@ modules:
       file: *ui_files
     at: [51, 20]
     size: [8, 6]
+  - id: api
+    label: API client
+    zone: ui
+    lang: typescript
+    # The pages' end of the API's contract: the fetch every API function calls, and its error.
+    # An entry of its own, which imports nothing; the backend's end is skelett.api.
+    folder: packages/ui/src/api
+    components:
+      file: *ui_files
+    at: [51, 34]
+    size: [8, 6]
   - id: components
     label: UI components
     zone: ui
@@ -166,13 +198,245 @@ modules:
       file: ['{camel}.js']
     at: [51, 27]
     size: [8, 6]
+  - id: backend_testing
+    label: Testing
+    zone: backend
+    lang: python
+    # What an app's tests are written with. Nothing of the app itself imports it.
+    folder: packages/backend/src/skelett/testing
+    components:
+      file: *backend_files
+    at: [80, 4]
+    size: [11, 6]
+  - id: backend_app
+    label: App
+    zone: backend
+    lang: python
+    # An app's start in one call: Litestar with the parts wired as they belong together.
+    folder: packages/backend/src/skelett/app
+    components:
+      file: *backend_files
+    at: [67, 4]
+    size: [11, 6]
+  - id: backend_accounts
+    label: Accounts
+    zone: backend
+    lang: python
+    # How people come by an account and how accounts are looked after: invitations, a new
+    # password by a mailed link, signing up, and the routes of the page that manages people.
+    folder: packages/backend/src/skelett/accounts
+    components:
+      file: *backend_files
+    at: [80, 40]
+    size: [11, 6]
+  - id: backend_grid_views
+    label: Grid views
+    zone: backend
+    lang: python
+    # A grid's saved views, each person's own: the schema mirrors the ui's DataGridConfig.
+    folder: packages/backend/src/skelett/grid_views
+    components:
+      file: *backend_files
+    at: [67, 40]
+    size: [11, 6]
+  - id: backend_audit
+    label: Audit
+    zone: backend
+    lang: python
+    # Who changed what, from what to what: a trail that is only ever added to.
+    folder: packages/backend/src/skelett/audit
+    components:
+      file: *backend_files
+    at: [67, 31]
+    size: [24, 6]
+  - id: backend_access
+    label: Access
+    zone: backend
+    lang: python
+    # Who is calling and what they may do: accounts, sessions, permissions, roles and API keys.
+    folder: packages/backend/src/skelett/access
+    components:
+      file: *backend_files
+    at: [67, 22]
+    size: [24, 6]
+  - id: backend_rows
+    label: Rows
+    zone: backend
+    lang: python
+    # The list a grid pages through: the backend's half of the ui's Query.
+    folder: packages/backend/src/skelett/rows
+    components:
+      file: *backend_files
+    at: [67, 13]
+    size: [24, 6]
+  - id: backend_api
+    label: API
+    zone: backend
+    lang: python
+    # The API's contract with the pages: schemas in camelCase, and how a request is refused.
+    folder: packages/backend/src/skelett/api
+    components:
+      file: *backend_files
+    at: [67, 49]
+    size: [24, 6]
+  - id: backend_database
+    label: Database
+    zone: backend
+    lang: python
+    # The base an app's tables and skelett's own are declared on, ids, the connection, the repo.
+    folder: packages/backend/src/skelett/database
+    components:
+      file: *backend_files
+    at: [67, 58]
+    size: [24, 6]
+  - id: backend_ports
+    label: Ports
+    zone: backend
+    lang: python
+    # The clock and the randomness, which a test or a simulation replaces.
+    folder: packages/backend/src/skelett/ports
+    components:
+      file: *backend_files
+    at: [67, 67]
+    size: [24, 6]
+  - id: ref_app
+    label: App
+    zone: reference
+    lang: python
+    # The app, made by create_app of what is below.
+    folder: packages/reference/backend/app
+    components:
+      file: *backend_files
+    at: [100, 4]
+    size: [24, 6]
+  - id: ref_migrations
+    label: Migrations
+    zone: reference
+    lang: python
+    # The revisions of the schema, the app's tables and skelett's.
+    folder: packages/reference/backend/migrations
+    components:
+      file: *backend_files
+    at: [100, 13]
+    size: [24, 6]
+  - id: ref_controllers
+    label: Controllers
+    zone: reference
+    lang: python
+    # The routes, each with its policy.
+    folder: packages/reference/backend/controllers
+    components:
+      file: *backend_files
+    at: [100, 22]
+    size: [24, 6]
+  - id: ref_operations
+    label: Operations
+    zone: reference
+    lang: python
+    # The work behind a route.
+    folder: packages/reference/backend/operations
+    components:
+      file: *backend_files
+    at: [100, 31]
+    size: [24, 6]
+  - id: ref_repos
+    label: Repos
+    zone: reference
+    lang: python
+    # The queries.
+    folder: packages/reference/backend/repos
+    components:
+      file: *backend_files
+    at: [100, 40]
+    size: [24, 6]
+  - id: ref_models
+    label: Models
+    zone: reference
+    lang: python
+    # The tables.
+    folder: packages/reference/backend/models
+    components:
+      file: *backend_files
+    at: [100, 49]
+    size: [24, 6]
+  - id: ref_config
+    label: Config
+    zone: reference
+    lang: python
+    # The settings, and the app's Access.
+    folder: packages/reference/backend/config
+    components:
+      file: *backend_files
+    at: [100, 58]
+    size: [11, 6]
+  - id: ref_database
+    label: Database
+    zone: reference
+    lang: python
+    # The engine.
+    folder: packages/reference/backend/database
+    components:
+      file: *backend_files
+    at: [113, 58]
+    size: [11, 6]
+  - id: ref_datatypes
+    label: Datatypes
+    zone: reference
+    lang: python
+    # The schemas on the wire, and the permissions.
+    folder: packages/reference/backend/datatypes
+    components:
+      file: *backend_files
+    at: [100, 67]
+    size: [24, 6]
+  - id: ref_pages_app
+    label: 'Pages: app'
+    zone: reference
+    lang: typescript
+    # The root, the router and the route tree the router's plugin writes.
+    folder: packages/reference/frontend/src/application/app
+    components:
+      file: ['{Pascal}.tsx', '{camel}.tsx', '{camel}.ts', '{camel}.gen.ts']
+    at: [127, 4]
+    size: [23, 6]
+  - id: ref_pages_routes
+    label: 'Pages: routes'
+    zone: reference
+    lang: typescript
+    # The pages, one file per address, named as the router reads them.
+    folder: packages/reference/frontend/src/application/routes
+    components:
+      file: ['*.tsx']
+    at: [127, 22]
+    size: [23, 6]
+  - id: ref_pages_data
+    label: 'Pages: data'
+    zone: reference
+    lang: typescript
+    # What reads and writes each resource, and the session.
+    folder: packages/reference/frontend/src/application/data
+    components:
+      file: ['{camel}.ts']
+    at: [127, 40]
+    size: [23, 6]
+  - id: ref_pages_adapter
+    label: 'Pages: skelett adapter'
+    zone: reference
+    lang: typescript
+    # The form hook made of skelett's, and the theme.
+    folder: packages/reference/frontend/src/application/skelett-adapter
+    components:
+      file: ['{camel}.ts', '{kebab}.css']
+    at: [127, 58]
+    size: [23, 6]
 
 rules:
   # A module may always import itself. Anything not listed here is a deviation.
   imports:
-    public_api: [form, form_ui, router, query, layouts, components, format, appearance]
+    public_api: [form, form_ui, router, query, api, layouts, components, format, appearance]
     router: [form, form_ui, components, layouts]
     query: [components]
+    api: []
     form_ui: [form, components]
     form: []
     components: [format, ui_utils]
@@ -183,6 +447,35 @@ rules:
     tokens: []
     guide: []
     build: []
+
+    backend_app:
+      [backend_grid_views, backend_audit, backend_access, backend_api, backend_database]
+    backend_testing: [backend_access, backend_ports]
+    backend_accounts: [backend_access, backend_rows, backend_api, backend_database, backend_ports]
+    backend_grid_views: [backend_access, backend_api, backend_database]
+    backend_audit: [backend_access, backend_rows, backend_api, backend_database, backend_ports]
+    backend_access: [backend_api, backend_database, backend_ports]
+    backend_rows: [backend_api, backend_database]
+    backend_api: []
+    backend_database: [backend_ports]
+    backend_ports: []
+
+    ref_app:
+      [ref_controllers, ref_operations, ref_models, ref_config, ref_database, backend_app, backend_audit, backend_accounts]
+    ref_migrations: [ref_models, ref_database, backend_database, backend_audit]
+    ref_controllers:
+      [ref_operations, ref_datatypes, backend_access, backend_audit, backend_rows]
+    ref_operations:
+      [ref_repos, ref_models, ref_datatypes, ref_config, backend_access, backend_accounts, backend_api, backend_audit, backend_rows]
+    ref_repos: [ref_models, backend_database, backend_rows]
+    ref_models: [backend_access, backend_accounts, backend_audit, backend_grid_views, backend_database]
+    ref_config: [ref_datatypes, backend_access, backend_accounts]
+    ref_database: [ref_config, backend_database]
+    ref_datatypes: [backend_access, backend_api]
+    ref_pages_app: [ref_pages_routes, ref_pages_adapter]
+    ref_pages_routes: [ref_pages_data, ref_pages_adapter]
+    ref_pages_data: []
+    ref_pages_adapter: []
 
   # For the reviewer, through `tomography complexity`: `check` doesn't look at these.
   limits:

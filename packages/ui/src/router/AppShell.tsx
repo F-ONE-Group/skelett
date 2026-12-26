@@ -1,0 +1,224 @@
+import { Link, useMatches, useMatchRoute, useRouter } from '@tanstack/react-router'
+import type { LinkProps } from '@tanstack/react-router'
+import { use } from 'react'
+import type { ComponentType, ReactNode } from 'react'
+import { useMay } from '../ui/components/access'
+import type { Requirement } from '../ui/components/access'
+import { LogOutIcon } from '../ui/components/Icons'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
+} from '../ui/components/sidebar'
+import { LayoutMessagesContext } from '../ui/layouts/messages'
+import { PageContainer } from '../ui/layouts/page-container'
+import { PageHeader } from '../ui/layouts/page-header'
+
+declare module '@tanstack/react-router' {
+  interface StaticDataRouteOption {
+    /** The page spans the whole width beside the navigation: a desk's tool, see PageContainer. */
+    wide?: boolean
+  }
+}
+
+/** A link of the shell's navigation to one of the app's pages. */
+export interface ShellLink {
+  /** What the page is called. */
+  title: string
+  /** The app's icon for it, which also stands for it while the navigation is collapsed. */
+  icon?: ComponentType<{ className?: string }>
+  /** Where it leads, as the router's Link takes it. */
+  to: LinkProps['to']
+  params?: LinkProps['params']
+  /** Marked as the open page on this page alone, and not on the pages under it. */
+  exact?: boolean
+  /** The permission the page asks for: whoever does not hold it is shown no link. */
+  requires?: Requirement
+}
+
+/** Links that belong together, under a heading of their own where they have one. */
+export interface ShellSection {
+  title?: string
+  links: readonly ShellLink[]
+}
+
+export interface AppShellProps {
+  /** The app's name: what the link home is called, and shown where there is no brand. */
+  name: string
+  /** The app's logo, at the head of the navigation. */
+  brand?: ReactNode
+  /** Its mark, which stands for it while the navigation is collapsed to icons. */
+  mark?: ReactNode
+  /**
+   * The app's pages, the most used first. A link that asks for a permission the person does
+   * not hold is left out, and so is a section with no link left.
+   */
+  navigation: readonly ShellSection[]
+  /** Under the brand: what every page is of, such as a choice of organization. */
+  header?: ReactNode
+  /** Above the person's own links, at the foot: such as a switch between live and test. */
+  footer?: ReactNode
+  /** The person's own pages, at the foot: such as their settings. */
+  account?: readonly ShellLink[]
+  /** The signed-in person's name, which the button that signs out says. */
+  person?: string
+  /**
+   * Ends the session. Once it has, the shell has the router read the page again, so the route
+   * that asks for a session leads to signing in.
+   */
+  onSignOut?: () => Promise<unknown> | void
+  /** Above every page, at the bar's end: what holds for all of them, such as a Badge for test. */
+  status?: ReactNode
+  /** The open page: the router's Outlet. */
+  children: ReactNode
+}
+
+/**
+ * What stands around every page of a signed-in person: the navigation beside it, which
+ * collapses to icons and is a drawer on a phone, a bar above it, and the page in a
+ * PageContainer, which scrolls inside it. It is the layout of the route the app's pages are
+ * under. A route that says staticData: { wide: true } gets the whole width.
+ *
+ * The shell is one way to frame an app's pages, a list of pages a person moves between. An app
+ * whose people keep several pages open at once frames them in a Workspace instead.
+ *
+ * @example
+ * <AppShell
+ *   name="Reference"
+ *   navigation={[{ links: [{ title: 'Customers', icon: UsersIcon, to: '/customers' }] }]}
+ *   person={session.name}
+ *   onSignOut={signOut}
+ * >
+ *   <Outlet />
+ * </AppShell>
+ */
+export function AppShell({ status, children, ...navigation }: AppShellProps) {
+  const wide = useMatches({ select: (matches) => matches.some((match) => match.staticData.wide) })
+  return (
+    <SidebarProvider>
+      <ShellNavigation {...navigation} />
+      <SidebarInset>
+        <PageHeader actions={status}>
+          <SidebarTrigger />
+        </PageHeader>
+        {/* The page scrolls in here: the router keeps each page's place by this id. */}
+        <PageContainer data-scroll-restoration-id="page" wide={wide}>
+          {children}
+        </PageContainer>
+      </SidebarInset>
+    </SidebarProvider>
+  )
+}
+
+function ShellNavigation({
+  name,
+  brand,
+  mark,
+  navigation,
+  header,
+  footer,
+  account = [],
+  person,
+  onSignOut,
+}: Omit<AppShellProps, 'status' | 'children'>) {
+  const messages = use(LayoutMessagesContext).shell
+  const router = useRouter()
+  const may = useMay()
+  const { isMobile, setOpenMobile, state } = useSidebar()
+  // Collapsed to icons, the head has room for the mark alone.
+  const collapsed = state === 'collapsed' && !isMobile
+  // A phone's drawer closes as a page is picked.
+  const close = () => setOpenMobile(false)
+  const allowed = (links: readonly ShellLink[]) => links.filter((link) => may.meets(link.requires))
+  const sections = navigation
+    .map((section) => ({ ...section, links: allowed(section.links) }))
+    .filter((section) => section.links.length > 0)
+  const signOut = person ? messages.signOut(person) : messages.signOut('').trim()
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              size="lg"
+              tooltip={name}
+              aria-label={name}
+              render={<Link to="/" />}
+              onClick={close}
+            >
+              {(collapsed ? mark : brand) ?? <strong>{collapsed ? name.slice(0, 1) : name}</strong>}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        {header}
+      </SidebarHeader>
+      <SidebarContent>
+        <nav aria-label={messages.navigation}>
+          {sections.map((section, index) => (
+            <SidebarGroup key={section.title ?? index}>
+              {section.title && <SidebarGroupLabel>{section.title}</SidebarGroupLabel>}
+              <SidebarMenu>
+                {section.links.map((link) => (
+                  <ShellLinkItem key={link.title} link={link} onNavigate={close} />
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
+        </nav>
+      </SidebarContent>
+      <SidebarFooter>
+        {footer}
+        <SidebarMenu>
+          {allowed(account).map((link) => (
+            <ShellLinkItem key={link.title} link={link} onNavigate={close} />
+          ))}
+          {onSignOut && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip={signOut}
+                onClick={() => void Promise.resolve(onSignOut()).finally(() => router.invalidate())}
+              >
+                <LogOutIcon data-icon="" />
+                <span>{signOut}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
+        </SidebarMenu>
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
+  )
+}
+
+function ShellLinkItem({ link, onNavigate }: { link: ShellLink; onNavigate: () => void }) {
+  const matchRoute = useMatchRoute()
+  // A list's link stays marked on the pages of its records.
+  const isActive = !!matchRoute({ to: link.to, params: link.params, fuzzy: !link.exact })
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        isActive={isActive}
+        tooltip={link.title}
+        render={
+          <Link to={link.to} params={link.params} aria-current={isActive ? 'page' : undefined} />
+        }
+        onClick={onNavigate}
+      >
+        {link.icon && <link.icon data-icon="" />}
+        <span>{link.title}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}

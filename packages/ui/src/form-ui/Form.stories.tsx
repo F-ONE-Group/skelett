@@ -522,3 +522,106 @@ export const InADialog: Story = {
     )
   },
 }
+
+/** A record two people may have open: its revision counts its saves, as the backend's does. */
+type CustomerDraft = {
+  revision: number
+  name: string
+  contact: string | null
+  creditLimit: string | null
+}
+
+/** Stands in for the API: it holds the customer, and refuses a save of an older revision. */
+function customerApi() {
+  let stored: CustomerDraft = {
+    revision: 1,
+    name: 'Huber Logistik',
+    contact: 'Anna Huber',
+    creditLimit: '5000.00',
+  }
+  return {
+    read: async () => {
+      await wait(300)
+      return stored
+    },
+    save: async (customer: CustomerDraft) => {
+      await wait(500)
+      if (customer.revision !== stored.revision) {
+        throw Object.assign(new Error('409'), {
+          detail: 'Somebody else has saved this since it was opened.',
+          code: 'stale',
+          issues: [],
+        })
+      }
+      stored = { ...customer, revision: stored.revision + 1 }
+      return stored
+    },
+    /** A colleague, at their own screen, raises the limit and saves. */
+    colleagueSaves: () => {
+      stored = { ...stored, creditLimit: '8000.00', revision: stored.revision + 1 }
+    },
+  }
+}
+
+function CustomerForm({ api, reads }: { api: ReturnType<typeof customerApi>; reads: boolean }) {
+  const { form, saved } = useRecordForm({
+    initial: { revision: 1, name: 'Huber Logistik', contact: 'Anna Huber', creditLimit: '5000.00' },
+    required: ['name'],
+    save: api.save,
+    read: reads ? api.read : undefined,
+  })
+  return (
+    <form.AppForm>
+      <form.Form style={{ display: 'grid', gap: '1.5rem', maxWidth: '24rem' }}>
+        <Panel
+          title={saved.name}
+          actions={
+            <Button size="sm" variant="outline" onClick={api.colleagueSaves}>
+              A colleague saves
+            </Button>
+          }
+        >
+          <form.AppField name="name">
+            {(field) => <field.InlineField type="string" label="Name" />}
+          </form.AppField>
+          <form.AppField name="contact">
+            {(field) => <field.InlineField type="string" label="Contact" />}
+          </form.AppField>
+          <form.AppField name="creditLimit">
+            {(field) => (
+              <field.InlineField type="decimal" label="Credit limit (€)" fractionDigits={2} />
+            )}
+          </form.AppField>
+        </Panel>
+        <form.FormActions />
+      </form.Form>
+    </form.AppForm>
+  )
+}
+
+/**
+ * Two people have the same customer open. Change the contact, press "A colleague saves", which
+ * raises the credit limit at their screen, then Save: the save is refused, the form takes the
+ * colleague's record, so the limit reads 8.000, and keeps the contact as changed. Save again
+ * stores both. Change the limit as well before saving, and it stays as entered: Save stores it
+ * over theirs, Discard shows theirs.
+ */
+export const SomebodyElseSaved: Story = {
+  args: { initial: emptyOrder, save: saveAfter(0) },
+  render: function Render() {
+    const [api] = useState(customerApi)
+    return <CustomerForm api={api} reads />
+  },
+}
+
+/**
+ * The same without a way to read the record again: the form says that nothing was saved, and
+ * the page has to be loaded again.
+ */
+export const SomebodyElseSavedUnread: Story = {
+  args: { initial: emptyOrder, save: saveAfter(0) },
+  render: function Render() {
+    const [api] = useState(customerApi)
+    return <CustomerForm api={api} reads={false} />
+  },
+}
