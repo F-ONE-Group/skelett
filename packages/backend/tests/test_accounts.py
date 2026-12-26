@@ -1,11 +1,15 @@
 """How people come by an account, and how accounts are looked after."""
 
+import asyncio
+import datetime
 from typing import Any
 
+import pytest
+from litestar.exceptions import NotFoundException
 from litestar.testing import AsyncTestClient
 
 from skelett.access import AccessRepo
-from skelett.accounts import AccountPermission, LoginChanged
+from skelett.accounts import AccountPermission, Accounts, LoginChanged
 from skelett.testing import Client, sign_in
 
 from .conftest import tests
@@ -328,6 +332,44 @@ def test_a_sign_up_is_for_an_address_that_is_nobody_s_and_does_what_the_app_adds
         await client.post(f"/account-links/{other.token}", json={"password": _PASSWORD})
         held = (await client.get("/session")).json()["held"]
         assert held == [{"scope": "c", "permissions": ["shelf.read"]}]
+
+    tests.with_app(test)
+
+
+def test_an_app_s_own_link_lasts_as_long_as_it_says_and_is_followed_once() -> None:
+    async def test(_: Client) -> None:
+        # An app that mails from operations of its own gives no send.
+        links = Accounts(access)
+        async with AccessRepo.open() as repo:
+            short = await links.link(
+                repo,
+                "sign_up",
+                "kim@example.test",
+                name="Kim",
+                lifetime=datetime.timedelta(hours=1),
+            )
+            usual = await links.link(repo, "sign_up", "lee@example.test", name="Lee")
+            await repo.commit()
+        tests.later(3601)
+        async with AccessRepo.open() as repo:
+            with pytest.raises(NotFoundException):
+                await links.open_link(repo, short.token)
+            found = (await links.open_link(repo, usual.token))[0]
+            assert found.login == "lee@example.test"
+
+        async def follow() -> str:
+            async with AccessRepo.open() as repo:
+                try:
+                    await links.follow(repo, usual.token, password=_PASSWORD)
+                except NotFoundException:
+                    return "used"
+                await repo.commit()
+                return "followed"
+
+        # Followed twice at once, it makes one account, and the other finds it used.
+        assert sorted(await asyncio.gather(follow(), follow())) == ["followed", "used"]
+        async with AccessRepo.open() as repo:
+            assert await repo.account_by_login("lee@example.test") is not None
 
     tests.with_app(test)
 

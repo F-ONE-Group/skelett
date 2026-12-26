@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from litestar import Controller, Request, Response, delete, get, post, put
-from litestar.exceptions import NotFoundException
+from litestar.exceptions import ImproperlyConfiguredException, NotFoundException
 from litestar.status_codes import HTTP_204_NO_CONTENT, HTTP_429_TOO_MANY_REQUESTS
 from sqlalchemy import select, update
 
@@ -116,7 +116,9 @@ class Accounts:
     account's once it is followed, and a link to a password lets its owner choose a
     new one.
 
-    send is the app's: it mails the link, by whatever the app mails with. sign_up
+    send is the app's: it mails the link, by whatever the app mails with. An app
+    that mails from operations of its own, by link and follow, gives none and lists
+    neither controller. sign_up
     lets anybody ask for an account of their own; without it an account is made by
     invitation alone. followed is what the app does once a link is followed, in the
     transaction that follows it: such as making the company a sign-up names, which
@@ -131,7 +133,7 @@ class Accounts:
         self,
         access: Access,
         *,
-        send: Callable[[AccountLink], Awaitable[None]],
+        send: Callable[[AccountLink], Awaitable[None]] | None = None,
         link_lifetime: datetime.timedelta = datetime.timedelta(days=3),
         sign_up: bool = False,
         followed: Callable[
@@ -149,6 +151,14 @@ class Accounts:
         self.controller = _accounts_controller(self)
         self.link_controller = _links_controller(self)
 
+    async def mail(self, link: AccountLink) -> None:
+        """Mails the link, by the app's send."""
+        if self.send is None:
+            raise ImproperlyConfiguredException(
+                "Accounts was given no send, so its routes mail nothing"
+            )
+        await self.send(link)
+
     async def link(
         self,
         repo: AccessRepo,
@@ -160,11 +170,14 @@ class Accounts:
         role_ids: Sequence[str] = (),
         scope: str | None = None,
         data: dict[str, Any] | None = None,
+        lifetime: datetime.timedelta | None = None,
     ) -> AccountLink:
         """A new link to the address, in place of any open one of its purpose and
         scope that was mailed there before. For an app's own operation, which mails
         it once it has committed. purpose may be the app's own: what following such
-        a link does is then all in followed."""
+        a link does is then all in followed. lifetime is how long this one opens
+        anything, where that is not link_lifetime: a link to a new password is
+        better short, an invitation waits for whoever is away."""
         _, link = await self.stored_link(
             repo,
             purpose,
@@ -174,6 +187,7 @@ class Accounts:
             role_ids=role_ids,
             scope=scope,
             data=data,
+            lifetime=lifetime,
         )
         return link
 
@@ -188,6 +202,7 @@ class Accounts:
         role_ids: Sequence[str] = (),
         scope: str | None = None,
         data: dict[str, Any] | None = None,
+        lifetime: datetime.timedelta | None = None,
     ) -> tuple[AccountLinkModel, AccountLink]:
         """As link, with the row that keeps it, for what shows it before it is
         followed, as a list of open invitations does."""
@@ -204,7 +219,7 @@ class Accounts:
             .values(used_at=now)
         )
         token = RandomPort.token(_TOKEN_LENGTH)
-        expires_at = now + self.link_lifetime
+        expires_at = now + (lifetime or self.link_lifetime)
         called = name.strip() if name else None
         stored = AccountLinkModel(
             purpose=purpose,
@@ -231,6 +246,7 @@ class Accounts:
         role_ids: Sequence[str] = (),
         scope: str | None = None,
         data: dict[str, Any] | None = None,
+        lifetime: datetime.timedelta | None = None,
     ) -> AccountLink:
         """An invitation to the address: once it is followed, there is an account
         with that login, which holds the roles, in the scope or everywhere. Whoever
@@ -244,6 +260,7 @@ class Accounts:
             role_ids=role_ids,
             scope=scope,
             data=data,
+            lifetime=lifetime,
         )
 
     async def invitations(
@@ -270,14 +287,19 @@ class Accounts:
             await repo.flush()
 
     async def open_link(
-        self, repo: AccessRepo, token: str
+        self, repo: AccessRepo, token: str, *, to_follow: bool = False
     ) -> tuple[AccountLinkModel, AccountModel | None]:
         """The link the token is of, while it opens anything, and the account it is
         about, where there is one by now: not used, not run out, not a locked
-        account's, and not to an address that has become another account's."""
-        found = await repo.session.scalar(
-            select(AccountLinkModel).where(AccountLinkModel.token_hash == digest(token))
+        account's, and not to an address that has become another account's.
+        to_follow holds it until the transaction ends, so that of two who follow it
+        at once the second finds it used."""
+        found_by_token = select(AccountLinkModel).where(
+            AccountLinkModel.token_hash == digest(token)
         )
+        if to_follow:
+            found_by_token = found_by_token.with_for_update()
+        found = await repo.session.scalar(found_by_token)
         refusal = NotFoundException("This link is used up or has run out.")
         if (
             found is None
@@ -329,7 +351,7 @@ class Accounts:
         that; gives it the link's roles; and then does what the app does on a link
         followed. 404 for a link that opens nothing, 400 on the field where a name
         or a password is asked for and not given."""
-        link, account = await self.open_link(repo, token)
+        link, account = await self.open_link(repo, token, to_follow=True)
         service = self.access.service(repo)
         asks_password = self.asks_password(link, account)
         if asks_password and not password:
@@ -460,7 +482,7 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
                 )
                 document = _invitation(invitation)
                 await repo.commit()
-            await accounts.send(link)
+            await accounts.mail(link)
             return document
 
         @delete(
@@ -529,7 +551,7 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
                     repo, "password", account.login, account=account
                 )
                 await repo.commit()
-            await accounts.send(link)
+            await accounts.mail(link)
 
     return AccountsController
 
@@ -557,7 +579,7 @@ def _links_controller(accounts: Accounts) -> type[Controller]:
         if link is None:
             return
         try:
-            await accounts.send(link)
+            await accounts.mail(link)
         except Exception:
             log.exception("A link could not be mailed")
 
@@ -622,7 +644,7 @@ def _links_controller(accounts: Accounts) -> type[Controller]:
                     )
                 link = await accounts.link(repo, "login", data.login, account=account)
                 await repo.commit()
-            await accounts.send(link)
+            await accounts.mail(link)
 
         if accounts.sign_up:
 
