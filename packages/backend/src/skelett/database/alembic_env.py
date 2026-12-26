@@ -3,6 +3,7 @@ the tables the models describe, which a new revision is drawn up against."""
 
 import asyncio
 import logging
+from collections.abc import Callable
 from typing import Literal
 
 from alembic import context
@@ -11,6 +12,9 @@ from sqlalchemy import Connection, MetaData
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from skelett.database.base import PydanticJSONB
+
+# How a new revision writes a thing: its text, or False to leave it to Alembic.
+Render = Callable[[str, object, AutogenContext], str | Literal[False]]
 
 
 def _render(
@@ -25,7 +29,9 @@ def _render(
     return False
 
 
-def run_migrations(metadata: MetaData, engine: AsyncEngine) -> None:
+def run_migrations(
+    metadata: MetaData, engine: AsyncEngine, *, render: Render | None = None
+) -> None:
     """All of an app's migrations/env.py:
 
         import models
@@ -36,11 +42,21 @@ def run_migrations(metadata: MetaData, engine: AsyncEngine) -> None:
 
     The app hands over the connection it migrates on when it starts
     (migrate_database). The command line has none to hand over, so there the app's
-    engine opens one, on an event loop of its own."""
+    engine opens one, on an event loop of its own.
+
+    render writes what a column type of the app's own is to the database, such as
+    "sa.LargeBinary()" for one that keeps its value encrypted: it is asked first, and
+    answers False for what it leaves to skelett and Alembic."""
+
+    def render_item(
+        kind: str, item: object, autogenerate: AutogenContext
+    ) -> str | Literal[False]:
+        written = render(kind, item, autogenerate) if render else False
+        return written or _render(kind, item, autogenerate)
 
     def run(connection: Connection) -> None:
         context.configure(
-            connection=connection, target_metadata=metadata, render_item=_render
+            connection=connection, target_metadata=metadata, render_item=render_item
         )
         with context.begin_transaction():
             context.run_migrations()
