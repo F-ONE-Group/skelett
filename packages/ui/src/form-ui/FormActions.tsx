@@ -34,20 +34,21 @@ export interface FormActionsProps<Value extends string = string> {
   saveChoice?: SaveChoice<Value>
   /**
    * The record is not stored yet, such as one proposed from a message: it saves as it is, so
-   * Save is enabled before any change. Discard still waits for one.
+   * Save is there before any change. Discard still waits for one.
    */
   isNew?: boolean
   /**
    * The form is something done, such as signing in, and not a record's values: Save is all it
-   * offers, enabled from the start, with no Discard and no word of unsaved changes.
+   * offers, there from the start, with no Discard and no word of unsaved changes.
    */
   action?: boolean
 }
 
 /**
- * Save and Discard for the surrounding form. Unsaved changes are announced, and form-wide
- * errors, such as a server rejection without a field, show beside the buttons. Both buttons
- * stay disabled while the form equals its loaded values, except Save for a new record.
+ * Save and Discard for the surrounding form. They are there once there is something to save or
+ * to discard: while the form equals its loaded values it shows neither, except Save for a new
+ * record. Unsaved changes are announced, and form-wide errors, such as a server rejection
+ * without a field, show beside the buttons.
  */
 export function FormActions<Value extends string = string>({
   saveLabel,
@@ -60,23 +61,25 @@ export function FormActions<Value extends string = string>({
   const changed = useSelector(form.store, (state) => !state.isDefaultValue)
   const submitting = useSelector(form.store, (state) => state.isSubmitting)
   const formError = useSelector(form.store, (state) => firstMessage(state.errors))
+  const saveShown = changed || isNew || action
+  const said = formError ?? (changed && !action ? messages.unsavedChanges : null)
   const save = (button: HTMLElement) =>
     void submitForm(form, button.closest('form') ?? document, messages.saveFailed)
 
   return (
-    <div className={styles.root}>
+    <div
+      className={styles.root}
+      // With nothing to show it takes no room, and still announces what comes.
+      data-empty={!saveShown && !said ? '' : undefined}
+    >
       <p className={styles.status} role="status">
-        {formError ? (
-          <span className={styles.error}>{formError}</span>
-        ) : changed && !action ? (
-          messages.unsavedChanges
-        ) : null}
+        {formError ? <span className={styles.error}>{formError}</span> : said}
       </p>
-      {!action && (
+      {!action && changed && (
         <Button
           variant="ghost"
           intent="neutral"
-          disabled={!changed || submitting}
+          disabled={submitting}
           onClick={() => {
             form.reset()
             // Back to the record as loaded, with its issues.
@@ -86,7 +89,7 @@ export function FormActions<Value extends string = string>({
           {messages.discard}
         </Button>
       )}
-      {saveChoice ? (
+      {!saveShown ? null : saveChoice ? (
         <SplitButton
           options={saveChoice.options}
           value={saveChoice.value}
@@ -97,11 +100,7 @@ export function FormActions<Value extends string = string>({
           onClick={(_, event) => save(event.currentTarget)}
         />
       ) : (
-        <Button
-          disabled={!changed && !isNew && !action}
-          loading={submitting}
-          onClick={(event) => save(event.currentTarget)}
-        >
+        <Button loading={submitting} onClick={(event) => save(event.currentTarget)}>
           {submitting && <Spinner data-icon="inline-start" />}
           {saveLabel ?? messages.save}
         </Button>
