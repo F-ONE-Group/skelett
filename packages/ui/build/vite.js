@@ -1,6 +1,7 @@
 import postcssGlobalData from '@csstools/postcss-global-data'
 import babel from '@rolldown/plugin-babel'
 import { reactCompilerPreset } from '@vitejs/plugin-react'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import postcssCustomMedia from 'postcss-custom-media'
 import { appearanceScript } from './appearanceScript.js'
@@ -40,13 +41,29 @@ const dependencies = [
   '@base-ui/react/toggle-group',
   '@base-ui/react/tooltip',
   '@base-ui/react/use-render',
+  '@tanstack/react-form',
   'leaflet',
 ]
 
+// What only an app that takes that entry has installed, the queries' and the router's: named
+// where it is there for Skelett to import.
+const fromHere = createRequire(import.meta.url)
+const optionalDependencies = ['@tanstack/query-core', '@tanstack/react-router'].filter(
+  (dependency) => {
+    try {
+      fromHere.resolve(dependency)
+      return true
+    } catch {
+      return false
+    }
+  },
+)
+
 // Skelett's sources, wherever the package is: Vite names a file with forward slashes, and Babel,
-// which is handed the same pattern, with the machine's own.
+// which is handed the same pattern, with the machine's own. A dev server names a .ts file of a
+// package with a query after it, its version.
 const ownSources = new RegExp(
-  `^${sources.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('/', '[/\\\\]')}.*\\.tsx?$`,
+  `^${sources.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('/', '[/\\\\]')}.*\\.tsx?(?:$|\\?)`,
 )
 
 /**
@@ -73,7 +90,9 @@ export function skelett() {
         },
         optimizeDeps: {
           exclude: ['@f-one/skelett'],
-          include: dependencies.map((dependency) => `@f-one/skelett > ${dependency}`),
+          include: [...dependencies, ...optionalDependencies].map(
+            (dependency) => `@f-one/skelett > ${dependency}`,
+          ),
         },
         css: {
           postcss: {

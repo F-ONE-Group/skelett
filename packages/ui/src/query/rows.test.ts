@@ -58,6 +58,29 @@ test('a text filter contains its text or equals it, in any case and without its 
   )
 })
 
+test('what a person types is found as written: %, _ and \\ stand for themselves', () => {
+  assert.deepEqual(
+    filtersOf({
+      search: '100%',
+      columns: ['customer'],
+      filters: [
+        { kind: 'text', column: 'number', operator: 'equals', value: 'A_1' },
+        { kind: 'text', column: 'customer', operator: 'contains', value: 'abc\\' },
+      ],
+    }),
+    [
+      { kind: 'comparison', field: 'number', operator: 'ilike', value: 'A\\_1' },
+      { kind: 'comparison', field: 'customer', operator: 'ilike', value: '%abc\\\\%' },
+      {
+        kind: 'any',
+        comparisons: [
+          { kind: 'comparison', field: 'customer', operator: 'ilike', value: '%100\\%%' },
+        ],
+      },
+    ],
+  )
+})
+
 test('a number filter includes both ends, and an open end asks nothing', () => {
   assert.deepEqual(
     filtersOf({ filters: [{ kind: 'number', column: 'weight', min: 0, max: 12.5 }] }),

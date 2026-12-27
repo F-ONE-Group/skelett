@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-form'
-import { use } from 'react'
+import { use, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AfterActionContext } from '../ui/components/action-group'
 import { Button } from '../ui/components/button'
@@ -49,10 +49,11 @@ export interface FormDialogProps {
  * one where the page behind stays in use, opens in a Sheet; fields saved with the record stay
  * inline on its page.
  *
- * It is the form's element too, so Enter in a field sends it. While it is sent the dialog
- * cannot be closed. What was refused shows on its fields, and what belongs to no field above
- * the buttons; the dialog stays open to put it right. Once sent, the page is read again where
- * the app says how (see AfterActionContext), done is said, and the dialog closes.
+ * It is the form's element too, so Enter in a field sends it. What was refused shows on its
+ * fields, and what belongs to no field above the buttons; the dialog stays open to put it
+ * right. Once sent, the page is read again where the app says how (see AfterActionContext),
+ * done is said, and the dialog closes. From sending it until then the dialog cannot be closed
+ * or sent again.
  *
  * Mount it while it is open, in a component of its own that makes the form, so each opening
  * starts a fresh one.
@@ -75,15 +76,30 @@ export function FormDialog({
   const submitting = useSelector(form.store, (state) => state.isSubmitting)
   const formError = useSelector(form.store, (state) => firstMessage(state.errors))
 
+  // From the click until the dialog closes: the form being sent, then the page being read again.
+  const [sending, setSending] = useState(false)
+  const busy = sending || submitting
+
   const submit = async (element: HTMLFormElement) => {
-    if (!(await submitForm(form, element, messages.formActions.saveFailed))) return
-    await afterAction?.()
-    if (done) toast.add({ title: done, intent: 'success' })
-    onClose()
+    if (busy) return
+    setSending(true)
+    try {
+      if (!(await submitForm(form, element, messages.formActions.saveFailed))) return
+      try {
+        await afterAction?.()
+      } finally {
+        // Sent it is, whatever became of reading the page again, which a page that could not
+        // be read says itself.
+        if (done) toast.add({ title: done, intent: 'success' })
+        onClose()
+      }
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !submitting && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent size={size}>
         <form
           noValidate
@@ -103,11 +119,11 @@ export function FormDialog({
           {formError && <Notice intent="danger" title={formError} />}
           <DialogFooter>
             {actions}
-            <Button type="button" variant="outline" disabled={submitting} onClick={onClose}>
+            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
               {cancelLabel ?? messages.formDialog.cancel}
             </Button>
-            <Button type="submit" loading={submitting}>
-              {submitting && <Spinner data-icon="inline-start" />}
+            <Button type="submit" loading={busy}>
+              {busy && <Spinner data-icon="inline-start" />}
               {submitLabel}
             </Button>
           </DialogFooter>
