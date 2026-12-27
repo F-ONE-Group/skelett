@@ -44,7 +44,7 @@
     "format:check": "oxfmt --check",
     "test": "node --test 'src/**/*.test.ts'",
     "guide": "node guide/guide.js",
-    "prepack": "node guide/guide.js",
+    "prepack": "node guide/guide.js && node -e \"fs.copyFileSync('../../README.md', 'README.md')\"",
     "storybook": "storybook dev -p 6007",
     "build-storybook": "storybook build"
   },

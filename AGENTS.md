@@ -4,7 +4,7 @@ skelett is what the apps are made of: packages an app depends on, so that what t
 
 ## packages
 
-each package is a folder of `packages` and complete in it: its manifest, its tooling and its checks are there and are run from there. the repository's folder holds what the packages share and nothing that is installed or run: these instructions, the map, the licence, and how text is checked out and edited. a package for another side of an app, such as its backend, goes beside the others, in its own language and with its own tooling, and no package an app depends on imports another.
+each package is a folder of `packages` and complete in it: its manifest, its tooling and its checks are there and are run from there. the repository's folder holds what the packages share and nothing that is installed or run: these instructions, the readme and its picture, the map, the licence, and how text is checked out and edited. a package for another side of an app, such as its backend, goes beside the others, in its own language and with its own tooling, and no package an app depends on imports another.
 
 - `packages/ui`: `@f-one/skelett`, for npm. what the apps' pages are made of.
 - `packages/backend`: `skelett`, for python. what the apps' backends are made of, for litestar, sqlalchemy and postgres.
@@ -12,7 +12,7 @@ each package is a folder of `packages` and complete in it: its manifest, its too
 
 ## coding guidelines
 
-- do not write or modify readmes
+- the repository has one readme, `README.md`: its front page, and the packages' page on npm and on pypi, which take it as they are packed. it says what skelett is, in a screen, and holds the prompt an app's agent is given. it stays that short: what a package does is said here and in its guide, and no package gets a readme of its own.
 - an app may take a new version without changing its own code: a change that breaks an app is made together with the apps that use it.
 
 ## `packages/ui`
@@ -89,13 +89,14 @@ the reference app: a register of customers, with a backend in `backend` and page
 - it is an example and a test, and no product: it gets no feature skelett does not need shown.
 - its code is what an app's agent copies: it is written as an app's own is, takes skelett as an app does (`frontend` as the packed package, `backend` by path), and uses nothing of either package that an app could not.
 - a part added to skelett is used here in the same change, and what is clumsy to use here is changed in skelett, not worked around here.
+- its architecture is a map of its own, `packages/reference/tomography.yaml`, and the one an app starts from: an app's layers as an app sees them, where skelett is a package, with what each may import, what its files are called, and which libraries stay out of it. tomography checks the reference against it from `packages/reference`. the repository's map has the same folders as a zone, for which part of skelett each layer takes: a layer that is added or moved changes both.
 - backend, from `packages/reference/backend`: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`, `uv run pytest`, on the postgres of `packages/backend/compose.yaml`. `uv run alembic revision --autogenerate -m "…"` writes a revision.
 - frontend, from `packages/reference/frontend`: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`. it installs `packages/ui` as packed files, a copy: `npm run skelett` takes it again after a change there.
 - the browser test, `npm run e2e` from `frontend`, clicks through the built app against the backend's app for it, `app/e2e.py` (`uv run litestar --app app.e2e:app run --port 8011` from `backend`): the app with two people, a few customers and an outbox that shows anybody what it would have mailed. what an app deploys is `app/app.py`, which has none of these and no setting that adds them: what is for trying an app out is a start of its own, not a setting of the deployed one.
 
 ## modules
 
-each folder named here is one module. it may import itself and what's listed here, nothing else. the map, `tomography.yaml` in the repository's folder, declares this for every package, each a zone of its own, and tomography checks the code against it: `tomography check`, from anywhere in the repository. the check passes without a baseline: fix a new error, do not excuse it.
+each folder named here is one module. it may import itself and what's listed here, nothing else. the map, `tomography.yaml` in the repository's folder, declares this for every package, each a zone of its own, and tomography checks the code against it: `npx @f-one/tomography check` from the repository's folder, and from `packages/reference` against the reference's own map. ci runs both. the check passes without a baseline: fix a new error, do not excuse it.
 
 ### `packages/ui`
 

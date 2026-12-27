@@ -13,7 +13,9 @@
 # A file's case says what it is: a component is Pascal case, a hook or plain code is camel case.
 #
 # The reference app is an app made of the other two, and has an app's layers in both halves: the
-# one zone that imports another, the backend's, as an app does.
+# one zone that imports another, the backend's, as an app does. Here is which part of skelett each
+# of its layers takes. Its layers as an app sees them, where skelett is a package, are a map of its
+# own, packages/reference/tomography.yaml, which an app starts from.
 #
 # The backend is parts an app takes one by one, each a folder of the package skelett: an app
 # imports a part by its module, skelett.api, and reaches into no file of it. A part is listed
