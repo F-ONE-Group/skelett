@@ -8,24 +8,30 @@ from pydantic import Field
 
 from skelett.api import ApiSchema
 
+# A view is as large as a grid makes one, and no larger: a column's id, a text a person
+# types into a search or a filter, and how many of each a grid has.
+_Column = Annotated[str, Field(max_length=100)]
+_Typed = Annotated[str, Field(max_length=200)]
+_MANY = 200
+
 
 class GridSortSchema(ApiSchema):
-    column: str
+    column: _Column
     descending: bool
 
 
 class GridTextFilterSchema(ApiSchema):
     kind: Literal["text"]
-    column: str
+    column: _Column
     operator: Literal["contains", "equals"]
-    value: str
+    value: _Typed
 
 
 class GridNumberFilterSchema(ApiSchema):
     """Values from min to max, both included; an open end is None."""
 
     kind: Literal["number"]
-    column: str
+    column: _Column
     min: float | None
     max: float | None
 
@@ -35,7 +41,7 @@ class GridDateFilterSchema(ApiSchema):
     where the user is."""
 
     kind: Literal["date"]
-    column: str
+    column: _Column
     start: datetime.date | None
     end: datetime.date | None
 
@@ -44,13 +50,13 @@ class GridEnumFilterSchema(ApiSchema):
     """Any of the values."""
 
     kind: Literal["enum"]
-    column: str
-    values: list[str]
+    column: _Column
+    values: list[_Typed] = Field(max_length=_MANY)
 
 
 class GridBooleanFilterSchema(ApiSchema):
     kind: Literal["boolean"]
-    column: str
+    column: _Column
     value: bool
 
 
@@ -68,11 +74,11 @@ class GridViewConfigSchema(ApiSchema):
     """What a view shows. Columns are by id; the grid drops those it no longer has."""
 
     # The visible columns, in their order.
-    columns: list[str]
+    columns: list[_Column] = Field(max_length=_MANY)
     sort: GridSortSchema | None
-    search: str
+    search: _Typed
     # At most one per column.
-    filters: list[GridFilterSchema]
+    filters: list[GridFilterSchema] = Field(max_length=_MANY)
 
 
 class GridViewDocument(ApiSchema):

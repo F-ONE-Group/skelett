@@ -1,8 +1,13 @@
 """How the API refuses a request, as the pages read it."""
 
+import logging
+
 import pytest
+from litestar import Litestar, post
+from litestar.testing import AsyncTestClient
 from sqlalchemy.orm.exc import StaleDataError
 
+from skelett.api import log_unexpected_error, refusal_handlers
 from skelett.database import BaseRepo
 from skelett.testing import Client, sign_in
 
@@ -99,6 +104,60 @@ def test_the_second_of_two_who_opened_a_record_is_told_and_overwrites_nothing() 
     tests.with_app(test)
 
 
+def test_a_save_of_a_record_removed_since_it_was_read_does_not_make_it_again() -> None:
+    async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
+        # A new record's page read none, and says so.
+        made = await client.put(
+            "/items/item_aaaaaaaaaa", json={**_ITEM, "revision": None}
+        )
+        assert made.status_code == 200, made.text
+        opened = made.json()
+        assert opened["revision"] == 1
+
+        # Somebody else removes it while it is open.
+        async with BaseRepo.open() as repo:
+            await repo.delete(await repo.session.get_one(ItemModel, "item_aaaaaaaaaa"))
+            await repo.commit()
+        late = await client.put(
+            "/items/item_aaaaaaaaaa", json={**opened, "note": "Late"}
+        )
+        assert (late.status_code, late.json()["code"]) == (409, "stale")
+        assert (await client.get("/items/item_aaaaaaaaaa")).status_code == 404
+
+    tests.with_app(test)
+
+
+def test_a_save_that_read_no_record_overwrites_none() -> None:
+    async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
+        await client.put("/items/item_aaaaaaaaaa", json={**_ITEM, "note": "Kept"})
+        # A page that made the same id, or one that sends its first save twice.
+        for unread in [{**_ITEM, "revision": None}, _ITEM]:
+            again = await client.put("/items/item_aaaaaaaaaa", json=unread)
+            assert (again.status_code, again.json()["code"]) == (409, "stale")
+        assert (await client.get("/items/item_aaaaaaaaaa")).json()["note"] == "Kept"
+
+    tests.with_app(test)
+
+
+def test_what_is_no_id_of_the_record_s_is_not_found() -> None:
+    async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
+        for no_id in [
+            "item_" + "a" * 20,
+            "item_aaaa",
+            "acct_aaaaaaaaaa",
+            "item_aaaaaaaaa!",
+            "itemaaaaaaaaaaa",
+        ]:
+            refused = await client.put(f"/items/{no_id}", json={**_ITEM, "id": no_id})
+            assert refused.status_code == 404, (no_id, refused.text)
+            assert (await client.get(f"/items/{no_id}")).status_code == 404
+
+    tests.with_app(test)
+
+
 def test_a_save_overtaken_between_its_read_and_its_write_is_refused() -> None:
     async def test(client: Client) -> None:
         await sign_in(client, access, ItemPermission.READ, ItemPermission.WRITE)
@@ -125,5 +184,53 @@ def test_a_name_another_record_has_conflicts() -> None:
         )
         assert taken.status_code == 409
         assert taken.json()["detail"] == "Conflicts with stored data"
+
+    tests.with_app(test)
+
+
+def test_what_the_database_refuses_of_the_app_s_own_doing_is_logged() -> None:
+    """A name another record has is the caller's to change. A row the operation
+    left a value out of is the app's fault, whatever the caller is answered."""
+
+    @post("/taken", status_code=204)
+    async def take_a_name() -> None:
+        async with BaseRepo.open() as repo:
+            repo.add(ItemModel(id="item_bbbbbbbbbb", name="Pallet"))
+            await repo.commit()
+
+    @post("/forgotten", status_code=204)
+    async def forget_the_name() -> None:
+        async with BaseRepo.open() as repo:
+            repo.add(ItemModel(id="item_cccccccccc"))
+            await repo.commit()
+
+    faulty = Litestar(
+        route_handlers=[take_a_name, forget_the_name],
+        exception_handlers=refusal_handlers,
+        after_exception=[log_unexpected_error],
+    )
+    logged: list[logging.LogRecord] = []
+
+    class Kept(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            logged.append(record)
+
+    async def test(client: Client) -> None:
+        await sign_in(client, access, ItemPermission.WRITE)
+        await client.put("/items/item_aaaaaaaaaa", json=_ITEM)
+        async with AsyncTestClient(app=faulty) as other:
+            kept = Kept(level=logging.ERROR)
+            logging.getLogger("skelett.api").addHandler(kept)
+            try:
+                taken = await other.post("/taken")
+                assert taken.status_code == 409, taken.text
+                assert logged == []
+                forgotten = await other.post("/forgotten")
+                assert forgotten.status_code == 409, forgotten.text
+                assert [record.getMessage() for record in logged] == [
+                    "Unexpected error in forget_the_name"
+                ]
+            finally:
+                logging.getLogger("skelett.api").removeHandler(kept)
 
     tests.with_app(test)

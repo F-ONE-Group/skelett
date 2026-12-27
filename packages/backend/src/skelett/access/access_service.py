@@ -61,8 +61,9 @@ class AccessService:
     @staticmethod
     def login_of(written: str) -> str:
         """What an account signs in with, as it is stored: trimmed and without regard
-        to case, so Ann@x.com and ann@x.com are one account."""
-        return written.strip().casefold()
+        to case, so Ann@x.com and ann@x.com are one account. In lower case and no
+        further: what is mailed to it has to reach the address as it was written."""
+        return written.strip().lower()
 
     # Accounts
 

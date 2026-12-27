@@ -49,6 +49,55 @@ def test_a_customer_is_saved_listed_changed_and_removed_with_its_history() -> No
     tests.with_app(test)
 
 
+def test_a_save_of_a_customer_removed_since_it_was_read_does_not_make_it_again() -> (
+    None
+):
+    async def test(client: Client) -> None:
+        await sign_in(client, access, *CustomerPermission)
+        # A new customer's page read none, and says so.
+        made = await client.put(
+            f"/api/customers/{_ID}", json={**_CUSTOMER, "revision": None}
+        )
+        assert made.status_code == 200, made.text
+        opened = made.json()
+        assert opened["revision"] == 1
+
+        # Its first save sent twice finds the customer stored.
+        twice = await client.put(
+            f"/api/customers/{_ID}", json={**_CUSTOMER, "revision": None}
+        )
+        assert (twice.status_code, twice.json()["code"]) == (409, "stale")
+
+        # Somebody else removes it while this page has it open.
+        assert (await client.delete(f"/api/customers/{_ID}")).status_code == 204
+        late = await client.put(
+            f"/api/customers/{_ID}", json={**opened, "city": "Graz"}
+        )
+        assert (late.status_code, late.json()["code"]) == (409, "stale")
+        assert (await client.get(f"/api/customers/{_ID}")).status_code == 404
+        history = (await client.get(f"/api/customers/{_ID}/history")).json()
+        assert [entry["event"] for entry in history] == [
+            "customer.deleted",
+            "customer.created",
+        ]
+
+    tests.with_app(test)
+
+
+def test_a_customer_is_stored_under_a_customer_s_id_and_no_other() -> None:
+    async def test(client: Client) -> None:
+        await sign_in(client, access, *CustomerPermission)
+        for no_id in ["cust_" + "a" * 20, "cust_aaaa", "acct_zzzzzzzzzz"]:
+            refused = await client.put(
+                f"/api/customers/{no_id}", json={**_CUSTOMER, "id": no_id}
+            )
+            assert refused.status_code == 404, (no_id, refused.text)
+        rows = (await client.post("/api/customers/rows", json=_ROWS)).json()["rows"]
+        assert rows == []
+
+    tests.with_app(test)
+
+
 def test_a_viewer_reads_and_changes_nothing() -> None:
     async def test(client: Client) -> None:
         await sign_in(client, access, *CustomerPermission, login="admin@example.test")
@@ -85,5 +134,20 @@ def test_what_a_form_sent_wrong_comes_back_on_its_fields() -> None:
             f"/api/customers/{_ID}", json={**_CUSTOMER, "isActive": False}
         )
         assert refused.json()["extra"][0]["path"] == ["creditLimit"]
+
+        # A name of nothing but spaces is no name, and none is stored.
+        blank = await client.put(
+            f"/api/customers/{_ID}", json={**_CUSTOMER, "name": " "}
+        )
+        assert blank.status_code == 400, blank.text
+        assert blank.json()["extra"] == [
+            {"path": ["name"], "message": "Required", "code": "required"}
+        ]
+        assert (await client.get(f"/api/customers/{_ID}")).status_code == 404
+        # The spaces around a name are not part of it.
+        saved = await client.put(
+            f"/api/customers/{_ID}", json={**_CUSTOMER, "name": " Huber Logistik "}
+        )
+        assert saved.json()["name"] == "Huber Logistik"
 
     tests.with_app(test)

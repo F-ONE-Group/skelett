@@ -1,4 +1,5 @@
-"""What the app starts with where it is asked to: two people, and a few customers."""
+"""What the browser test's app starts with (app/e2e.py): two people, and a few
+customers."""
 
 from decimal import Decimal
 

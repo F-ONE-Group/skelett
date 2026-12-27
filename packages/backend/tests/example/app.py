@@ -27,7 +27,7 @@ from skelett.accounts import (
 from skelett.api import ApiSchema, Refused, same_revision
 from skelett.app import create_app
 from skelett.audit import AuditEntrySchema, AuditRepo, record, watch, watch_access
-from skelett.database import BaseRepo, connect
+from skelett.database import BaseRepo, connect, is_id
 from skelett.rows import RowPageRepo, RowPageRequest
 
 from .models import ItemModel, metadata
@@ -92,11 +92,20 @@ accounts = Accounts(
 
 watch(ItemModel, "item", label="name")
 watch_access()
+# Who asked for which link, and that it was followed.
+watch(
+    AccountLinkModel,
+    "account_link",
+    label="login",
+    parent=("account", "account_id"),
+    left_out={"token_hash"},
+)
 
 
 class ItemDocument(ApiSchema):
     id: str
-    revision: int = 1
+    # As it was read; None from a page that read none, as a new item's did.
+    revision: int | None = None
     name: str = Field(min_length=1, max_length=200)
     note: str | None = Field(default=None, max_length=200)
     price: Decimal | None = None
@@ -140,15 +149,16 @@ async def get_item(item_id: str) -> ItemDocument:
 
 @put("/items/{item_id:str}", opt=requires(ItemPermission.WRITE))
 async def save_item(item_id: str, data: ItemDocument) -> ItemDocument:
+    if not is_id(ItemModel, item_id):
+        raise NotFoundException()
     if data.name == "Forbidden":
         raise Refused("Not as it is.", {"name": "Taken by the house"})
     async with BaseRepo.open() as repo:
         item = await repo.session.get(ItemModel, item_id)
+        same_revision(None if item is None else item.revision, data.revision)
         if item is None:
             item = ItemModel(id=item_id)
             repo.add(item)
-        else:
-            same_revision(item.revision, data.revision)
         item.name, item.note = data.name, data.note
         item.price, item.due_on = data.price, data.due_on
         await repo.commit()

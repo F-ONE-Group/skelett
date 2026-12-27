@@ -5,11 +5,13 @@ from dataclasses import dataclass
 from typing import Any
 
 from litestar import Controller, Request, Response, delete, get, post, put
+from litestar.background_tasks import BackgroundTask
 from litestar.exceptions import ImproperlyConfiguredException, NotFoundException
 from litestar.status_codes import HTTP_204_NO_CONTENT, HTTP_429_TOO_MANY_REQUESTS
-from sqlalchemy import select, update
+from sqlalchemy import select
 
 from skelett.access import (
+    EVERYTHING,
     PUBLIC,
     SIGNED_IN,
     Access,
@@ -17,6 +19,7 @@ from skelett.access import (
     AccessService,
     AccountModel,
     Attempts,
+    GrantModel,
     Permission,
     RoleModel,
     SessionDocument,
@@ -132,11 +135,17 @@ class Accounts:
     the route answers with its token, and the people's page shows the link. Whoever is
     handed a link can follow it, so they are trusted as whoever sets a first password
     is. A link asked for any other way is told to nobody: it is mailed by send where
-    there is one, and written to the log where there is none.
+    there is one, and where there is none the log says that it was made, and not its
+    token, so it opens nothing.
+
+    A link is a row of AccountLinkModel, and an app whose audit trail says who was
+    given what watches it: who asked for which link is on the trail then, and that it
+    was followed.
 
     Under /accounts are the routes of the page that manages people, for whoever holds
-    AccountPermission, and under /account-links what a person does about their own
-    account: asking for a link, and following one."""
+    AccountPermission everywhere, whatever the app says a request is about: an
+    account is of no scope. Under /account-links is what a person does about their
+    own account: asking for a link, and following one."""
 
     def __init__(
         self,
@@ -164,15 +173,15 @@ class Accounts:
 
     async def mail(self, link: AccountLink) -> None:
         """Mails the link, by the app's send. An app that hands links over and has
-        no send writes it to its log, where whoever runs the app reads it."""
+        no send says in its log that the link was made, and never its token: whoever
+        reads the log follows nobody's link."""
         if self.send is not None:
             await self.send(link)
         elif self.hand_over:
             log.warning(
-                "Not mailed, as the app hands links over: a link for %s (%s), token %s",
+                "Not mailed, as the app hands links over: a link for %s (%s)",
                 link.login,
                 link.purpose,
-                link.token,
             )
         else:
             raise ImproperlyConfiguredException(
@@ -233,16 +242,17 @@ class Accounts:
         followed, as a list of open invitations does."""
         address = AccessService.login_of(login)
         now = ClockPort.now()
-        await repo.session.execute(
-            update(AccountLinkModel)
-            .where(
+        # Row by row, as every link is used up: what watches the links sees it.
+        replaced = await repo.session.scalars(
+            select(AccountLinkModel).where(
                 AccountLinkModel.purpose == purpose,
                 AccountLinkModel.login == address,
                 AccountLinkModel.scope.is_not_distinct_from(scope),
                 AccountLinkModel.used_at.is_(None),
             )
-            .values(used_at=now)
         )
+        for before in replaced:
+            before.used_at = now
         token = RandomPort.token(_TOKEN_LENGTH)
         expires_at = now + (lifetime or self.link_lifetime)
         called = name.strip() if name else None
@@ -316,9 +326,13 @@ class Accounts:
     ) -> tuple[AccountLinkModel, AccountModel | None]:
         """The link the token is of, while it opens anything, and the account it is
         about, where there is one by now: not used, not run out, not a locked
-        account's, and not to an address that has become another account's.
-        to_follow holds it until the transaction ends, so that of two who follow it
-        at once the second finds it used."""
+        account's, and not to an address that has become another account's. A link
+        about an account opens nothing once the account's owner has chosen a
+        password since it was made, so whoever asked for it as them is out with the
+        password they knew; and a link to a password opens nothing once the address
+        it was mailed to is the account's no more. to_follow holds it until the
+        transaction ends, so that of two who follow it at once the second finds it
+        used."""
         found_by_token = select(AccountLinkModel).where(
             AccountLinkModel.token_hash == digest(token)
         )
@@ -343,6 +357,11 @@ class Accounts:
             # A new login that another account took meanwhile.
             taken = of_address is not None and of_address.id != found.account_id
             if account is None or (found.purpose == "login" and taken):
+                raise refusal
+            chosen_at = account.password_changed_at
+            if chosen_at is not None and found.created_at < chosen_at:
+                raise refusal
+            if found.purpose == "password" and found.login != account.login:
                 raise refusal
         if account is not None and account.locked_at is not None:
             raise refusal
@@ -391,15 +410,16 @@ class Accounts:
             before = account.login
             account.login = link.login
             # Another address asked for before is theirs no more to take.
-            await repo.session.execute(
-                update(AccountLinkModel)
-                .where(
+            others = await repo.session.scalars(
+                select(AccountLinkModel).where(
                     AccountLinkModel.purpose == "login",
                     AccountLinkModel.account_id == account.id,
+                    AccountLinkModel.id != link.id,
                     AccountLinkModel.used_at.is_(None),
                 )
-                .values(used_at=ClockPort.now())
             )
+            for other in others:
+                other.used_at = ClockPort.now()
         if asks_password and password:
             await service.set_password(account, password, by_its_owner=True)
             await repo.end_sessions(account.id)
@@ -438,6 +458,44 @@ async def _document(repo: AccessRepo, account: AccountModel) -> AccountDocument:
     )
 
 
+def _everywhere(_: Any) -> None:
+    """What a request of the people's page is about: no scope, as an account is of
+    none."""
+
+
+# Held everywhere, whatever the app says a request is about: who holds them in a scope
+# looks after the people of that scope on a page of the app's own.
+_READ = requires(AccountPermission.READ, scope=_everywhere)
+_MANAGE = requires(AccountPermission.MANAGE, scope=_everywhere)
+
+
+async def _known_roles(repo: AccessRepo, role_ids: Sequence[str]) -> None:
+    """Refuses, on its field, a role that is none."""
+    known = await repo.session.scalars(
+        select(RoleModel.id).where(RoleModel.id.in_(role_ids))
+    )
+    if set(role_ids) - set(known):
+        raise Refused("There is no such role.", {"roleIds": "No such role"})
+
+
+async def _looked_after(repo: AccessRepo) -> bool:
+    """Whether anybody looks after people: an account that is not locked holds
+    AccountPermission.MANAGE everywhere."""
+    found = await repo.session.scalar(
+        select(GrantModel.id)
+        .join(RoleModel, RoleModel.id == GrantModel.role_id)
+        .join(AccountModel, AccountModel.id == GrantModel.account_id)
+        .where(
+            GrantModel.scope.is_(None),
+            AccountModel.locked_at.is_(None),
+            RoleModel.permissions.contains([EVERYTHING])
+            | RoleModel.permissions.contains([str(AccountPermission.MANAGE)]),
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
 def _accounts_controller(accounts: Accounts) -> type[Controller]:
     access = accounts.access
 
@@ -452,7 +510,7 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
 
         path = "/accounts"
         tags = ("accounts",)
-        opt = requires(AccountPermission.READ)
+        opt = _READ
 
         @post("/rows", status_code=200)
         async def list_account_rows(self, data: RowPageRequest) -> AccountRowPage:
@@ -490,13 +548,15 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
             async with AccessRepo.open() as repo:
                 return [_invitation(link) for link in await accounts.invitations(repo)]
 
-        @post(opt=requires(AccountPermission.MANAGE))
+        @post(opt=_MANAGE)
         async def invite(self, data: InvitationRequest) -> InvitationDocument:
             """Mails the address a link that makes its account once it is followed,
             with a password its owner chooses then and the roles named here. 400 on
-            the login where it has an account already. Where the app hands links
-            over, the answer has the link's token."""
+            the login where it has an account already, and on the roles where one
+            is none. Where the app hands links over, the answer has the link's
+            token."""
             async with AccessRepo.open() as repo:
+                await _known_roles(repo, data.role_ids)
                 login = AccessService.login_of(data.login)
                 if await repo.account_by_login(login) is not None:
                     raise Refused(
@@ -514,7 +574,7 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
 
         @delete(
             "/invitations/{invitation_id:str}",
-            opt=requires(AccountPermission.MANAGE),
+            opt=_MANAGE,
         )
         async def withdraw_invitation(self, invitation_id: str) -> None:
             """The invitation's link opens nothing any more."""
@@ -529,13 +589,15 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
                 await accounts.take_back(repo, found[0])
                 await repo.commit()
 
-        @put("/{account_id:str}", opt=requires(AccountPermission.MANAGE))
+        @put("/{account_id:str}", opt=_MANAGE)
         async def save_account(
             self, request: SignedInRequest, account_id: str, data: AccountSaveRequest
         ) -> AccountDocument:
             """The account's name, whether it is locked, and the roles it holds
             everywhere, as given. A locked account signs in no more, and whoever is
-            signed in as it is signed out. Nobody locks themselves out."""
+            signed in as it is signed out. Nobody locks themselves out, and nobody
+            takes away the last role by which somebody looks after people: 400, on
+            the roles, as for a role that is none."""
             async with AccessRepo.open() as repo:
                 service = access.service(repo)
                 account = await stored(repo, account_id)
@@ -544,20 +606,28 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
                         "You cannot lock your own account.",
                         {"isLocked": "This is your own account"},
                     )
-                account.name = data.name.strip()
-                if data.is_locked and account.locked_at is None:
-                    await service.lock(account)
-                elif not data.is_locked:
-                    account.locked_at = None
+                await _known_roles(repo, data.role_ids)
                 held = {
                     grant.role_id
                     for grant in await repo.grants(account.id)
                     if grant.scope is None
                 }
+                taken = held - set(data.role_ids)
+                looked_after = bool(taken) and await _looked_after(repo)
+                account.name = data.name.strip()
+                if data.is_locked and account.locked_at is None:
+                    await service.lock(account)
+                elif not data.is_locked:
+                    account.locked_at = None
                 for role_id in set(data.role_ids) - held:
                     await service.grant(account.id, role_id)
-                for role_id in held - set(data.role_ids):
+                for role_id in taken:
                     await service.take_away(account.id, role_id)
+                if looked_after and not await _looked_after(repo):
+                    raise Refused(
+                        "Somebody has to look after people.",
+                        {"roleIds": "Nobody else looks after people"},
+                    )
                 document = await _document(repo, account)
                 await repo.commit()
                 return document
@@ -565,7 +635,7 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
         @post(
             "/{account_id:str}/link",
             status_code=200,
-            opt=requires(AccountPermission.MANAGE),
+            opt=_MANAGE,
         )
         async def send_link(self, account_id: str) -> HandedLinkDocument:
             """Mails the account's owner a link to choose a password by: a new one, or
@@ -612,6 +682,13 @@ def _links_controller(accounts: Accounts) -> type[Controller]:
         except Exception:
             log.exception("A link could not be mailed")
 
+    def answered(link: AccountLink | None) -> Response[None]:
+        """The answer to whoever asked signed out, given before the link is mailed:
+        how long a mail takes tells who has an account no more than the answer."""
+        return Response(
+            None, status_code=HTTP_204_NO_CONTENT, background=BackgroundTask(mail, link)
+        )
+
     class AccountLinksController(Controller):
         """What a person without a session does about their account."""
 
@@ -622,7 +699,7 @@ def _links_controller(accounts: Accounts) -> type[Controller]:
         @post(status_code=204)
         async def ask_for_link(
             self, request: Request[Any, Any, Any], data: LinkRequest
-        ) -> None:
+        ) -> Response[None]:
             """Mails a link to choose a new password by, where the login is an
             account's that is not locked. Answered alike where it is nobody's, so the
             answer does not tell who has an account. 429 after too many."""
@@ -637,7 +714,7 @@ def _links_controller(accounts: Accounts) -> type[Controller]:
                         repo, "password", account.login, account=account
                     )
                     await repo.commit()
-            await mail(link)
+            return answered(link)
 
         @post("/login", status_code=204, opt=SIGNED_IN)
         async def ask_for_login(
@@ -680,7 +757,7 @@ def _links_controller(accounts: Accounts) -> type[Controller]:
             @post("/sign-up", status_code=204)
             async def sign_up(
                 self, request: Request[Any, Any, Any], data: SignUpRequest
-            ) -> None:
+            ) -> Response[None]:
                 """Mails the address a link that makes the caller's account once it is
                 followed, with a password they choose then. Where the login has an
                 account already, its owner is mailed a link to a new password
@@ -701,7 +778,7 @@ def _links_controller(accounts: Accounts) -> type[Controller]:
                     else:
                         link = None
                     await repo.commit()
-                await mail(link)
+                return answered(link)
 
         @get("/{token:str}")
         async def get_link(self, token: str) -> LinkDocument:

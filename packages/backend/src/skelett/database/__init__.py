@@ -11,6 +11,7 @@ from skelett.database.base import (
     enum_values,
     id_column,
     id_prefix,
+    is_id,
 )
 from skelett.database.base_repo import BaseRepo
 from skelett.database.engine import connect, session_factory
@@ -30,6 +31,7 @@ __all__ = [
     "generate_id",
     "id_column",
     "id_prefix",
+    "is_id",
     "migrate_database",
     "run_migrations",
     "session_factory",

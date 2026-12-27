@@ -172,6 +172,18 @@ class Access:
             if config.openapi_router
             else config.path or "/schema"
         )
+
+        def describes(path: str, handler: BaseRouteHandler) -> bool:
+            """Whether the handler is one Litestar made to serve the description: at
+            its path or below, and of Litestar's own code. A route of the app's that
+            is there too, or beside it as /schemas is, says who it is for."""
+            if not described:
+                return False
+            below = described.rstrip("/") + "/"
+            return (path == described or path.startswith(below)) and str(
+                handler.fn.__module__
+            ).startswith("litestar.")
+
         unsaid: list[str] = []
         for route in app.routes:
             handlers = (
@@ -189,9 +201,7 @@ class Access:
                     and handler.http_methods == {"OPTIONS"}
                     and handler.handler_name == "options_handler"
                 )
-                if asks_what_is_allowed or (
-                    described and route.path.startswith(described)
-                ):
+                if asks_what_is_allowed or describes(route.path, handler):
                     handler.opt.update(PUBLIC)
                 else:
                     unsaid.append(f"{handler.handler_name} ({route.path})")
@@ -291,8 +301,9 @@ def _session_controller(access: Access) -> type[Controller]:
         async def change_password(
             self, request: SignedInRequest, data: PasswordChangeRequest
         ) -> None:
-            """400 for a wrong current password, on its field; 429 after too many. Their
-            other sessions end: whoever else was signed in as them is signed out."""
+            """400 for a wrong current password, on its field, and for a new one that
+            is the current one, which changes nothing; 429 after too many. Their other
+            sessions end: whoever else was signed in as them is signed out."""
             person = _person(request.user)
             async with AccessRepo.open() as repo:
                 service = access.service(repo)
@@ -312,6 +323,11 @@ def _session_controller(access: Access) -> type[Controller]:
                 if not right:
                     raise Refused(
                         "The password is wrong.", {"current": "Not your password"}
+                    )
+                if data.new == data.current:
+                    raise Refused(
+                        "Choose a password other than the one you have.",
+                        {"new": "The password you have"},
                     )
                 await service.set_password(account, data.new, by_its_owner=True)
                 await repo.end_sessions(account.id, but=person.session_id)

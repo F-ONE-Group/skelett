@@ -13,7 +13,7 @@ from sqlalchemy.orm import Mapped, MappedColumn, declared_attr, mapped_column
 from sqlalchemy.types import TypeDecorator
 from typing_extensions import TypeForm
 
-from skelett.database.id import DATABASE_ID_LENGTH, generate_id
+from skelett.database.id import DATABASE_ID_LENGTH, RANDOM_PART, generate_id
 from skelett.ports import ClockPort
 
 
@@ -32,6 +32,19 @@ def id_prefix(model: type["BaseWithTimestamps"]) -> str | None:
     """The prefix of the model's generated ids, such as "ordr"; None without an id."""
     column = model.__table__.columns.get("id")
     return None if column is None else column.info.get("id_prefix")
+
+
+def is_id(model: type["BaseWithTimestamps"], value: str) -> bool:
+    """Whether the value can be an id of the model's: its prefix, an underscore, and
+    ten of the characters ids are written in. A route that stores a new record under
+    the id its page made asks here first, and answers what is no id as it answers an
+    id nothing is stored under."""
+    prefix = id_prefix(model)
+    return (
+        prefix is not None
+        and value.startswith(f"{prefix}_")
+        and RANDOM_PART.fullmatch(value, len(prefix) + 1) is not None
+    )
 
 
 T = TypeVar("T")
@@ -94,8 +107,9 @@ class RevisionMixin:
     """A record that people edit and save whole. Its revision counts its saves: the
     record is read with it, and saved with the one it was read with (skelett.api's
     same_revision), so of two people who opened the same record the second to save is
-    told, and overwrites nothing. The database counts it on, and refuses a save that
-    another overtook between this one's read and its write."""
+    told, and overwrites nothing. A new record's page read none, and says so with
+    None. The database counts it on, and refuses a save that another overtook
+    between this one's read and its write."""
 
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 

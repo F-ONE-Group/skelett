@@ -3,17 +3,19 @@
 import datetime
 
 import pytest
+from litestar.testing import AsyncTestClient
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import DBAPIError
 
 from skelett.access import AccessRepo, Principal, acting_as
-from skelett.audit import AuditEntryModel, AuditRepo, protection
+from skelett.accounts import AccountPermission
+from skelett.audit import AuditEntryModel, AuditRepo, check_protected, protection
 from skelett.database import BaseRepo
 from skelett.ports import ClockPort
 from skelett.testing import Client, sign_in
 
 from .conftest import tests
-from .example.app import ItemPermission, access
+from .example.app import ItemPermission, access, app, mailed
 from .example.models import ItemModel
 
 _ID = "item_aaaaaaaaaa"
@@ -184,6 +186,7 @@ def test_the_database_refuses_to_change_or_delete_an_entry() -> None:
             update(AuditEntryModel).values(actor_label="Nobody"),
             delete(AuditEntryModel),
             text("UPDATE audit_trail SET changes = NULL"),
+            text("TRUNCATE audit_trail"),
         ]:
             async with BaseRepo.open() as repo:
                 with pytest.raises(DBAPIError, match="written once"):
@@ -192,6 +195,142 @@ def test_the_database_refuses_to_change_or_delete_an_entry() -> None:
         assert len(entries) == 1 and entries[0].actor_label == "Tester"
         async with AuditRepo.open() as trail:
             assert await trail.is_protected()
+
+    tests.with_app(test)
+
+
+def test_whoever_is_signed_out_by_a_new_password_or_a_lock_is_on_the_trail() -> None:
+    async def test(client: Client) -> None:
+        password = "a long password"
+        async with AccessRepo.open() as repo:
+            service = access.service(repo)
+            account = await service.add_account("ann@example.test", "Ann", password)
+            await service.set_password(account, password, by_its_owner=True)
+            await repo.commit()
+        hers = {"login": "ann@example.test", "password": password}
+        async with AsyncTestClient(app=app) as elsewhere:
+            assert (await elsewhere.post("/session", json=hers)).status_code == 200
+            assert (await client.post("/session", json=hers)).status_code == 200
+            changed = await client.put(
+                "/session/password",
+                json={"current": password, "new": "another long password"},
+            )
+            assert changed.status_code == 204
+            assert (await elsewhere.get("/session")).status_code == 401
+
+            async def sessions() -> list[tuple[str, str | None, str | None]]:
+                return [
+                    (entry.event, entry.root_id, entry.actor_label)
+                    for entry in await _trail("session")
+                ]
+
+            # Where she was signed in elsewhere, she was signed out, by herself.
+            assert await sessions() == [
+                ("session.signed_in", account.id, None),
+                ("session.signed_in", account.id, None),
+                ("session.signed_out", account.id, "Ann"),
+            ]
+
+            boss = await sign_in(
+                elsewhere, access, *AccountPermission, login="boss@example.test"
+            )
+            locked = await elsewhere.put(
+                f"/accounts/{account.id}",
+                json={"name": "Ann", "isLocked": True, "roleIds": []},
+            )
+            assert locked.status_code == 200, locked.text
+            assert (await client.get("/session")).status_code == 401
+            assert (await sessions())[3:] == [
+                ("session.signed_in", boss.account_id, None),
+                ("session.signed_out", account.id, "Boss"),
+            ]
+
+    tests.with_app(test)
+
+
+def test_a_link_is_on_the_trail_with_whoever_asked_for_it() -> None:
+    async def test(client: Client) -> None:
+        mailed.clear()
+        async with AccessRepo.open() as repo:
+            role = await access.service(repo).keep_role("Admin", ["*"])
+            await repo.commit()
+        ann = await sign_in(AsyncTestClient(app=app), access, login="ann@example.test")
+        await sign_in(client, access, *AccountPermission, login="boss@example.test")
+        invited = await client.post(
+            "/accounts", json={"login": "new@example.test", "roleIds": [role.id]}
+        )
+        assert invited.status_code == 201, invited.text
+        assert (
+            await client.post(f"/accounts/{ann.account_id}/link")
+        ).status_code == 200
+        to_new, to_ann = mailed
+
+        made = await _trail("account_link")
+        assert [(entry.event, entry.record_label) for entry in made] == [
+            ("account_link.created", "new@example.test"),
+            ("account_link.created", "ann@example.test"),
+        ]
+        assert {(entry.actor_kind, entry.actor_label) for entry in made} == {
+            ("person", "Boss")
+        }
+        invitation, to_password = made
+        # What following it will give, and to whom, is said as it is asked for.
+        assert invitation.changes is not None
+        assert invitation.changes["purpose"] == {"new": "invitation"}
+        assert invitation.changes["role_ids"] == {"new": [role.id]}
+        assert (to_password.root_kind, to_password.root_id) == (
+            "account",
+            ann.account_id,
+        )
+        everything = " ".join(str(entry.changes) for entry in made)
+        assert to_new.token not in everything and to_ann.token not in everything
+        assert "token_hash" not in everything
+
+        # Whoever follows it is not signed in: that it was followed says the rest.
+        client.cookies.clear()
+        followed = await client.post(
+            f"/account-links/{to_ann.token}", json={"password": "a long password"}
+        )
+        assert followed.status_code == 200
+        used = (await _trail("account_link"))[-1]
+        assert (used.event, used.record_id) == (
+            "account_link.updated",
+            to_password.record_id,
+        )
+        assert used.changes is not None and set(used.changes) == {"used_at"}
+
+    tests.with_app(test)
+
+
+def test_an_app_does_not_start_on_a_trail_whose_protection_was_changed() -> None:
+    async def test(client: Client) -> None:
+        await check_protected()
+        lets_through = """
+            CREATE OR REPLACE FUNCTION audit_trail_is_append_only() RETURNS trigger
+            AS $$ BEGIN RETURN coalesce(NEW, OLD); END; $$ LANGUAGE plpgsql
+        """
+        switched_off = "ALTER TABLE audit_trail DISABLE TRIGGER USER"
+        try:
+            for change in [lets_through, switched_off]:
+                async with BaseRepo.open() as repo:
+                    await repo.session.execute(text(change))
+                    await repo.commit()
+                with pytest.raises(RuntimeError, match="not protected"):
+                    await check_protected()
+                await _protect(kept_years=None)
+                async with BaseRepo.open() as repo:
+                    await repo.session.execute(
+                        text("ALTER TABLE audit_trail ENABLE TRIGGER USER")
+                    )
+                    await repo.commit()
+                await check_protected()
+        finally:
+            await _protect(kept_years=None)
+            async with BaseRepo.open() as repo:
+                await repo.session.execute(
+                    text("ALTER TABLE audit_trail ENABLE TRIGGER USER")
+                )
+                await repo.commit()
 
     tests.with_app(test)
 
@@ -230,12 +369,18 @@ def test_an_entry_older_than_the_years_an_app_keeps_it_may_go_and_no_other() -> 
 
         await _protect(kept_years=10)
         try:
+            # With a period the trail is protected as well as without, and the app starts.
+            await check_protected()
             # One that is not ten years old among them: none goes.
             async with AuditRepo.open() as trail:
                 with pytest.raises(DBAPIError, match="kept 10 years"):
                     await trail.delete_before(days_ago(3600), 10)
             assert len(await _trail("item")) == 4
-            # Old as it is, an entry is not changed.
+            # Old as they are, the entries are not emptied at once,
+            async with BaseRepo.open() as repo:
+                with pytest.raises(DBAPIError, match="kept 10 years"):
+                    await repo.session.execute(text("TRUNCATE audit_trail"))
+            # and none is changed.
             async with BaseRepo.open() as repo:
                 with pytest.raises(DBAPIError, match="written once"):
                     await repo.session.execute(

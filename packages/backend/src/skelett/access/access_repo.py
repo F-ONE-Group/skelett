@@ -41,13 +41,23 @@ class AccessRepo(BaseRepo):
         expired_by: datetime.datetime | None = None,
     ) -> None:
         """Ends the account's sessions: all but the one named, or only the ones that
-        have run out by then."""
-        ended = delete(SessionModel).where(SessionModel.account_id == account_id)
-        if but is not None:
-            ended = ended.where(SessionModel.id != but)
+        have run out by then. Whoever is signed out by it is so row by row, so that
+        what watches the sessions sees each end; what has run out ended by itself, and
+        is swept away in bulk."""
         if expired_by is not None:
-            ended = ended.where(SessionModel.expires_at <= expired_by)
-        await self.session.execute(ended)
+            await self.session.execute(
+                delete(SessionModel).where(
+                    SessionModel.account_id == account_id,
+                    SessionModel.expires_at <= expired_by,
+                )
+            )
+            return
+        found = select(SessionModel).where(SessionModel.account_id == account_id)
+        if but is not None:
+            found = found.where(SessionModel.id != but)
+        for session in list(await self.session.scalars(found)):
+            await self.session.delete(session)
+        await self.session.flush()
 
     async def grants(self, account_id: str) -> list[GrantModel]:
         return list(

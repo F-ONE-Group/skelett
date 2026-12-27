@@ -2,14 +2,23 @@
 
 import asyncio
 import datetime
+import re
 from typing import Any
 
 import pytest
 from litestar.exceptions import NotFoundException
 from litestar.testing import AsyncTestClient
+from litestar.types import Message, Receive, Scope, Send
+from sqlalchemy import select
 
-from skelett.access import AccessRepo
-from skelett.accounts import AccountPermission, Accounts, LoginChanged
+from skelett.access import AccessRepo, digest
+from skelett.accounts import (
+    AccountLink,
+    AccountLinkModel,
+    AccountPermission,
+    Accounts,
+    LoginChanged,
+)
 from skelett.testing import Client, sign_in
 
 from .conftest import tests
@@ -507,9 +516,9 @@ def test_roles_are_given_and_taken_and_a_locked_account_is_out() -> None:
     tests.with_app(test)
 
 
-def test_an_app_with_nothing_to_mail_with_hands_a_link_to_who_looks_after_people() -> (
-    None
-):
+def test_an_app_with_nothing_to_mail_with_hands_a_link_to_who_looks_after_people(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     async def test(client: Client) -> None:
         mailed.clear()
         send, accounts.send, accounts.hand_over = accounts.send, None, True
@@ -556,7 +565,247 @@ def test_an_app_with_nothing_to_mail_with_hands_a_link_to_who_looks_after_people
             )
             assert (new.status_code, new.content) == (204, b"")
             assert mailed == []
+            # The app's log says that such a link was made, and has no link's token.
+            logged = " ".join(
+                record.getMessage()
+                for record in caplog.records
+                if record.name.startswith("skelett.")
+            )
+            assert "ann@example.test (password)" in logged
+            async with AccessRepo.open() as repo:
+                links = set(
+                    await repo.session.scalars(select(AccountLinkModel.token_hash))
+                )
+            words = re.findall(r"(?<![\w-])[\w-]{40}(?![\w-])", logged)
+            assert not any(digest(word) in links for word in words)
         finally:
             accounts.send, accounts.hand_over = send, False
+
+    tests.with_app(test)
+
+
+def test_looking_after_people_is_held_everywhere_or_not_at_all() -> None:
+    async def test(client: Client) -> None:
+        mailed.clear()
+        admin = await _role("Admin", ["*"])
+        ann = await sign_in(AsyncTestClient(app=app), access, login="ann@example.test")
+        # Held on one shelf, and asked of the shelf: the example's requests are about
+        # the shelf their query names.
+        me = await sign_in(
+            client, access, *AccountPermission, scope="a", login="me@example.test"
+        )
+        save = {"name": "Me", "isLocked": False, "roleIds": [admin]}
+        for answer in [
+            await client.post("/accounts/rows?shelf=a", json=_ROWS),
+            await client.get("/accounts/roles?shelf=a"),
+            await client.get("/accounts/invitations?shelf=a"),
+            await client.get(f"/accounts/{ann.account_id}?shelf=a"),
+            await client.post("/accounts?shelf=a", json={"login": "x@example.test"}),
+            await client.delete("/accounts/invitations/alnk_none?shelf=a"),
+            await client.put(f"/accounts/{me.account_id}?shelf=a", json=save),
+            await client.put(
+                f"/accounts/{ann.account_id}?shelf=a", json={**save, "isLocked": True}
+            ),
+            await client.post(f"/accounts/{ann.account_id}/link?shelf=a"),
+        ]:
+            assert (answer.status_code, answer.json()["code"]) == (403, "not_allowed")
+        assert mailed == []
+        assert (await client.get("/session")).json()["held"] == [
+            {"scope": "a", "permissions": ["account.read", "account.manage"]}
+        ]
+
+    tests.with_app(test)
+
+
+def test_a_new_password_closes_the_links_mailed_before_it() -> None:
+    async def test(client: Client) -> None:
+        mailed.clear()
+        await sign_in(client, access, login="ann@example.test")
+        await _with_password("ann@example.test")
+
+        async def asks_for_another_address(password: str) -> AccountLink:
+            asked = await client.post(
+                "/account-links/login",
+                json={"login": "other@example.test", "password": password},
+            )
+            assert asked.status_code == 204, asked.text
+            return mailed[-1]
+
+        async def opens_nothing(link: AccountLink) -> None:
+            path = f"/account-links/{link.token}"
+            assert (await client.get(path)).status_code == 404
+            assert (await client.post(path, json={})).status_code == 404
+
+        # Whoever asked as her for another address to sign in with does not take it
+        # once she has chosen a new password: signed in,
+        to_other = await asks_for_another_address(_PASSWORD)
+        newer = "a newer password of hers"
+        changed = await client.put(
+            "/session/password", json={"current": _PASSWORD, "new": newer}
+        )
+        assert changed.status_code == 204
+        await opens_nothing(to_other)
+
+        # or by a link mailed to her.
+        to_other = await asks_for_another_address(newer)
+        client.cookies.clear()
+        await client.post("/account-links", json={"login": "ann@example.test"})
+        chosen = await client.post(
+            f"/account-links/{mailed[-1].token}", json={"password": _PASSWORD}
+        )
+        assert chosen.status_code == 200
+        await opens_nothing(to_other)
+        assert (await client.get("/session")).json()["login"] == "ann@example.test"
+
+    tests.with_app(test)
+
+
+def test_a_link_to_a_password_opens_nothing_once_its_address_is_the_account_s_no_more() -> (
+    None
+):
+    async def test(client: Client) -> None:
+        mailed.clear()
+        await sign_in(client, access, login="ann@old.example.test")
+        await _with_password("ann@old.example.test")
+        # Anybody asks for a link to her password, which is mailed to her address.
+        await client.post("/account-links", json={"login": "ann@old.example.test"})
+        to_old = mailed[-1]
+        assert (await client.get(f"/account-links/{to_old.token}")).status_code == 200
+
+        asked = await client.post(
+            "/account-links/login",
+            json={"login": "ann@new.example.test", "password": _PASSWORD},
+        )
+        assert asked.status_code == 204
+        moved = await client.post(f"/account-links/{mailed[-1].token}", json={})
+        assert moved.status_code == 204
+
+        # Whoever reads the address she left chooses no password of hers.
+        client.cookies.clear()
+        assert (await client.get(f"/account-links/{to_old.token}")).status_code == 404
+        taken = await client.post(
+            f"/account-links/{to_old.token}", json={"password": "the old mailbox's"}
+        )
+        assert taken.status_code == 404
+        new = {"login": "ann@new.example.test", "password": _PASSWORD}
+        assert (await client.post("/session", json=new)).status_code == 200
+
+    tests.with_app(test)
+
+
+def test_a_role_that_is_none_is_refused_and_somebody_keeps_looking_after_people() -> (
+    None
+):
+    async def test(client: Client) -> None:
+        mailed.clear()
+        boss = await sign_in(
+            client, access, *AccountPermission, login="boss@example.test"
+        )
+        path = f"/accounts/{boss.account_id}"
+        held = (await client.get(path)).json()["roleIds"]
+        save = {"name": "Boss", "isLocked": False}
+
+        unknown = await client.put(path, json={**save, "roleIds": [*held, "role_none"]})
+        assert (unknown.status_code, unknown.json()["extra"][0]["path"]) == (
+            400,
+            ["roleIds"],
+        )
+        invited = await client.post(
+            "/accounts", json={"login": "bob@example.test", "roleIds": ["role_none"]}
+        )
+        assert (invited.status_code, invited.json()["extra"][0]["path"]) == (
+            400,
+            ["roleIds"],
+        )
+        assert mailed == []
+        assert (await client.get("/accounts/invitations")).json() == []
+
+        # The only one who looks after people keeps doing so,
+        last = await client.put(path, json={**save, "roleIds": []})
+        assert (last.status_code, last.json()["extra"][0]["path"]) == (400, ["roleIds"])
+        assert (await client.get("/accounts/roles")).status_code == 200
+        # beside one who is locked too,
+        other = AsyncTestClient(app=app)
+        second = await sign_in(
+            other, access, *AccountPermission, login="second@example.test"
+        )
+        locked = await client.put(
+            f"/accounts/{second.account_id}",
+            json={"name": "Second", "isLocked": True, "roleIds": held},
+        )
+        assert locked.json()["isLocked"] is True
+        last = await client.put(path, json={**save, "roleIds": []})
+        assert last.status_code == 400
+        # and gives it up once somebody else does.
+        unlocked = await client.put(
+            f"/accounts/{second.account_id}",
+            json={"name": "Second", "isLocked": False, "roleIds": held},
+        )
+        assert unlocked.json()["isLocked"] is False
+        given_up = await client.put(path, json={**save, "roleIds": []})
+        assert (given_up.status_code, given_up.json()["roleIds"]) == (200, [])
+        assert (await client.get("/accounts/roles")).status_code == 403
+
+    tests.with_app(test)
+
+
+def test_asking_for_a_link_is_answered_before_it_is_mailed() -> None:
+    async def test(client: Client) -> None:
+        await sign_in(AsyncTestClient(app=app), access, login="ann@example.test")
+        happened: list[str] = []
+
+        async def mail(link: AccountLink) -> None:
+            happened.append(f"mailed {link.purpose}")
+
+        async def answering(scope: Scope, receive: Receive, send: Send) -> None:
+            async def noted(message: Message) -> None:
+                await send(message)
+                if message["type"] == "http.response.body":
+                    happened.append("answered")
+
+            await app(scope, receive, noted)
+
+        # However long the mail takes, the answer does not wait for it: or its time
+        # would tell who has an account.
+        send, accounts.send = accounts.send, mail
+        try:
+            async with AsyncTestClient(app=answering) as anyone:
+                for path, asked in [
+                    ("/account-links", {"login": "ann@example.test"}),
+                    (
+                        "/account-links/sign-up",
+                        {"login": "n@example.test", "name": "N"},
+                    ),
+                ]:
+                    happened.clear()
+                    assert (await anyone.post(path, json=asked)).status_code == 204
+                    assert happened[0] == "answered" and len(happened) == 2, happened
+        finally:
+            accounts.send = send
+
+    tests.with_app(test)
+
+
+def test_an_address_is_kept_as_written_but_for_its_case() -> None:
+    async def test(client: Client) -> None:
+        mailed.clear()
+        await sign_in(client, access, *AccountPermission, login="boss@example.test")
+        invited = await client.post(
+            "/accounts", json={"login": "Hans@Straße.example.test", "name": "Hans"}
+        )
+        assert invited.status_code == 201, invited.text
+        # Not strasse, which is another address.
+        assert mailed[-1].login == "hans@straße.example.test"
+        client.cookies.clear()
+        followed = await client.post(
+            f"/account-links/{mailed[-1].token}", json={"password": _PASSWORD}
+        )
+        assert followed.json()["login"] == "hans@straße.example.test"
+        client.cookies.clear()
+        signed_in = await client.post(
+            "/session",
+            json={"login": "HANS@STRAßE.example.test", "password": _PASSWORD},
+        )
+        assert signed_in.status_code == 200
 
     tests.with_app(test)

@@ -11,7 +11,20 @@ from skelett.audit.watched import watch
 def watch_access() -> None:
     """Records who was given what: accounts, with a changed password as changed and
     no more, roles and their permissions, who holds which role where, the API's keys,
-    and each sign-in and sign-out. An auditor asks who could do what, and since when."""
+    and each sign-in and sign-out. An auditor asks who could do what, and since when.
+
+    The links of skelett.accounts give roles and passwords too, and are the app's to
+    watch where it takes them, since this part knows nothing of that one:
+
+        watch(
+            AccountLinkModel,
+            "account_link",
+            label="login",
+            parent=("account", "account_id"),
+            left_out={"token_hash"},
+        )
+
+    Who asked for which link is on the trail then, and that it was followed."""
     watch(
         AccountModel,
         "account",

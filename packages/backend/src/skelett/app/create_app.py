@@ -47,10 +47,10 @@ def create_app(
     access' guard, is refused in the API's one shape, and reads and writes schemas in
     camelCase. The API's description says for each route who it is for.
 
-    As it starts, the app brings its database to the newest revision of migrations,
-    the app's pyproject.toml with Alembic's settings, then runs what on_startup names,
-    such as a seed, and then stops where a route names no policy, or where it has
-    taken skelett.audit and the trail is not protected.
+    As it starts, the app stops where a route names no policy, before it touches its
+    database. Then it brings the database to the newest revision of migrations, the
+    app's pyproject.toml with Alembic's settings, runs what on_startup names, and
+    stops where it has taken skelett.audit and the trail is not protected.
 
     A part counts as taken where its table is in metadata: the app's models import
     it. Anything else Litestar takes is passed on as it is; guards, plugins,
@@ -68,7 +68,8 @@ def create_app(
         async with engine.begin() as connection:
             await migrate_database(connection, migrations)
 
-    checks: list[Callable[..., Any]] = [access.check_routes, access.describe_routes]
+    # What is asked of the database once it is at its newest revision.
+    checks: list[Callable[..., Any]] = []
     if "audit_trail" in metadata.tables:
         from skelett.audit import check_protected
 
@@ -97,7 +98,13 @@ def create_app(
     return Litestar(
         route_handlers=[Router(path=path, route_handlers=[*handlers, *routes])],
         guards=[access.guard, *litestar.pop("guards", [])],
-        on_startup=[migrate, *on_startup, *checks],
+        on_startup=[
+            access.check_routes,
+            access.describe_routes,
+            migrate,
+            *on_startup,
+            *checks,
+        ],
         after_exception=[log_unexpected_error, *litestar.pop("after_exception", [])],
         plugins=[
             SQLAlchemyPlugin(

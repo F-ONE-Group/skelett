@@ -74,10 +74,15 @@ class StaleRecord(Refused):
         super().__init__(_STALE, status_code=HTTP_409_CONFLICT, code="stale")
 
 
-def same_revision(stored: int, given: int) -> None:
+def same_revision(stored: int | None, given: int | None) -> None:
     """Refuses a save of a record that was read at another revision than it is at now.
     A record's document carries its revision (RevisionMixin), the pages send it back
-    with what they save, and the operation that stores it asks here first."""
+    with what they save, and the operation that stores it asks here first.
+
+    None is what is not there: stored where no record is stored under the id, given
+    where the pages read none, as a new record's page did. So a save of a record that
+    somebody else removed since it was read is refused, and does not make it again,
+    and so is a new record's save that finds one stored."""
     if stored != given:
         raise StaleRecord()
 
@@ -104,8 +109,18 @@ def _stale(_: _Request, __: StaleDataError) -> _Refusal:
 
 
 def _conflict(_: _Request, __: IntegrityError) -> _Refusal:
-    # Duplicate keys, missing references and rows still referenced elsewhere.
     return _answer(HTTP_409_CONFLICT, "Conflicts with stored data")
+
+
+# What a request can run into in what others stored, by Postgres' codes: a duplicate
+# key, a missing reference or a row still referenced elsewhere, and an exclusion.
+_CONFLICTS = {"23505", "23503", "23P01"}
+
+
+def _is_the_caller_s(error: IntegrityError) -> bool:
+    """Whether the database refused what the request brought. Anything else it holds
+    against a row, such as a value the operation left out, is the app's own fault."""
+    return getattr(error.orig, "sqlstate", None) in _CONFLICTS
 
 
 def _invalid(request: _Request, error: ValidationException) -> _Refusal:
@@ -147,7 +162,9 @@ async def log_unexpected_error(error: Exception, scope: Scope) -> None:
     """An error the app has no answer for is a fault of its own, and is logged as an
     error. A request it refuses is the caller's, and is not. For Litestar's
     after_exception."""
-    if isinstance(error, IntegrityError | StaleDataError):
+    if isinstance(error, StaleDataError):
+        return
+    if isinstance(error, IntegrityError) and _is_the_caller_s(error):
         return
     if (
         isinstance(error, HTTPException)

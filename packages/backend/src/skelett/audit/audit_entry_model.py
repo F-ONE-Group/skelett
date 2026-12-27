@@ -1,4 +1,6 @@
 import datetime
+import re
+from collections.abc import Iterable
 from typing import Any
 
 from sqlalchemy import DDL, BigInteger, DateTime, Identity, Index, String, event
@@ -56,12 +58,34 @@ class AuditEntryModel(BaseWithTimestamps):
     details: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
 
+_FUNCTION = "audit_trail_is_append_only"
 _TRIGGER = "audit_trail_append_only"
+_EMPTYING_TRIGGER = "audit_trail_not_emptied"
 
 
-def protection(kept_years: int | None = None) -> tuple[str, str]:
-    """What makes the database refuse a change to an entry, whoever asks: the app's
-    own code, a script, a person with a console. Its statements, one by one. An app's
+def _refusal(kept_years: int | None) -> str:
+    """What the triggers run, as the database keeps it: the function's source."""
+    if kept_years is None:
+        kept, let_go = "", ""
+    else:
+        kept = f" and kept {int(kept_years)} years"
+        # Asked of a deleted row alone: emptying the table is of no row.
+        let_go = f"""
+        IF TG_OP = 'DELETE' THEN
+            IF OLD.occurred_at < now() - interval '{int(kept_years)} years' THEN
+                RETURN OLD;
+            END IF;
+        END IF;"""
+    return f"""
+    BEGIN{let_go}
+        RAISE EXCEPTION 'The audit trail is written once{kept}: % is refused', TG_OP;
+    END;
+    """
+
+
+def protection(kept_years: int | None = None) -> tuple[str, ...]:
+    """What makes the database refuse a change to an entry: to the app's own code, to
+    a script, to a person with a console. Its statements, one by one. An app's
     revision that makes the table runs them, since Alembic draws up no triggers:
 
         for statement in protection():
@@ -71,44 +95,65 @@ def protection(kept_years: int | None = None) -> tuple[str, str]:
     years it keeps one: an app that may not keep what it knows of a person for ever
     says kept_years, and an entry may be deleted once it is older than that, by the
     database's own clock, and not a day before. AuditRepo.delete_before deletes them.
+    Emptying the whole table at once (TRUNCATE) is refused whatever its entries' age.
     Run again in a later revision, the statements replace what an earlier one made,
-    which is how a period is set or changed.
+    which is how a period is set or changed, and how an app whose trail was made by
+    an earlier skelett comes by what was added since.
 
-    Emptying the whole table at once (TRUNCATE) is not refused: tests do it, and the
-    role the app runs as in production is not given that privilege."""
-    if kept_years is None:
-        kept, let_go = "", ""
-    elif kept_years < 1:
+    It does not hold against the role that owns the table, which is the one that ran
+    the revision: the owner may switch a trigger off, drop it, or replace what it
+    runs. check_protected finds that as the app starts, where it was left so, and
+    not where the triggers were switched off and on again in between. An app whose
+    trail has to hold against its own role runs its revisions as another one."""
+    if kept_years is not None and kept_years < 1:
         raise ValueError(f"An entry is kept a year at least, not {kept_years!r}")
-    else:
-        kept = f" and kept {kept_years} years"
-        let_go = f"""
-        IF TG_OP = 'DELETE'
-            AND OLD.occurred_at < now() - interval '{int(kept_years)} years'
-        THEN
-            RETURN OLD;
-        END IF;"""
     return (
         f"""
-    CREATE OR REPLACE FUNCTION audit_trail_is_append_only() RETURNS trigger AS $$
-    BEGIN{let_go}
-        RAISE EXCEPTION 'The audit trail is written once{kept}: % is refused', TG_OP;
-    END;
-    $$ LANGUAGE plpgsql
+    CREATE OR REPLACE FUNCTION {_FUNCTION}() RETURNS trigger
+    AS $${_refusal(kept_years)}$$ LANGUAGE plpgsql
     """,
         f"""
     CREATE OR REPLACE TRIGGER {_TRIGGER}
     BEFORE UPDATE OR DELETE ON audit_trail
-    FOR EACH ROW EXECUTE FUNCTION audit_trail_is_append_only()
+    FOR EACH ROW EXECUTE FUNCTION {_FUNCTION}()
+    """,
+        f"""
+    CREATE OR REPLACE TRIGGER {_EMPTYING_TRIGGER}
+    BEFORE TRUNCATE ON audit_trail
+    FOR EACH STATEMENT EXECUTE FUNCTION {_FUNCTION}()
     """,
     )
 
 
-# Asks whether the protection is there.
-IS_PROTECTED = f"""
-    SELECT count(*) FROM pg_trigger
-    WHERE tgname = '{_TRIGGER}' AND tgrelid = 'audit_trail'::regclass AND tgenabled = 'O'
+# Asks what protects the table now: each of its triggers that is switched on and has
+# no condition of its own, with when it fires and the source of what it runs.
+PROTECTED_BY = """
+    SELECT triggers.tgname, triggers.tgtype, functions.prosrc
+    FROM pg_trigger AS triggers
+    JOIN pg_proc AS functions ON functions.oid = triggers.tgfoid
+    WHERE triggers.tgrelid = 'audit_trail'::regclass
+        AND triggers.tgenabled = 'O' AND triggers.tgqual IS NULL
 """
+
+# When each trigger fires, as pg_trigger.tgtype writes it: before, and for each row
+# that is updated or deleted, or for a statement that empties the table.
+_FIRES = {_TRIGGER: 1 | 2 | 8 | 16, _EMPTYING_TRIGGER: 2 | 32}
+_KEPT_YEARS = re.compile(r"interval '(\d+) years'")
+
+
+def is_protection(found: Iterable[tuple[str, int, str]]) -> bool:
+    """Whether the triggers found, as PROTECTED_BY asks for them, are the ones
+    protection makes, and run what it wrote, for whatever period."""
+    run = {(name, fires): source for name, fires, source in found}
+    sources = {run.get(trigger) for trigger in _FIRES.items()}
+    if len(sources) != 1:
+        return False
+    [source] = sources
+    if source is None:
+        return False
+    kept = _KEPT_YEARS.search(source)
+    return source == _refusal(int(kept.group(1)) if kept else None)
+
 
 # Where the table is made from the models as they are, and not by a revision, it is
 # protected as it is made, and keeps every entry.

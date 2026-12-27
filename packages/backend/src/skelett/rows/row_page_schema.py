@@ -11,7 +11,17 @@ from skelett.api import ApiSchema
 
 class RowComparisonSchema(ApiSchema):
     """One field against a value: `in` against a list of values, `ilike` against a
-    pattern in which % stands for any text and _ for one character, in any case."""
+    pattern, in any case.
+
+    In a pattern % stands for any text and _ for any one character, and a backslash
+    before a character says that it is the character itself: \\%, \\_ and \\\\ are a
+    per cent sign, an underscore and a backslash. Whoever sends text to be found as it
+    was typed, as a grid's search does, writes those three so. A pattern is for a field
+    of text, and one that ends in a backslash with nothing after it is refused.
+
+    A value is of its field's type: text, a number, true or false, a day, a time or a
+    moment as ISO 8601 text, a decimal as text or as a number, and a choice by its
+    value. One that is not is refused."""
 
     kind: Literal["comparison"]
     field: str
