@@ -34,6 +34,18 @@ jobs:
       - run: npm run guide
       - run: npm run build-storybook
 
+  # The code against its maps: the repository's, and the reference app's own, which an app starts from.
+  map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npx --yes @f-one/tomography@0.2.0 check --format github
+      - run: npx --yes @f-one/tomography@0.2.0 check --format github
+        working-directory: packages/reference
+
   backend:
     runs-on: ubuntu-latest
     defaults:

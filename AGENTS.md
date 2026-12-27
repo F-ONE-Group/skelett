@@ -89,13 +89,14 @@ the reference app: a register of customers, with a backend in `backend` and page
 - it is an example and a test, and no product: it gets no feature skelett does not need shown.
 - its code is what an app's agent copies: it is written as an app's own is, takes skelett as an app does (`frontend` as the packed package, `backend` by path), and uses nothing of either package that an app could not.
 - a part added to skelett is used here in the same change, and what is clumsy to use here is changed in skelett, not worked around here.
+- its architecture is a map of its own, `packages/reference/tomography.yaml`, and the one an app starts from: an app's layers as an app sees them, where skelett is a package, with what each may import, what its files are called, and which libraries stay out of it. tomography checks the reference against it from `packages/reference`. the repository's map has the same folders as a zone, for which part of skelett each layer takes: a layer that is added or moved changes both.
 - backend, from `packages/reference/backend`: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`, `uv run pytest`, on the postgres of `packages/backend/compose.yaml`. `uv run alembic revision --autogenerate -m "…"` writes a revision.
 - frontend, from `packages/reference/frontend`: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`. it installs `packages/ui` as packed files, a copy: `npm run skelett` takes it again after a change there.
 - the browser test, `npm run e2e` from `frontend`, clicks through the built app against the backend's app for it, `app/e2e.py` (`uv run litestar --app app.e2e:app run --port 8011` from `backend`): the app with two people, a few customers and an outbox that shows anybody what it would have mailed. what an app deploys is `app/app.py`, which has none of these and no setting that adds them: what is for trying an app out is a start of its own, not a setting of the deployed one.
 
 ## modules
 
-each folder named here is one module. it may import itself and what's listed here, nothing else. the map, `tomography.yaml` in the repository's folder, declares this for every package, each a zone of its own, and tomography checks the code against it: `tomography check`, from anywhere in the repository. the check passes without a baseline: fix a new error, do not excuse it.
+each folder named here is one module. it may import itself and what's listed here, nothing else. the map, `tomography.yaml` in the repository's folder, declares this for every package, each a zone of its own, and tomography checks the code against it: `npx @f-one/tomography check` from the repository's folder, and from `packages/reference` against the reference's own map. ci runs both. the check passes without a baseline: fix a new error, do not excuse it.
 
 ### `packages/ui`
 

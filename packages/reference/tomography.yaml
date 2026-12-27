@@ -1,0 +1,271 @@
+# The intended architecture of an app made of skelett. Scan the app's root.
+#
+# It is the reference app's map, and the one an app starts from: copied beside the app's backend and
+# frontend as it is, given the app's name, and grown a module and a link at a time as the app needs
+# one. Tomography holds the code to it: `tomography check`.
+#
+# Only what's listed here is permitted, and a link stays off the list until code needs it.
+#
+# The backend is a hexagon: the work in the middle, the outside on the edge, and imports pointing
+# inward and down. A request comes in through Controllers, which say who it is from and hand it to
+# Operations, which do the work with Repos and Models. What the backend asks of other systems goes
+# out through Integrations, one client each, and what it takes from the machine, such as the clock,
+# it takes through a port, skelett's or one of its own in Ports, which a test replaces. So queries
+# are in Repos alone, calls over the network in Integrations alone, and the web framework stops at
+# Controllers and App.
+#
+# The pages do no design work: no CSS, layout from skelett. A page is a route's file; code one route
+# uses stays with the route, in the file or its -components folder. Only Data talks to the API.
+# A form is made with the adapter's hook.
+#
+# Skelett is a package on both sides, `@f-one/skelett` and `skelett`, and no module of the app:
+# the app imports what the packages export.
+#
+# Names: in the backend, a file with one main class has a singular suffix, and a file of several
+# functions a plural one. A Python `_folder` is a module's own workings. In the pages, a file's case
+# says what it is.
+name: reference
+roots: ['backend']
+ignore:
+  # Tests stand beside the app, not in it.
+  - 'backend/tests/**'
+  - 'backend/.venv/**'
+  - 'frontend/e2e/**'
+  - '**/*.test.*'
+  # Tool config: it runs in Node for Vite and the linters, and the app never imports it.
+  - 'frontend/*.config.ts'
+  - 'frontend/*.config.js'
+  - 'frontend/dist/**'
+
+# Each zone is a frame on the board around its districts.
+zones:
+  frontend: { at: [0, 0], size: [54, 39] }
+  backend: { at: [58, 0], size: [81, 66] }
+
+notes:
+  - { text: 'HTTP', at: [55, 28] }
+
+modules:
+  # The pages
+  - id: pages_app
+    label: App
+    zone: frontend
+    lang: typescript
+    # The root, the router and the route tree the router's plugin writes.
+    folder: frontend/src/application/app
+    components:
+      file: ['{Pascal}.tsx', '{camel}.tsx', '{camel}.ts', '{camel}.gen.ts']
+    at: [2, 4]
+    size: [24, 6]
+  - id: routes
+    label: Routes
+    zone: frontend
+    lang: typescript
+    # The pages, one file per address, named as the router reads them.
+    folder: frontend/src/application/routes
+    components:
+      file: ['*.tsx']
+    at: [2, 13]
+    size: [24, 6]
+  - id: skelett_adapter
+    label: Skelett adapter
+    zone: frontend
+    lang: typescript
+    # The app's setup of skelett: the form hook made of skelett's, and the theme.
+    folder: frontend/src/application/skelett-adapter
+    components:
+      file: ['{camel}.ts', '{kebab}.css']
+    at: [28, 13]
+    size: [24, 6]
+  - id: data
+    label: Data
+    zone: frontend
+    lang: typescript
+    # What reads and writes each resource, the session, and the one client of the API.
+    folder: frontend/src/application/data
+    components:
+      file: ['{camel}.ts']
+    at: [2, 28]
+    size: [24, 6]
+
+  # The backend
+  - id: app
+    label: App
+    zone: backend
+    lang: python
+    # What starts the backend and wires it together. Nothing imports it, so it reaches across layers.
+    folder: backend/app
+    at: [60, 4]
+    size: [24, 6]
+  - id: migrations
+    label: Migrations
+    zone: backend
+    lang: python
+    # The revisions of the schema, the app's tables and skelett's.
+    folder: backend/migrations
+    at: [113, 4]
+    size: [24, 6]
+  - id: controllers
+    label: Controllers
+    zone: backend
+    lang: python
+    # The routes, each with its policy: who a request is from, and which operation does it.
+    folder: backend/controllers
+    components:
+      file: '*_controller.py'
+      class: '*Controller'
+    at: [60, 13]
+    size: [24, 6]
+  - id: operations
+    label: Operations
+    zone: backend
+    lang: python
+    # The work behind a route, one function each, with repos and models directly.
+    folder: backend/operations
+    components:
+      file: '*_operations.py'
+    at: [60, 22]
+    size: [24, 6]
+  - id: services
+    label: Services
+    zone: backend
+    lang: python
+    # Work several operations share. Not a layer every call passes: most operations need none.
+    folder: backend/services
+    components:
+      file: '*_service.py'
+      class: ['*Service', '*Error']
+    at: [87, 31]
+    size: [24, 6]
+  - id: repos
+    label: Repos
+    zone: backend
+    lang: python
+    # The queries.
+    folder: backend/repos
+    components:
+      file: '*_repo.py'
+      class: '*Repo'
+    at: [60, 40]
+    size: [24, 6]
+  - id: models
+    label: Models
+    zone: backend
+    lang: python
+    # The tables.
+    folder: backend/models
+    components:
+      file: '*_model.py'
+      class: '*Model'
+    at: [60, 49]
+    size: [24, 6]
+  - id: database
+    label: Database
+    zone: backend
+    lang: python
+    # The engine.
+    folder: backend/database
+    at: [60, 58]
+    size: [24, 6]
+  - id: datatypes
+    label: Datatypes
+    zone: backend
+    lang: python
+    # The schemas on the wire, as plain data, and the permissions. Not backend/types: that would
+    # be hidden by the standard library's module of that name.
+    folder: backend/datatypes
+    components:
+      file: ['*_schema.py', 'permissions.py', 'enums.py']
+    at: [113, 22]
+    size: [24, 6]
+  - id: config
+    label: Config
+    zone: backend
+    lang: python
+    # The settings, and the app's Access.
+    folder: backend/config
+    at: [113, 49]
+    size: [24, 6]
+  - id: integrations
+    label: Integrations
+    zone: backend
+    lang: python
+    # The clients of other systems, one each: the calls over the network, and nothing else makes one.
+    folder: backend/integrations
+    components:
+      file: '*_client.py'
+      class: ['*Client', '*Error']
+    at: [87, 49]
+    size: [24, 6]
+  - id: ports
+    label: Ports
+    zone: backend
+    lang: python
+    # What the backend takes from outside itself beyond skelett's ports, which a test replaces.
+    folder: backend/ports
+    components:
+      file: '*_port.py'
+      class: '*Port'
+    at: [87, 58]
+    size: [24, 6]
+
+# Where the app meets the outside. A way out is a client in Integrations, each with a pin of its own.
+pins:
+  - { id: browser, label: Browser, way: in, module: routes, side: left }
+
+rules:
+  # A module may always import itself. Anything not listed here is a deviation.
+  imports:
+    pages_app: [routes, skelett_adapter]
+    routes: [data, skelett_adapter]
+    skelett_adapter: []
+    data: []
+
+    app: [controllers, operations, models, database, config]
+    migrations: [models, database]
+    controllers: [operations, datatypes]
+    operations: [services, repos, models, datatypes, config, ports]
+    services: [integrations, repos, models, datatypes, config, ports]
+    repos: [models, datatypes]
+    models: []
+    database: [config]
+    datatypes: []
+    config: [datatypes]
+    integrations: [config]
+    ports: []
+
+  # Third-party packages a module must not reach for directly. Queries belong in repos and calls
+  # over the network in integrations, so those libraries stay out of the rest.
+  external_deny:
+    controllers: [sqlalchemy, httpx]
+    operations: [sqlalchemy, httpx]
+    services: [sqlalchemy, httpx]
+    repos: [httpx, litestar]
+    models: [httpx, litestar]
+    datatypes: [sqlalchemy, httpx, litestar]
+    integrations: [sqlalchemy, litestar]
+
+  # Files that must not exist, wherever they are.
+  forbid_files:
+    - glob: 'frontend/src/application/routes/**/-*/**'
+      except: 'frontend/src/application/routes/**/-components/{Pascal}.tsx'
+      why: 'the only -folder is -components, with Pascal case .tsx files directly in it: other code used by one route goes in the route file'
+    - glob: 'frontend/src/application/routes/**/*.css'
+      why: 'pages have no CSS: layout comes from skelett, and the theme is in the skelett adapter'
+
+  # The most exported classes and functions one file of the module may have.
+  shape:
+    controllers: { max_classes: 1, max_functions: 0 }
+    operations: { max_classes: 0 }
+    repos: { max_classes: 1, max_functions: 0 }
+    models: { max_classes: 1, max_functions: 0 }
+
+  # A route and the components beside it are one building.
+  one_building:
+    routes: { main: ['route.tsx', 'index.tsx'], parts: '-*' }
+
+  # For the reviewer, through `tomography complexity`: `check` doesn't look at these.
+  limits:
+    file_lines: 500
+    function_lines: 50
+    complexity: 20
