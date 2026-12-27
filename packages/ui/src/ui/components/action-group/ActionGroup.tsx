@@ -316,9 +316,12 @@ export function ActionButton({
   const permitted = use(MayContext).meets(requires)
   const run = useActionRun()
   const button = useRef<HTMLButtonElement>(null)
+  // What the button says where its content is more than a text, such as an icon before one: read
+  // off the button as it is pressed, for the dialog that asks first.
+  const [said, setSaid] = useState('')
   const action: Action = {
     key: 'action',
-    label: typeof children === 'string' ? children : (props['aria-label'] ?? ''),
+    label: typeof children === 'string' ? children : (props['aria-label'] ?? said),
     intent: props.intent,
     onSelect,
     confirm,
@@ -335,7 +338,10 @@ export function ActionButton({
         {...props}
         disabled={disabled}
         loading={loading}
-        onClick={() => run.select(action)}
+        onClick={() => {
+          setSaid(button.current?.textContent ?? '')
+          run.select(action)
+        }}
       >
         {loading ? <Spinner data-icon={props.iconOnly ? '' : 'inline-start'} /> : icon}
         {children}

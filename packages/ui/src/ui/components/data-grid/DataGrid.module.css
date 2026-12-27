@@ -64,6 +64,22 @@
     justify-content: flex-end;
   }
 
+  /* A text column that wraps: as wide as the table can give. */
+  td[data-wrap] {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  /*
+   * In the table it keeps a line's worth of width: among more columns than fit, the table
+   * scrolls sideways either way, and the text would otherwise stand as a column of words.
+   */
+  @container data-grid (width >= 40rem) {
+    td[data-wrap] {
+      min-inline-size: 16rem;
+    }
+  }
+
   /* Cells only: a popover's popup has a data-align of its own, and is no number. */
   :is(th, td)[data-align='end'] {
     text-align: end;

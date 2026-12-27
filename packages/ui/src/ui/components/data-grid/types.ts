@@ -43,7 +43,16 @@ type Shows<Row, Value> = {
     }
 )
 
-export type DataGridTextColumn<Row> = ColumnBase & { kind: 'text' } & Shows<Row, string>
+export type DataGridTextColumn<Row> = ColumnBase & {
+  kind: 'text'
+  /**
+   * Long text, such as a message: in the table, the cell breaks onto more lines where the
+   * table would otherwise be wider than its place, instead of keeping to one. It keeps a
+   * least width: among more columns than fit, the table scrolls sideways. A card shows every
+   * text whole either way.
+   */
+  wrap?: boolean
+} & Shows<Row, string>
 
 export type DataGridNumberColumn<Row> = ColumnBase & { kind: 'number' } & Shows<Row, number>
 

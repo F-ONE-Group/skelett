@@ -179,6 +179,7 @@ export function DataGrid<Row>({
                     key={column.id}
                     data-label={column.header}
                     data-align={column.kind === 'number' ? 'end' : undefined}
+                    data-wrap={column.kind === 'text' && column.wrap ? '' : undefined}
                   >
                     {column.cell
                       ? column.cell(row)

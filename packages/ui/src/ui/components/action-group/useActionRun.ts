@@ -51,19 +51,27 @@ export function useActionRun() {
     }
     setRunning(action.key)
     try {
-      await done
-      // The page is read again while the action still shows as running, so it never shows stale.
-      await afterAction?.()
-      if (action.done) toast.add({ title: action.done, intent: 'success' })
-      if (here.current) setAsking(false)
-    } catch (error) {
-      const reason = refusalReason(error)
-      const message = reason ?? action.failed ?? messages.failed
-      if (here.current) setFailed({ key: action.key, message })
-      else toast.add({ title: message, intent: 'danger', priority: 'high' })
-      // Not a refusal but something broken, such as no network or a bug: it still reaches the
-      // console, as a save's does.
-      if (reason === undefined) throw error
+      try {
+        await done
+      } catch (error) {
+        const reason = refusalReason(error)
+        const message = reason ?? action.failed ?? messages.failed
+        if (here.current) setFailed({ key: action.key, message })
+        else toast.add({ title: message, intent: 'danger', priority: 'high' })
+        // Not a refusal but something broken, such as no network or a bug: it still reaches the
+        // console, as a save's does.
+        if (reason === undefined) throw error
+        return
+      }
+      try {
+        // The page is read again while the action still shows as running, so it never shows stale.
+        await afterAction?.()
+      } finally {
+        // Done it is, whatever became of reading the page again: a page that could not be read
+        // says so itself, and the action is not offered to be done a second time.
+        if (action.done) toast.add({ title: action.done, intent: 'success' })
+        if (here.current) setAsking(false)
+      }
     } finally {
       if (here.current) setRunning(null)
     }
