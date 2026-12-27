@@ -27,8 +27,9 @@ export interface DataGridTextColumn<Row> extends ColumnBase<Row> {
   value: (row: Row) => string | null | undefined
   /**
    * Long text, such as a message: in the table, the cell breaks onto more lines where the
-   * table would otherwise be wider than its place, instead of keeping to one. A card shows
-   * every text whole either way.
+   * table would otherwise be wider than its place, instead of keeping to one. It keeps a
+   * least width: among more columns than fit, the table scrolls sideways. A card shows every
+   * text whole either way.
    */
   wrap?: boolean
 }
