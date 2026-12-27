@@ -1,4 +1,4 @@
-import { createFormHook, evaluate } from '@tanstack/react-form'
+import { createFormHook } from '@tanstack/react-form'
 import { use, useState } from 'react'
 import type { ComponentType } from 'react'
 import { fieldContext, formContext } from '../form/contexts'
@@ -7,6 +7,7 @@ import { recordErrors } from '../form/rules'
 import type { FormRules } from '../form/rules'
 import { Form } from '../form/save/Form'
 import type { IssueReport } from '../form/save/issues'
+import { isStale, takeTheirs } from '../form/save/stale'
 import { Annotate } from './Annotate'
 import { FieldError } from './FieldError'
 import { FormActions } from './FormActions'
@@ -59,8 +60,13 @@ export interface RecordFormOptions<TRecord> {
    * Reads the record again, as it is stored now. With it, a save the API refuses as stale, since
    * somebody else saved the record after this form opened it, loses nothing: the form takes
    * their record, keeps each field this person changed, and says so beside Save, to be checked
-   * and saved again. Discard then shows theirs. Without it the form says that nothing was
-   * saved, and the page has to be loaded again.
+   * and saved again. A field both changed keeps this person's value and says theirs on it, so
+   * saving again stores this person's over theirs knowingly. Discard then shows theirs. Without
+   * it the form says that nothing was saved, and the page has to be loaded again.
+   *
+   * A field here is one of the record's own, by its name. A list or an object is one field,
+   * taken whole: where this person changed a row of it and somebody else another, the list
+   * keeps this person's rows and says that theirs changed too.
    */
   read?: () => Promise<TRecord>
   /**
@@ -68,11 +74,6 @@ export interface RecordFormOptions<TRecord> {
    * record's page, which replaces this form.
    */
   onCreated?: (record: TRecord) => Promise<void>
-}
-
-/** Whether the save was refused because the record changed since it was read: the API's code. */
-function isStale(error: unknown) {
-  return !!error && typeof error === 'object' && (error as { code?: unknown }).code === 'stale'
 }
 
 /**
@@ -122,7 +123,8 @@ export function createAppForm<
    *
    * A record two people may have open carries its revision, which the backend counts
    * (RevisionMixin) and the form sends back as it is: the second to save is refused, and with
-   * read the form takes the first's record under this person's changes.
+   * read the form takes the first's record under this person's changes, field by field of the
+   * record's own.
    *
    * Load before mounting: render the form once its record is there, keyed by the record's id,
    * so another record starts a fresh form.
@@ -146,18 +148,32 @@ export function createAppForm<
       onSubmit: async ({ value, formApi }) => {
         const record = await save(value).catch(async (error: unknown) => {
           if (!isStale(error)) throw error
-          if (!read) throw { issues: [], detail: messages.formActions.stale } satisfies IssueReport
-          const theirs = (await read()) as Record<string, unknown>
-          const opened = formApi.options.defaultValues as Record<string, unknown>
-          const mine = value as Record<string, unknown>
+          const unread = { issues: [], detail: messages.formActions.stale } satisfies IssueReport
+          if (!read) throw unread
+          // Theirs cannot be read where the record was removed since: nothing was saved, either.
+          const theirs = (await read().catch(() => {
+            throw unread
+          })) as Record<string, unknown>
           // A field this person left as it was opened takes theirs, the revision among them;
           // one they changed keeps their value, and differs from theirs as a change does.
-          const untouched = Object.keys(theirs).filter((name) => evaluate(mine[name], opened[name]))
+          const { taken, issues } = takeTheirs(
+            formApi.options.defaultValues as Record<string, unknown>,
+            value as Record<string, unknown>,
+            theirs,
+            {
+              theirs: messages.formActions.staleTheirs,
+              theirsUnsaid: messages.formActions.staleTheirsUnsaid,
+            },
+          )
           // The defaults move first: a field compares its value with them as the value is set.
           formApi.update({ ...formApi.options, defaultValues: theirs as TRecord })
           setSaved(theirs as TRecord)
-          for (const name of untouched) formApi.setFieldValue(name as never, theirs[name] as never)
-          throw { issues: [], detail: messages.formActions.staleTaken } satisfies IssueReport
+          for (const name of taken) formApi.setFieldValue(name as never, theirs[name] as never)
+          // What happened is an issue of no field, so it is said beside Save also where a field
+          // says theirs.
+          throw {
+            issues: [...issues, { path: [], message: messages.formActions.staleTaken }],
+          } satisfies IssueReport
         })
         const stored = record ?? value
         if (onCreated) {

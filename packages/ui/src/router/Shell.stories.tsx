@@ -64,6 +64,12 @@ const people: Record<string, Session> = {
     hasFirstPassword: false,
   },
   'nora@example.test': { name: 'Nora New', permissions: ['customer.read'], hasFirstPassword: true },
+  // The server refuses to end his session.
+  'kurt@example.test': {
+    name: 'Kurt Kept',
+    permissions: ['customer.read'],
+    hasFirstPassword: false,
+  },
 }
 
 async function signIn(login: string, password: string) {
@@ -321,6 +327,9 @@ const pages = createRoute({
           person={session.name}
           onSignOut={async () => {
             await wait(200)
+            if (session.name === 'Kurt Kept') {
+              throw { status: 503, detail: 'The session could not be ended. Try again.' }
+            }
             setSession(null)
           }}
           status={<Badge variant="soft">Test</Badge>}
@@ -426,6 +435,12 @@ export const SignedOut: Story = { args: { at: '/customers/huber' } }
  * on a record's page under it, the links the person may follow, and signing out at the foot.
  */
 export const SignedIn: Story = { args: { at: '/customers/huber', as: 'ada@example.test' } }
+
+/**
+ * A sign-out the server refuses: the shell says why at the button, as an action does, and Kurt
+ * stays signed in.
+ */
+export const SignOutRefused: Story = { args: { at: '/customers', as: 'kurt@example.test' } }
 
 /** Vera holds less: no link to Reports, and the page itself says she may not open it. */
 export const NotAllowed: Story = { args: { at: '/reports', as: 'vera@example.test' } }

@@ -15,6 +15,16 @@ T = TypeVar("T")
 
 Client = AsyncTestClient[Any]
 
+# The triggers that refuse to empty their table, each with its table: the ones that are
+# switched on and fire as a table is truncated, which pg_trigger.tgtype writes as 32.
+_REFUSE_EMPTYING = """
+    SELECT tables.relname, triggers.tgname
+    FROM pg_trigger AS triggers
+    JOIN pg_class AS tables ON tables.oid = triggers.tgrelid
+    WHERE NOT triggers.tgisinternal
+        AND triggers.tgtype & 32 <> 0 AND triggers.tgenabled = 'O'
+"""
+
 
 class AppTests:
     """An app's tests against the app as it is, on a database of their own. An app's
@@ -31,7 +41,11 @@ class AppTests:
     and a test is a function of the client, which with_app runs on empty tables. The
     engine is unpooled (connect(url, pooled=False)): the test client serves the app on
     a loop of its own, beside the tests'. kept names the tables a test finds filled,
-    such as a list the migrations write."""
+    such as a list the migrations write.
+
+    The tests drop their database and make it anew, and empty its tables before each
+    test: so the engine's database is one named for them, with a name that ends in
+    _test, and there are no tests on any other."""
 
     def __init__(
         self,
@@ -41,6 +55,11 @@ class AppTests:
         *,
         kept: Collection[str] = (),
     ) -> None:
+        if not (engine.url.database or "").endswith("_test"):
+            raise ValueError(
+                f"The tests drop and empty their database, and {engine.url.database!r} "
+                "is not named for them: its name ends in _test"
+            )
         self.app = app
         self.engine = engine
         self.metadata = metadata
@@ -95,11 +114,26 @@ class AppTests:
                     if table.name not in self.kept
                 )
                 if tables:
-                    async with self.engine.begin() as connection:
-                        await connection.execute(text(f"TRUNCATE {tables} CASCADE"))
+                    await self._empty(tables)
                 await test(client)
 
         self.run(work())
+
+    async def _empty(self, tables: str) -> None:
+        """Empties the tables at once. One that refuses to be emptied, as the audit
+        trail does, is emptied all the same: the tests' role owns it, and switches
+        the refusal off for as long."""
+        async with self.engine.begin() as connection:
+            refusing = [
+                f'ALTER TABLE "{table}" {{}} TRIGGER "{trigger}"'
+                for table, trigger in await connection.execute(text(_REFUSE_EMPTYING))
+                if f'"{table}"' in tables.split(", ")
+            ]
+            for switch in refusing:
+                await connection.execute(text(switch.format("DISABLE")))
+            await connection.execute(text(f"TRUNCATE {tables} CASCADE"))
+            for switch in refusing:
+                await connection.execute(text(switch.format("ENABLE")))
 
 
 async def sign_in(

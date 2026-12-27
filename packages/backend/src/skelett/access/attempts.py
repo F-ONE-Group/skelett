@@ -45,12 +45,16 @@ class Attempts:
     @staticmethod
     def address(host: str | None) -> str:
         """Who an address on the internet counts as: an IPv6 address as its /64, the
-        least a provider gives one line, so that one caller does not count as many."""
+        least a provider gives one line, so that one caller does not count as many.
+        An IPv4 address written as an IPv6 one, as an app that listens for both is
+        given it, counts as the IPv4 address it is, and not as one with every other."""
         try:
             ip = ipaddress.ip_address(host or "")
         except ValueError:
             return host or ""
         if ip.version == 6:
+            if ip.ipv4_mapped is not None:
+                return str(ip.ipv4_mapped)
             return str(ipaddress.ip_network(f"{ip}/64", strict=False))
         return str(ip)
 

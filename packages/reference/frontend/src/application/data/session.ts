@@ -1,6 +1,7 @@
 import type { Held } from '@f-one/skelett'
 import { ApiError } from '@f-one/skelett/api'
 import { apiFetch, send } from './api'
+import { queryClient } from './queryClient'
 
 /** Who is signed in, and what they hold: the backend's SessionDocument. */
 export interface Session {
@@ -20,14 +21,23 @@ export type Permission =
   | 'account.read'
   | 'account.manage'
 
-/** Who is signed in; null for nobody. */
+// Whose pages the query client has read for; undefined until the session is first read.
+let readFor: string | null | undefined
+
+/**
+ * Who is signed in; null for nobody. Every route asks before it shows a page, so this is where
+ * the app learns that the session ended or that another person signed in, also in another tab:
+ * what the queries found for the person before is dropped then, and is shown to nobody else.
+ */
 export async function readSession(): Promise<Session | null> {
-  try {
-    return await apiFetch<Session>('/api/session')
-  } catch (error) {
+  const session = await apiFetch<Session>('/api/session').catch((error: unknown) => {
     if (error instanceof ApiError && error.status === 401) return null
     throw error
-  }
+  })
+  const who = session?.accountId ?? null
+  if (readFor !== undefined && readFor !== who) queryClient.clear()
+  readFor = who
+  return session
 }
 
 export const signIn = (login: string, password: string) =>

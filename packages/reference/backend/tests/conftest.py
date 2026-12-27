@@ -8,7 +8,6 @@ os.environ["DATABASE_URL"] = os.environ.get(
     "postgresql+asyncpg://skelett:skelett@localhost:5436/reference_test",
 )
 os.environ["DATABASE_POOLED"] = "false"
-os.environ["REFERENCE_SEED"] = "false"
 
 import pytest
 from skelett.testing import AppTests

@@ -123,6 +123,8 @@ export interface LayoutMessages {
     navigation: string
     /** The button that ends the session, with the signed-in person's name. */
     signOut: (name: string) => string
+    /** The same where the app names no person. */
+    signOutUnnamed: string
   }
   /** SignInPage. */
   signInPage: {
@@ -183,7 +185,11 @@ export const englishLayoutMessages: LayoutMessages = {
     submit: 'Change password',
   },
   recordPage: { context: 'Context' },
-  shell: { navigation: 'Main navigation', signOut: (name) => `Sign out ${name}` },
+  shell: {
+    navigation: 'Main navigation',
+    signOut: (name) => `Sign out ${name}`,
+    signOutUnnamed: 'Sign out',
+  },
   signInPage: { login: 'Email', password: 'Password', submit: 'Sign in' },
 }
 
@@ -239,7 +245,11 @@ export const germanLayoutMessages: LayoutMessages = {
     submit: 'Passwort ändern',
   },
   recordPage: { context: 'Kontext' },
-  shell: { navigation: 'Hauptnavigation', signOut: (name) => `${name} abmelden` },
+  shell: {
+    navigation: 'Hauptnavigation',
+    signOut: (name) => `${name} abmelden`,
+    signOutUnnamed: 'Abmelden',
+  },
   signInPage: { login: 'E-Mail', password: 'Passwort', submit: 'Anmelden' },
 }
 

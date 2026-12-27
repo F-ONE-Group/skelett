@@ -62,14 +62,17 @@ test('a customer is made, changed, refused, acted on and removed', async ({ page
   await page.getByRole('button', { name: 'Send statement' }).click()
   await expect(page.getByText('There is nobody to send it to')).toBeVisible()
 
-  // Somebody else saves in between: their change is taken, this person's is kept.
+  // Somebody else saves in between: their change is taken, this person's is kept, and the
+  // field both changed says theirs until this person's is saved over it.
   const theirs = await page.request.get(`/api/customers/${id}`)
   await page.request.put(`/api/customers/${id}`, {
-    data: { ...(await theirs.json()), contact: 'Anna Huber' },
+    data: { ...(await theirs.json()), contact: 'Anna Huber', city: 'Linz' },
   })
   await enter(page, 'City', 'Graz')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Anna Huber')).toBeVisible()
+  await expect(page.getByText('Somebody else saved Linz here')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'City', exact: true })).toContainText('Graz')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Unsaved changes')).toBeHidden()
 

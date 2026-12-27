@@ -108,12 +108,12 @@ jobs:
           npm run lint
           npm run format:check
           npm run build
-      - name: Start the backend, with two people and a few customers
+      # Not the app an app deploys: the browser test's own, with two people, a few
+      # customers and the outbox the test reads its mails from.
+      - name: Start the backend as the browser test wants it
         working-directory: packages/reference/backend
-        env:
-          REFERENCE_SEED: 'true'
         run: |
-          uv run litestar --app app.app:app run --port 8011 > backend.log 2>&1 &
+          uv run litestar --app app.e2e:app run --port 8011 > backend.log 2>&1 &
           curl --retry 30 --retry-connrefused --retry-delay 1 -sf http://localhost:8011/api/health
       - name: Browser test
         working-directory: packages/reference/frontend

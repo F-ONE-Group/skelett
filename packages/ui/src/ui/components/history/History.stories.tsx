@@ -50,6 +50,7 @@ const entries: HistoryEntry[] = [
       price: { old: '1100.00', new: '1250.00' },
       due_on: { old: null, new: '2027-01-31' },
       instructions: { old: 'Call before delivery', new: null },
+      is_urgent: { old: false, new: true },
       access_code: { redacted: true },
     },
   },
@@ -67,8 +68,9 @@ const entries: HistoryEntry[] = [
 /**
  * What happened to an order, in a panel of its page: who did what and when, and each field from
  * what to what. The app names its fields as its form does and says a price as money; a field it
- * does not name reads as its name does. A part of the order says which one it is, a secret that
- * it changed and no more, and what nobody did by hand is the system's.
+ * does not name reads as its name does, and a yes or a no in the reader's words. A part of the
+ * order says which one it is, a secret that it changed and no more, and what nobody did by hand
+ * is the system's.
  */
 export const OfARecord: Story = {
   args: {

@@ -35,21 +35,23 @@ async def get_customer(customer_id: str) -> CustomerDocument:
 
 async def save_customer(customer_id: str, data: CustomerDocument) -> CustomerDocument:
     """Stores the customer whole: a new one under the id the pages gave it, a stored
-    one only if it was read at the revision it is at."""
+    one only if it was read at the revision it is at. One that was read and is gone,
+    since somebody else removed it, is not made again."""
+    if not CustomerRepo.is_id(customer_id):
+        raise NotFoundException()
     async with CustomerRepo.open() as customers:
         customer = await customers.get(customer_id)
+        same_revision(None if customer is None else customer.revision, data.revision)
         if customer is None:
             customer = CustomerModel(id=customer_id)
             customers.add(customer)
-        else:
-            same_revision(customer.revision, data.revision)
         if not data.is_active and data.credit_limit:
             raise Refused(
                 "A customer that is not active has no credit.",
                 {"creditLimit": "Leave empty for a customer that is not active"},
             )
         customer.name, customer.contact, customer.city = (
-            data.name.strip(),
+            data.name,
             data.contact,
             data.city,
         )

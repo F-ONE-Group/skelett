@@ -2,7 +2,11 @@ import datetime
 
 from sqlalchemy import delete, select, text
 
-from skelett.audit.audit_entry_model import IS_PROTECTED, AuditEntryModel
+from skelett.audit.audit_entry_model import (
+    PROTECTED_BY,
+    AuditEntryModel,
+    is_protection,
+)
 from skelett.database import BaseRepo
 from skelett.rows import RowSelect
 
@@ -57,15 +61,22 @@ class AuditRepo(BaseRepo):
         return len(deleted.all())
 
     async def is_protected(self) -> bool:
-        return bool(await self.session.scalar(text(IS_PROTECTED)))
+        """Whether the database refuses what protection says it does: its triggers
+        are there, switched on, and run what protection wrote."""
+        found = await self.session.execute(text(PROTECTED_BY))
+        return is_protection([(name, fires, source) for name, fires, source in found])
 
 
 async def check_protected() -> None:
-    """Stops the app where the database would let an entry be changed or deleted: for
-    its on_startup, after the database was brought to its newest revision."""
+    """Stops the app where the database would let an entry be changed or deleted, or
+    the trail be emptied: for its on_startup, after the database was brought to its
+    newest revision. It asks for the triggers protection makes and for what they
+    run, so a trail protected by an earlier skelett stops the app too, until a
+    revision runs protection again."""
     async with AuditRepo.open() as repo:
         if not await repo.is_protected():
             raise RuntimeError(
                 "The audit trail is not protected: the revision that makes "
-                "audit_trail runs skelett.audit.protection()"
+                "audit_trail runs skelett.audit.protection(), and so does a later one "
+                "where it was made by an earlier skelett"
             )

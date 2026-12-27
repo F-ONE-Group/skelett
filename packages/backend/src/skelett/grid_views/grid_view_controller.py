@@ -3,7 +3,7 @@ from litestar.exceptions import NotFoundException
 from sqlalchemy import select, update
 
 from skelett.access import SIGNED_IN, SignedInRequest
-from skelett.database import BaseRepo
+from skelett.database import BaseRepo, is_id
 from skelett.grid_views.grid_view_model import GridViewModel
 from skelett.grid_views.grid_view_schema import GridViewDocument
 
@@ -38,18 +38,17 @@ class GridViewController(Controller):
     ) -> GridViewDocument:
         """Adds the view under its id, or replaces the one stored under it. Making it
         the default makes the grid's former default an ordinary view. 404 for another
-        person's view."""
+        person's view, and for what is no view's id. 409 for a name another of the
+        person's views of the grid has, and where two saves at once each make theirs
+        the default: the second is refused."""
         owner = _owner(request)
+        if not is_id(GridViewModel, view_id):
+            raise NotFoundException()
         async with BaseRepo.open() as repo:
             view = await repo.session.get(GridViewModel, view_id)
-            if view is None:
-                view = GridViewModel(id=view_id, account_id=owner)
-                repo.add(view)
-            elif view.account_id != owner:
+            if view is not None and view.account_id != owner:
                 raise NotFoundException()
-            view.grid, view.name = data.grid, data.name
-            view.is_default, view.config = data.is_default, data.config
-            await repo.flush()
+            # The former default first: the database keeps one per grid and person.
             if data.is_default:
                 await repo.session.execute(
                     update(GridViewModel)
@@ -61,6 +60,11 @@ class GridViewController(Controller):
                     )
                     .values(is_default=False)
                 )
+            if view is None:
+                view = GridViewModel(id=view_id, account_id=owner)
+                repo.add(view)
+            view.grid, view.name = data.grid, data.name
+            view.is_default, view.config = data.is_default, data.config
             await repo.commit()
             return GridViewDocument.model_validate(view)
 

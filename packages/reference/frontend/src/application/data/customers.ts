@@ -7,7 +7,8 @@ import { queryClient } from './queryClient'
 /** A customer as its page reads and saves it: the backend's CustomerDocument. */
 export interface Customer {
   id: string
-  revision: number
+  /** As it was read, and sent back so with a save; null where none was read yet. */
+  revision: number | null
   name: string
   contact: string | null
   city: string | null
@@ -19,7 +20,7 @@ export type CustomerRow = Omit<Customer, 'revision'>
 
 export const newCustomer = (): Customer => ({
   id: newId('cust'),
-  revision: 1,
+  revision: null,
   name: '',
   contact: null,
   city: null,

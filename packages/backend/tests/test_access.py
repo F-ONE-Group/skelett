@@ -7,6 +7,8 @@ import pytest
 from litestar import Litestar, get
 from litestar.exceptions import ImproperlyConfiguredException
 from litestar.openapi import OpenAPIConfig
+from litestar.testing import AsyncTestClient
+from litestar.types import ASGIApp, Receive, Scope, Send
 
 from skelett.access import (
     EVERYTHING,
@@ -21,7 +23,7 @@ from skelett.ports import ClockPort
 from skelett.testing import Client, sign_in
 
 from .conftest import tests
-from .example.app import ItemPermission, ShelfPermission, access
+from .example.app import ItemPermission, ShelfPermission, access, app
 
 _ITEM = {"id": "item_aaaaaaaaaa", "name": "Pallet"}
 _PASSWORD = "correct horse battery"
@@ -138,6 +140,37 @@ def test_wrong_passwords_slow_down_their_account_and_nobody_else() -> None:
     tests.with_app(test)
 
 
+def _reached_from(address: str) -> ASGIApp:
+    """The app, as a caller at that address on the internet reaches it."""
+
+    async def reached(scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            scope["client"] = (address, 50000)
+        await app(scope, receive, send)
+
+    return reached
+
+
+def test_wrong_passwords_from_an_address_slow_down_nobody_at_another() -> None:
+    async def test(client: Client) -> None:
+        await _account()
+        # Where the app listens for both, an IPv4 address comes written as an IPv6 one.
+        async with (
+            AsyncTestClient(app=_reached_from("::ffff:203.0.113.7")) as guesser,
+            AsyncTestClient(app=_reached_from("203.0.113.7")) as guesser_too,
+            AsyncTestClient(app=_reached_from("::ffff:198.51.100.20")) as ann,
+        ):
+            for number in range(20):
+                login = f"nobody{number}@example.test"
+                assert await _sign_in(guesser, login, "wrong") == 401
+            assert await _sign_in(guesser, "ann@example.test") == 429
+            # The same address, written as it is.
+            assert await _sign_in(guesser_too, "ann@example.test") == 429
+            assert await _sign_in(ann, "ann@example.test") == 200
+
+    tests.with_app(test)
+
+
 def test_a_first_password_is_changed_before_anything_else() -> None:
     async def test(client: Client) -> None:
         await _account(chosen=False, permissions=[EVERYTHING])
@@ -157,6 +190,12 @@ def test_a_first_password_is_changed_before_anything_else() -> None:
         )
         assert short.status_code == 400
         assert short.json()["extra"][0]["code"] == "at_least_characters"
+        # The one somebody else set is not chosen again.
+        same = await client.put(
+            "/session/password", json={"current": _PASSWORD, "new": _PASSWORD}
+        )
+        assert (same.status_code, same.json()["extra"][0]["path"]) == (400, ["new"])
+        assert (await client.get("/session")).json()["hasFirstPassword"] is True
 
         changed = await client.put(
             "/session/password",
@@ -341,6 +380,23 @@ def test_an_app_with_a_route_that_names_no_policy_does_not_start() -> None:
     assert "said" not in str(refusal.value)
     # With every route said, the API's own description is anybody's, and it starts.
     access.check_routes(Litestar([said]))
+
+
+def test_a_route_beside_the_api_s_description_says_who_it_is_for_too() -> None:
+    @get("/open", opt=PUBLIC)
+    async def said() -> None: ...
+
+    @get("/schemas")
+    async def beside() -> None: ...
+
+    @get("/schema/of-a-customer")
+    async def below() -> None: ...
+
+    with pytest.raises(ImproperlyConfiguredException) as refusal:
+        access.check_routes(Litestar([said, beside, below]))
+    assert "beside (/schemas)" in str(refusal.value)
+    assert "below (/schema/of-a-customer)" in str(refusal.value)
+    assert "/schema/openapi.json" not in str(refusal.value)
 
 
 def test_a_route_s_policy_is_described_only_where_the_app_asks_for_it() -> None:

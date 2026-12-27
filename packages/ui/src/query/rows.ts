@@ -1,6 +1,10 @@
 import type { DataGridConfig, DataGridFilter, DataGridSort } from '../ui/components/data-grid'
 
-/** The field compared with the value. ilike is text like a pattern, in any case: % is any text. */
+/**
+ * The field compared with the value. ilike is text like a pattern, in any case: % is any text and
+ * _ any one character, and \ before either of them, or before itself, is that character as
+ * written.
+ */
 export interface RowComparison {
   kind: 'comparison'
   field: string
@@ -60,9 +64,17 @@ export function comparison(
   return { kind: 'comparison', field, operator, value }
 }
 
-/** The field holds text like the pattern, in any case: % stands for any text. */
+/**
+ * The field holds text like the pattern, in any case: % stands for any text and _ for any one
+ * character. Text a person typed goes into a pattern as written (see verbatim).
+ */
 export function like(field: string, pattern: string): RowComparison {
   return comparison(field, 'ilike', pattern)
+}
+
+/** The text as the part of a pattern that finds it as written: its %, _ and \ stand for themselves. */
+export function verbatim(text: string): string {
+  return text.replace(/[\\%_]/g, '\\$&')
 }
 
 /**
@@ -91,7 +103,12 @@ export function rowRequest(
       ...among,
       ...config.filters.flatMap((filter) => conditions(filter, kinds.get(filter.column))),
       ...(search && searched.length > 0
-        ? [{ kind: 'any' as const, comparisons: searched.map((id) => like(id, `%${search}%`)) }]
+        ? [
+            {
+              kind: 'any' as const,
+              comparisons: searched.map((id) => like(id, `%${verbatim(search)}%`)),
+            },
+          ]
         : []),
     ],
     sort: { field: sort.column, descending: sort.descending },
@@ -103,7 +120,7 @@ function conditions(filter: DataGridFilter, kind: RowField['kind'] | undefined):
   const field = filter.column
   switch (filter.kind) {
     case 'text': {
-      const text = filter.value.trim()
+      const text = verbatim(filter.value.trim())
       return [like(field, filter.operator === 'equals' ? text : `%${text}%`)]
     }
     case 'number':

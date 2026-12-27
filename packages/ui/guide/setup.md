@@ -184,8 +184,10 @@ export const Route = createFileRoute('/_pages')({
 import { createApiFetch } from '@f-one/skelett/api'
 
 export const apiFetch = createApiFetch({
-  onUnauthorized: (url) => {
-    /* the session ran out */
+  // The session ran out. A read leads to signing in; a save or an action is refused where the
+  // person is, as its form or its action shows it, so what they entered stays.
+  onUnauthorized: (url, method) => {
+    if (method === 'GET') showSignIn()
   },
 })
 ```
@@ -198,7 +200,7 @@ export const queryClient = new QueryClient()
 export const { useObserved, useGridRows, useGridViews } = createQueries(queryClient)
 ```
 
-Every API function calls `apiFetch`, which throws the `ApiError` skelett's forms and actions read. A new record's id is made by its page, with `newId('cust')`. A list too long to hold whole is a `RowList`: the backend filters, sorts and pages it, and `useGridRows` gives a `DataGrid` its rows. `useGridViews` keeps the grid's saved views in the backend.
+Every API function calls `apiFetch`, which throws the `ApiError` skelett's forms and actions read. Where the session ends or another person signs in, the app clears its query client, so nobody is shown what the queries found for somebody else, and it asks once for what the API refuses, a status under 500. A new record's id is made by its page, with `newId('cust')`. A list too long to hold whole is a `RowList`: the backend filters, sorts and pages it, and `useGridRows` gives a `DataGrid` its rows. `useGridViews` keeps the grid's saved views in the backend.
 
 ### The reference app
 

@@ -5,7 +5,8 @@ import type {
   QueryKey,
   QueryObserverOptions,
 } from '@tanstack/query-core'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { use, useEffect, useState, useSyncExternalStore } from 'react'
+import { refusalReason } from '../ui/components/action-group'
 import type {
   DataGridConfig,
   DataGridPaging,
@@ -13,6 +14,8 @@ import type {
   DataGridView,
   DataGridViewStore,
 } from '../ui/components/data-grid'
+import { ComponentMessagesContext } from '../ui/components/messages'
+import { useToast } from '../ui/components/toast'
 import { rowRequest } from './rows'
 import type { RowField, RowFilter, RowList, RowPage } from './rows'
 
@@ -30,18 +33,6 @@ export interface GridRows<TRow> {
   paging: DataGridPaging
 }
 
-/**
- * An app's queries: what its screens read through the app's query client, which stays the
- * app's to make, to configure and to signal changes on. An app calls it once.
- *
- * useObserved is what a query finds, kept current while a screen shows it. useGridRows is the
- * rows of a list too long to hold whole, as a DataGrid's config asks for them. useGridViews is a
- * grid's saved views, kept by the backend.
- *
- * @example
- * export const queryClient = new QueryClient()
- * export const { useObserved, useGridRows, useGridViews } = createQueries(queryClient)
- */
 /** A grid's saved view as the backend keeps it (skelett.grid_views): with the grid it is of. */
 export interface StoredGridView extends DataGridView {
   grid: string
@@ -62,6 +53,18 @@ export interface GridViewApi {
 
 const EMPTY: readonly StoredGridView[] = []
 
+/**
+ * An app's queries: what its screens read through the app's query client, which stays the
+ * app's to make, to configure and to signal changes on. An app calls it once.
+ *
+ * useObserved is what a query finds, kept current while a screen shows it. useGridRows is the
+ * rows of a list too long to hold whole, as a DataGrid's config asks for them. useGridViews is a
+ * grid's saved views, kept by the backend.
+ *
+ * @example
+ * export const queryClient = new QueryClient()
+ * export const { useObserved, useGridRows, useGridViews } = createQueries(queryClient)
+ */
 export function createQueries(client: QueryClient) {
   /** What the query finds, kept current while a screen shows it. */
   function useObserved<T>(options: QueryObserverOptions<T, Error, T, T, QueryKey>) {
@@ -131,8 +134,9 @@ export function createQueries(client: QueryClient) {
   /**
    * The signed-in person's saved views of a grid, kept by the backend: what a DataGrid and
    * useGridConfig take as views. A change shows at once and is then saved; were it refused, the
-   * views are read again and show what is kept. Making a view the default makes the grid's
-   * former default an ordinary view, as the backend does.
+   * views are read again and show what is kept, and a toast says why the change is gone, in
+   * the API's words where it has any. Making a view the default makes the grid's former default
+   * an ordinary view, as the backend does.
    *
    * grid names the grid among the app's, such as "customers". newId makes a new view's id.
    *
@@ -143,12 +147,22 @@ export function createQueries(client: QueryClient) {
   function useGridViews(grid: string, api: GridViewApi, newId: () => string): DataGridViewStore {
     const queryKey = ['grid-views', grid]
     const { data } = useObserved({ queryKey, queryFn: () => api.list(grid) })
+    const toast = useToast()
+    const notSaved = use(ComponentMessagesContext).dataGrid.viewNotSaved
     const keep = (
       change: (views: readonly StoredGridView[]) => StoredGridView[],
       store: Promise<unknown>,
     ) => {
       client.setQueryData<readonly StoredGridView[]>(queryKey, (views = EMPTY) => change(views))
-      void store.catch(() => undefined).then(() => client.invalidateQueries({ queryKey }))
+      void store
+        .catch((error: unknown) => {
+          toast.add({
+            title: refusalReason(error) ?? notSaved,
+            intent: 'danger',
+            priority: 'high',
+          })
+        })
+        .then(() => client.invalidateQueries({ queryKey }))
     }
     const put = (view: StoredGridView) =>
       keep(
