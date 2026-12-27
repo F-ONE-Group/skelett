@@ -11,6 +11,8 @@ test-results
 playwright-report
 # Written from the sources as a release is packed: packages/ui/guide
 GUIDE.md
+# The repository's readme, copied beside the pages' package as it is packed
+packages/ui/README.md
 *.tgz
 
 # Editor directories and files

@@ -4,7 +4,7 @@ skelett is what the apps are made of: packages an app depends on, so that what t
 
 ## packages
 
-each package is a folder of `packages` and complete in it: its manifest, its tooling and its checks are there and are run from there. the repository's folder holds what the packages share and nothing that is installed or run: these instructions, the map, the licence, and how text is checked out and edited. a package for another side of an app, such as its backend, goes beside the others, in its own language and with its own tooling, and no package an app depends on imports another.
+each package is a folder of `packages` and complete in it: its manifest, its tooling and its checks are there and are run from there. the repository's folder holds what the packages share and nothing that is installed or run: these instructions, the readme and its picture, the map, the licence, and how text is checked out and edited. a package for another side of an app, such as its backend, goes beside the others, in its own language and with its own tooling, and no package an app depends on imports another.
 
 - `packages/ui`: `@f-one/skelett`, for npm. what the apps' pages are made of.
 - `packages/backend`: `skelett`, for python. what the apps' backends are made of, for litestar, sqlalchemy and postgres.
@@ -12,7 +12,7 @@ each package is a folder of `packages` and complete in it: its manifest, its too
 
 ## coding guidelines
 
-- do not write or modify readmes
+- the repository has one readme, `README.md`: its front page, and the packages' page on npm and on pypi, which take it as they are packed. it says what skelett is, in a screen, and holds the prompt an app's agent is given. it stays that short: what a package does is said here and in its guide, and no package gets a readme of its own.
 - an app may take a new version without changing its own code: a change that breaks an app is made together with the apps that use it.
 
 ## `packages/ui`
