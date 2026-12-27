@@ -132,7 +132,8 @@ def test_who_was_given_what_is_on_the_trail_without_any_secret() -> None:
             await service.set_password(account, "a long password", by_its_owner=True)
             await service.keep_role("Dispatcher", ["item.read", "item.write"])
             await service.take_away(account.id, role.id, "a")
-            _, key = await service.issue_key("exm_", "Warehouse", ["item.read"])
+            issued, key = await service.issue_key("exm_", "Warehouse", ["item.read"])
+            issued.revoked_at = ClockPort.now()
             await repo.commit()
         signed_in = await client.post(
             "/session",
@@ -150,6 +151,7 @@ def test_who_was_given_what_is_on_the_trail_without_any_secret() -> None:
             "role.updated",
             "grant.taken_away",
             "api_key.issued",
+            "api_key.revoked",
             "session.signed_in",
             "session.signed_out",
         ]
@@ -168,8 +170,20 @@ def test_who_was_given_what_is_on_the_trail_without_any_secret() -> None:
             "account_id": {"new": account.id},
             "method": {"new": "password"},
         }
-        # Whoever signs out is still known as they do.
-        assert by_event["session.signed_out"].actor_label == "Ann"
+        # Whoever signs in is known by the session they begin, and still known as
+        # they sign out.
+        for event in ["session.signed_in", "session.signed_out"]:
+            entry = by_event[event]
+            assert (entry.actor_kind, entry.actor_id, entry.actor_label) == (
+                "person",
+                account.id,
+                "Ann",
+            )
+        # A key that is revoked is so on the trail, and no more than that.
+        revoked = by_event["api_key.revoked"]
+        assert revoked.changes is not None
+        assert set(revoked.changes) == {"revoked_at"}
+        assert revoked.changes["revoked_at"]["old"] is None
         everything = " ".join(str(entry.changes) for entry in trail)
         assert key not in everything and "argon2" not in everything
         assert "secret_hash" in str(by_event["api_key.issued"].changes)
@@ -226,8 +240,8 @@ def test_whoever_is_signed_out_by_a_new_password_or_a_lock_is_on_the_trail() -> 
 
             # Where she was signed in elsewhere, she was signed out, by herself.
             assert await sessions() == [
-                ("session.signed_in", account.id, None),
-                ("session.signed_in", account.id, None),
+                ("session.signed_in", account.id, "Ann"),
+                ("session.signed_in", account.id, "Ann"),
                 ("session.signed_out", account.id, "Ann"),
             ]
 
@@ -241,7 +255,7 @@ def test_whoever_is_signed_out_by_a_new_password_or_a_lock_is_on_the_trail() -> 
             assert locked.status_code == 200, locked.text
             assert (await client.get("/session")).status_code == 401
             assert (await sessions())[3:] == [
-                ("session.signed_in", boss.account_id, None),
+                ("session.signed_in", boss.account_id, "Boss"),
                 ("session.signed_out", account.id, "Boss"),
             ]
 

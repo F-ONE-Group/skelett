@@ -187,6 +187,16 @@ def _changed(spec: Watched, row: Any) -> Changes:
     return changes
 
 
+def _updated_as(spec: Watched, changes: Changes) -> str:
+    """How a change is worded: by the first field marked that it gives a value where
+    it had none, or as updated."""
+    for name, action in spec.marked_as.items():
+        change = changes.get(name)
+        if change and change.get("old") is None and change.get("new") is not None:
+            return action
+    return "updated"
+
+
 def _spec(row: object) -> Watched | None:
     return watched(cast("type[Any]", type(row)))
 
@@ -205,7 +215,7 @@ def _record_flushed(session: Session, _: UOWTransaction) -> None:
     for row in changed:
         spec = _spec(row)
         if spec and (changes := _changed(spec, row)):
-            entries.append(_of(spec, row, "updated", changes))
+            entries.append(_of(spec, row, _updated_as(spec, changes), changes))
     for row in deleted:
         if spec := _spec(row):
             entries.append(_of(spec, row, spec.deleted_as, _side(spec, row, "old")))

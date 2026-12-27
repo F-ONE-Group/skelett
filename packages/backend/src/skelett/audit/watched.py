@@ -1,7 +1,8 @@
 """What the trail records by itself: the models an app names, each with how an entry
 names its rows."""
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Any
 
 from skelett.database import BaseWithTimestamps
@@ -21,6 +22,7 @@ class Watched:
     redacted: frozenset[str]
     created_as: str
     deleted_as: str
+    marked_as: Mapping[str, str] = field(default_factory=dict[str, str])
 
 
 _watched: dict[type[Any], Watched] = {}
@@ -37,6 +39,7 @@ def watch(
     redacted: frozenset[str] | set[str] = frozenset(),
     created_as: str = "created",
     deleted_as: str = "deleted",
+    marked_as: Mapping[str, str] | None = None,
 ) -> None:
     """Records every row of the model that is made, changed or deleted, in the
     transaction that does it: whatever code writes the row, a trace is left, and a
@@ -49,6 +52,9 @@ def watch(
     A field in left_out is never recorded; one in redacted is recorded as changed,
     without its values, as a secret is. created_as and deleted_as word the row's
     making and deleting where they are something else, such as "signed_in".
+    marked_as words a change that gives one of these fields a value where it had none,
+    such as {"revoked_at": "revoked"} for a key that is revoked: an entry of that
+    action, with the change, and not "updated".
 
     What is written past the ORM, with a bulk UPDATE or DELETE, is not seen: an
     operation that does that records it itself."""
@@ -64,6 +70,7 @@ def watch(
         redacted=frozenset(redacted),
         created_as=created_as,
         deleted_as=deleted_as,
+        marked_as=dict(marked_as or {}),
     )
 
 
