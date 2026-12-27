@@ -173,3 +173,30 @@ export const WrappedText: StoryObj<typeof DataGrid<Message>> = {
     </div>
   ),
 }
+
+/** Among more columns than fit, the wrapped text keeps a least width, and the table scrolls sideways. */
+export const WrappedTextAmongManyColumns: StoryObj<typeof DataGrid<Message>> = {
+  render: () => (
+    <div style={{ maxInlineSize: '40rem' }}>
+      <DataGrid<Message>
+        label="Messages"
+        rows={messages}
+        rowKey={(row) => row.id}
+        columns={[
+          { id: 'id', header: 'Message', kind: 'text', required: true, value: (row) => row.id },
+          { id: 'sent', header: 'Sent', kind: 'date', value: (row) => row.sent },
+          { id: 'error', header: 'Error', kind: 'text', wrap: true, value: (row) => row.error },
+          { id: 'office', header: 'Customs office', kind: 'text', value: () => 'AT330400 Wien' },
+          {
+            id: 'declarant',
+            header: 'Declarant',
+            kind: 'text',
+            value: () => 'Huber Logistik GmbH',
+          },
+          { id: 'reference', header: 'Reference', kind: 'text', value: (row) => `26AT${row.id}` },
+          { id: 'received', header: 'Received', kind: 'date', value: (row) => row.sent },
+        ]}
+      />
+    </div>
+  ),
+}
