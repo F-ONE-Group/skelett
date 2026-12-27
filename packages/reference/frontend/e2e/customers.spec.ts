@@ -48,6 +48,8 @@ test('a customer is made, changed, refused, acted on and removed', async ({ page
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await expect(page).toHaveURL(/\/customers\/cust_[a-z0-9]{10}$/)
   const id = page.url().split('/').at(-1)!
+  // As stored it has nothing to save, so it offers no Save: that comes with a change.
+  await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0)
 
   // What the operation refuses comes back on the field it names.
   await enter(page, 'Credit limit', '2500')

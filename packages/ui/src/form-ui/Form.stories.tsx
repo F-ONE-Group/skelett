@@ -405,16 +405,17 @@ export const NewOrder: Story = {
 }
 
 /**
- * A new order proposed with its values, such as one read from a message: Save is enabled before
- * any change, since nothing is stored yet. Discard waits for a change, as ever.
+ * A new order proposed with its values, such as one read from a message: Save is there before
+ * any change, since nothing is stored yet. Discard comes with the first change, as ever.
  */
 export const ProposedOrder: Story = {
   args: { initial: existingOrder, save: saveAfter(800), isNew: true },
 }
 
 /**
- * An existing order. Change values to see "Unsaved changes"; Discard restores the loaded order,
- * Save makes the edited one the new baseline, and fields are read-only while it saves. The price
+ * An existing order. It offers neither Save nor Discard until a value changes; then "Unsaved
+ * changes" shows with both. Discard restores the loaded order, Save makes the edited one the new
+ * baseline, and fields are read-only while it saves. The price
  * is above the agreed rate and 33 pallets nearly fill a trailer: both are annotated, and neither
  * blocks saving. Move delivery before pickup for the cross-field rule, or type "abc" into
  * Pallets and save: the save waits and the field gets focus.
