@@ -1,6 +1,7 @@
-# Packs a release, uploads the packed files as artifacts of the run, and publishes the pages' one to npm.
-# The backend's package is a wheel, the artifact python-backend, which an app checks in beside its
-# backend as it does the pages' packed file: it is published nowhere.
+# Packs a release, uploads the packed files as artifacts of the run, and publishes them: the pages' package
+# to npm, and the backend's, a wheel, to PyPI. An app checks the wheel in beside its backend, the artifact
+# python-backend, as it does the pages' packed file. PyPI has it so that the name skelett is this package's
+# there, and an install that asks PyPI for it is given no other.
 #
 # A release is published on GitHub, under Releases, on a tag named v<version>, such as v0.3.0. The tag is
 # the version: packages/ui/package.json keeps 0.0.0, and the package takes the tag's number as it is packed.
@@ -10,10 +11,13 @@
 # take it. A run started by hand only packs, as 0.0.0. The wheel is built once the checks have passed, and
 # the pages' package is published only beside a wheel of the same tag.
 #
-# It publishes once the repository variable PUBLISH_NPM is "true". npm trusts this workflow, so no token is
-# stored. An owner of the npm organisation f-one sets that up:
+# It publishes to npm once the repository variable PUBLISH_NPM is "true", and to PyPI once PUBLISH_PYPI is.
+# Both trust this workflow, so no token is stored. An owner of the npm organisation f-one sets that up:
 #   npm trust github @f-one/skelett --repo F-ONE-Group/skelett --file release.yml --allow-publish
-# npm drops a trust that has not published within two days, so do this before a release.
+# npm drops a trust that has not published within two days, so do this before a release. On PyPI, an owner
+# of the project skelett names this repository and release.yml as its trusted publisher, with no
+# environment. A version is taken for good in either, so the wheel goes first, and the pages only once it
+# is there.
 name: Release
 
 on:
@@ -106,16 +110,48 @@ jobs:
           # What is built is the tag's version, to the letter.
           test "$(uv version --short)" = "$VERSION"
       - run: uv build --wheel
+      # What an app installs is the wheel and what it says it needs, with nothing of this repository
+      # beside it: on the oldest Python it says it runs on, every module of it imports.
+      - name: The wheel installs by itself
+        run: |
+          uv run --isolated --no-project --python 3.11 --with dist/*.whl python - <<'EOF'
+          import importlib, pkgutil
+          import skelett
+          for module in pkgutil.walk_packages(skelett.__path__, "skelett."):
+              importlib.import_module(module.name)
+          EOF
       - uses: actions/upload-artifact@v7
         with:
           name: python-backend
           path: packages/backend/dist/*.whl
           if-no-files-found: error
 
-  # Both packages of a release or neither: the pages speak the contract the wheel of the same tag does.
-  publish-ui:
+  # The wheel the run packed, once the pages' package is packed too. Run again, it passes by a wheel that
+  # is there already.
+  publish-backend:
     needs: [test, pack-ui, pack-backend]
-    if: github.event_name == 'release' && vars.PUBLISH_NPM == 'true'
+    if: github.event_name == 'release' && vars.PUBLISH_PYPI == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # PyPI trusts this workflow, so no token is stored
+    steps:
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-backend
+          path: built
+      - run: uv publish --trusted-publishing always --check-url https://pypi.org/simple/ built/*.whl
+
+  # Both packages of a release or neither: the pages speak the contract the wheel of the same tag does.
+  # They follow the wheel, also where it is published nowhere: only a wheel that failed to go holds them.
+  publish-ui:
+    needs: [test, pack-ui, pack-backend, publish-backend]
+    if: >-
+      !cancelled() && github.event_name == 'release' && vars.PUBLISH_NPM == 'true'
+      && needs.test.result == 'success' && needs.pack-ui.result == 'success'
+      && needs.pack-backend.result == 'success'
+      && (needs.publish-backend.result == 'success' || needs.publish-backend.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: read
