@@ -603,8 +603,8 @@ function CustomerForm({ api, reads }: { api: ReturnType<typeof customerApi>; rea
  * Two people have the same customer open. Change the contact, press "A colleague saves", which
  * raises the credit limit at their screen, then Save: the save is refused, the form takes the
  * colleague's record, so the limit reads 8.000, and keeps the contact as changed. Save again
- * stores both. Change the limit as well before saving, and it stays as entered: Save stores it
- * over theirs, Discard shows theirs.
+ * stores both. Change the limit as well before saving, and it stays as entered, with theirs
+ * said under it: Save stores it over theirs, Discard shows theirs.
  */
 export const SomebodyElseSaved: Story = {
   args: { initial: emptyOrder, save: saveAfter(0) },
@@ -624,4 +624,60 @@ export const SomebodyElseSavedUnread: Story = {
     const [api] = useState(customerApi)
     return <CustomerForm api={api} reads={false} />
   },
+}
+
+/** Stands in for the API: it refuses a number that is no customer's, and the customer "0000". */
+const askForACallback = async ({ customerNumber }: { customerNumber: string; phone: string }) => {
+  await wait(600)
+  if (customerNumber === '0000') {
+    throw { detail: 'This customer takes no callbacks.', issues: [] }
+  }
+  if (!/^\d{4}$/.test(customerNumber)) {
+    throw { issues: [{ path: ['customerNumber'], message: 'No customer has this number' }] }
+  }
+}
+
+function CallbackForm() {
+  const [asked, setAsked] = useState(false)
+  const { form } = useRecordForm({
+    initial: { customerNumber: '', phone: '' },
+    required: ['customerNumber', 'phone'],
+    save: async (values) => {
+      await askForACallback(values)
+      setAsked(true)
+    },
+  })
+  if (asked) return <Panel title="We call you back today" />
+  return (
+    <form.AppForm>
+      <form.Form style={{ display: 'grid', gap: '1rem', maxWidth: '24rem' }}>
+        <form.AppField name="customerNumber">
+          {(field) => (
+            <field.TextField label="Customer number" inputMode="numeric">
+              Four digits, as on your invoice
+            </field.TextField>
+          )}
+        </form.AppField>
+        <form.AppField name="phone">
+          {(field) => <field.TextField label="Phone" type="tel" autoComplete="tel" />}
+        </form.AppField>
+        <form.FormError />
+        <div>
+          <form.SubmitButton>Ask for a callback</form.SubmitButton>
+        </div>
+      </form.Form>
+    </form.AppForm>
+  )
+}
+
+/**
+ * A form done once on a page, typed into as it is: each field.TextField is a label over its
+ * input, with what explains it under it until an error stands there, form.SubmitButton sends
+ * the form, as Enter in a field does, and form.FormError says what was refused of no field.
+ * Send it empty for Required, with "12" for the server's refusal on the field, with "0000" for
+ * one of the whole form, and with any other four digits to send it.
+ */
+export const SentOnce: Story = {
+  args: { initial: emptyOrder, save: saveAfter(0) },
+  render: () => <CallbackForm />,
 }

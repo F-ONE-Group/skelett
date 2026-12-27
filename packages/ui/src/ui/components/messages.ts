@@ -30,6 +30,9 @@ export interface ComponentMessages {
     system: string
     /** In place of a secret field's values, such as a password's. */
     changed: string
+    /** A yes-or-no field's value. */
+    yes: string
+    no: string
     /** In place of the entries, while there are none. */
     empty: string
   }
@@ -105,6 +108,11 @@ export interface ComponentMessages {
     newViewTitle: string
     /** Under the name, when a view has it already. */
     nameTaken: string
+    /**
+     * In a toast, where a change to a view, saving or deleting it, was refused without a reason
+     * and is taken back.
+     */
+    viewNotSaved: string
     /** Asks before a view, named, is deleted, with what that means and the button that does it. */
     deleteViewTitle: (name: string) => string
     deleteViewDescription: string
@@ -226,6 +234,8 @@ export const englishComponentMessages: ComponentMessages = {
     deleted: 'Deleted',
     system: 'The system',
     changed: 'changed',
+    yes: 'Yes',
+    no: 'No',
     empty: 'Nothing has happened yet',
   },
   dataGrid: {
@@ -271,6 +281,7 @@ export const englishComponentMessages: ComponentMessages = {
     cancel: 'Cancel',
     newViewTitle: 'Save as new view',
     nameTaken: 'A view has this name already',
+    viewNotSaved: 'The change to the view could not be saved',
     deleteViewTitle: (name) => `Delete the view "${name}"?`,
     deleteViewDescription: 'This cannot be undone.',
     delete: 'Delete',
@@ -344,6 +355,8 @@ export const germanComponentMessages: ComponentMessages = {
     deleted: 'Gelöscht',
     system: 'Das System',
     changed: 'geändert',
+    yes: 'Ja',
+    no: 'Nein',
     empty: 'Noch ist nichts geschehen',
   },
   dataGrid: {
@@ -391,6 +404,7 @@ export const germanComponentMessages: ComponentMessages = {
     cancel: 'Abbrechen',
     newViewTitle: 'Als neue Ansicht speichern',
     nameTaken: 'Eine Ansicht mit diesem Namen gibt es schon',
+    viewNotSaved: 'Die Änderung an der Ansicht konnte nicht gespeichert werden',
     deleteViewTitle: (name) => `Die Ansicht „${name}“ löschen?`,
     deleteViewDescription: 'Das lässt sich nicht rückgängig machen.',
     delete: 'Löschen',

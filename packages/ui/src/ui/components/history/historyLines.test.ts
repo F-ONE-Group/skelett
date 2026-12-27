@@ -55,3 +55,23 @@ test("the app's names for fields and its way to say a value win", () => {
 test('an entry without changes has no lines', () => {
   assert.deepEqual(historyLines({ ...entry, changes: null }), [])
 })
+
+test("a yes or a no is said in the reader's words, also in a list", () => {
+  const flags = { is_active: { old: true, new: false }, checks: { old: null, new: [true, false] } }
+  const lines = historyLines({ ...entry, changes: flags }, {}, undefined, { yes: 'Ja', no: 'Nein' })
+  assert.deepEqual(
+    lines.map(({ old, new: next }) => [old, next]),
+    [
+      ['Ja', 'Nein'],
+      [undefined, 'Ja, Nein'],
+    ],
+  )
+  // Without the words, as they are stored.
+  assert.deepEqual(
+    historyLines({ ...entry, changes: flags }).map(({ old, new: next }) => [old, next]),
+    [
+      ['true', 'false'],
+      [undefined, 'true, false'],
+    ],
+  )
+})

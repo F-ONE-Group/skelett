@@ -24,7 +24,8 @@ export interface HistoryProps {
   fields?: Record<string, string>
   /**
    * Says a field's value as the page shows it, such as a date in the reader's format or a
-   * customer by name. Return undefined for a value to stand as it is stored.
+   * customer by name. Return undefined for a value to stand as it is stored; a yes or a no
+   * then stands in the messages' words.
    */
   formatValue?: (field: string, value: unknown) => string | undefined
   className?: string
@@ -50,7 +51,7 @@ export function History({ entries, events = {}, fields, formatValue, className }
       {entries.map((entry) => {
         const action = actionOf(entry.event)
         const what = events[entry.event] ?? standard[action] ?? readable(action)
-        const lines = historyLines(entry, fields, formatValue)
+        const lines = historyLines(entry, fields, formatValue, messages)
         return (
           <li key={entry.id} className={styles.entry}>
             <div className={styles.head}>

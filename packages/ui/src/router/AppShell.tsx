@@ -1,9 +1,12 @@
 import { Link, useMatches, useMatchRoute, useRouter } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
-import { use } from 'react'
+import { use, useRef } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { useMay } from '../ui/components/access'
 import type { Requirement } from '../ui/components/access'
+import { ActionFeedback } from '../ui/components/action-group/ActionFeedback'
+import type { Action } from '../ui/components/action-group'
+import { useActionRun } from '../ui/components/action-group/useActionRun'
 import { LogOutIcon } from '../ui/components/Icons'
 import {
   Sidebar,
@@ -21,6 +24,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from '../ui/components/sidebar'
+import { Spinner } from '../ui/components/spinner'
 import { LayoutMessagesContext } from '../ui/layouts/messages'
 import { PageContainer } from '../ui/layouts/page-container'
 import { PageHeader } from '../ui/layouts/page-header'
@@ -75,7 +79,8 @@ export interface AppShellProps {
   person?: string
   /**
    * Ends the session. Once it has, the shell has the router read the page again, so the route
-   * that asks for a session leads to signing in.
+   * that asks for a session leads to signing in. Where it is refused, the shell says why at the
+   * button, as an action does, and the person stays signed in.
    */
   onSignOut?: () => Promise<unknown> | void
   /** Above every page, at the bar's end: what holds for all of them, such as a Badge for test. */
@@ -144,7 +149,21 @@ function ShellNavigation({
   const sections = navigation
     .map((section) => ({ ...section, links: allowed(section.links) }))
     .filter((section) => section.links.length > 0)
-  const signOut = person ? messages.signOut(person) : messages.signOut('').trim()
+  const run = useActionRun()
+  const signOutButton = useRef<HTMLButtonElement>(null)
+  const signOut: Action = {
+    key: 'sign-out',
+    label: person ? messages.signOut(person) : messages.signOutUnnamed,
+    // The page is read again whether or not the session was ended: where it is gone all the
+    // same, as one that had run out is, the route leads to signing in.
+    onSelect: async () => {
+      try {
+        await onSignOut?.()
+      } finally {
+        await router.invalidate()
+      }
+    },
+  }
 
   return (
     <Sidebar collapsible="icon">
@@ -187,12 +206,14 @@ function ShellNavigation({
           {onSignOut && (
             <SidebarMenuItem>
               <SidebarMenuButton
-                tooltip={signOut}
-                onClick={() => void Promise.resolve(onSignOut()).finally(() => router.invalidate())}
+                ref={signOutButton}
+                tooltip={signOut.label}
+                onClick={() => run.select(signOut)}
               >
-                <LogOutIcon data-icon="" />
-                <span>{signOut}</span>
+                {run.running ? <Spinner data-icon="" /> : <LogOutIcon data-icon="" />}
+                <span>{signOut.label}</span>
               </SidebarMenuButton>
+              <ActionFeedback run={run} actions={[signOut]} anchor={signOutButton} />
             </SidebarMenuItem>
           )}
         </SidebarMenu>

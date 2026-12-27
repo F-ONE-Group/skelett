@@ -15,10 +15,13 @@ export interface ApiFetchOptions {
    */
   issueWords?: () => IssueWords
   /**
-   * Hears that the server no longer knows who is asking (401), with the URL that was answered:
-   * the session ran out, or was ended elsewhere. Where the app keeps who is signed in.
+   * Hears that the server no longer knows who is asking (401), with the URL that was answered
+   * and the method it was asked with, in capitals: the session ran out, or was ended elsewhere.
+   * Where the app keeps who is signed in. A page that was read leads to signing in; what a
+   * person sent, a save or an action, is better refused where they are, as its form or its
+   * action shows it, so that what they entered stays.
    */
-  onUnauthorized?: (url: string) => void
+  onUnauthorized?: (url: string, method: string) => void
 }
 
 function isIssue(item: unknown): item is ApiIssue {
@@ -45,23 +48,28 @@ function worded(
  * any other answer than a 2xx, read from the refusal skelett's backend sends:
  * { detail, code, extra: [{ path, message, code, count }] }.
  *
+ * An answer that says no reason, as a proxy's is while the API is down, has no detail: a form
+ * or an action then says its own words for it.
+ *
  * @example
  * export const apiFetch = createApiFetch({
  *   issueWords: () => (language() === 'de' ? germanIssueWords : englishIssueWords),
- *   onUnauthorized: () => session.clear(),
+ *   onUnauthorized: (url, method) => {
+ *     if (method === 'GET') showSignIn()
+ *   },
  * })
  */
 export function createApiFetch({ headers, issueWords, onUnauthorized }: ApiFetchOptions = {}) {
   return async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
-    const response = await fetch(url, {
-      ...options,
-      headers: { Accept: 'application/json', ...headers?.(), ...options.headers },
-    })
+    // A call's own headers win, by their names in any case, however the call wrote them.
+    const sent = new Headers({ Accept: 'application/json', ...headers?.() })
+    new Headers(options.headers).forEach((value, name) => sent.set(name, value))
+    const response = await fetch(url, { ...options, headers: sent })
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => undefined)
       const envelope = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
       const words = issueWords?.()
-      const said = typeof envelope.detail === 'string' ? envelope.detail : response.statusText
+      const said = typeof envelope.detail === 'string' ? envelope.detail : ''
       // Litestar's own errors keep other details in extra; only issues are kept.
       const issues = (Array.isArray(envelope.extra) ? envelope.extra.filter(isIssue) : []).map(
         (issue) => {
@@ -69,7 +77,7 @@ export function createApiFetch({ headers, issueWords, onUnauthorized }: ApiFetch
           return { path: issue.path, message: worded(words, issue.message, code, count) }
         },
       )
-      if (response.status === 401) onUnauthorized?.(url)
+      if (response.status === 401) onUnauthorized?.(url, (options.method ?? 'GET').toUpperCase())
       throw new ApiError(
         response.status,
         worded(words, said, envelope.code, undefined),

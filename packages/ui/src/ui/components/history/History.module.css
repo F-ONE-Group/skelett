@@ -25,6 +25,10 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-1) var(--space-5);
+
+    /* A label without a space in it, such as an address or a file's name, breaks where the
+       entry ends. */
+    overflow-wrap: anywhere;
   }
 
   .what {
