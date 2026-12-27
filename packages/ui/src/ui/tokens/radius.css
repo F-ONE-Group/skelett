@@ -1,12 +1,12 @@
-/* Corners by role, so one decision covers all of a kind. The defaults follow shadcn/ui New York;
-   an application that tiles framed fields edge to edge sets them to 0. */
+/* Corners by role, so one decision covers all of a kind. They are square, so framed fields,
+   rows and panels stand edge to edge; an application that wants them rounded sets a length. */
 :root {
   /* Fields, buttons, toggles, switches, badges and other things that share borders in a row. */
-  --radius-control: 0.375rem;
+  --radius-control: 0;
   /* Panels, cards, tabs and the sidebar: surfaces that tile the page. */
-  --radius-panel: 0.75rem;
+  --radius-panel: 0;
   /* Menus, selects, tooltips and dialogs, floating above the page. */
-  --radius-overlay: 0.5rem;
+  --radius-overlay: 0;
   /* Rows inside menus, lists and the sidebar. */
-  --radius-item: 0.25rem;
+  --radius-item: 0;
 }

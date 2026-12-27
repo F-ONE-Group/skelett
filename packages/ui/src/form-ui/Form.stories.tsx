@@ -1,19 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { createFormHook } from '@tanstack/react-form'
 import { useState } from 'react'
 import { fn } from 'storybook/test'
-import { Badge, Button, Grid, Panel, Row } from '../public'
+import { Badge, Button, Grid, ListItem, ListPanel, Panel, Row } from '../public'
 import type { BadgeOption, SelectOption } from '../public'
-import { fieldComponents, fieldContext, formComponents, formContext } from '../public/form'
+import { createAppForm } from '../public/form'
 import type { Annotations } from '../public/form'
 
-// An app builds its hook the same way, adding its own components, such as a router guard.
-const { useAppForm } = createFormHook({
-  fieldContext,
-  formContext,
-  fieldComponents,
-  formComponents,
-})
+// An app builds its forms the same way, adding its own components, such as a router guard.
+const { useRecordForm } = createAppForm()
 
 /** A row of a list inside the order; new rows get their id on the client when added. */
 type ConsignmentDraft = {
@@ -157,25 +151,20 @@ interface OrderFormProps {
  * the backend's issues land on the fields.
  */
 function OrderForm({ initial, save, isNew = false }: OrderFormProps) {
-  // The order as last saved, which the form compares with; each save moves it on.
-  const [baseline, setBaseline] = useState(initial)
   const [stored, setStored] = useState(!isNew)
-  const form = useAppForm({
-    defaultValues: baseline,
-    validators: {
-      // A rule across fields: reported on the field the user should fix.
-      onChange: ({ value }) =>
-        value.pickupDate && value.deliveryDate && value.deliveryDate < value.pickupDate
-          ? { fields: { deliveryDate: 'Delivery is before pickup' } }
-          : undefined,
-    },
-    onSubmit: async ({ value, formApi }) => {
-      const saved = await save(value)
-      // The saved order becomes the new baseline, so the form is clean again; both, as the
-      // hook applies defaultValues on every render.
-      formApi.reset(saved)
-      setBaseline(saved)
+  // Each save makes the saved order what the form compares with, so the form is clean again.
+  const { form } = useRecordForm({
+    initial,
+    required: ['customerId', 'currencyCode', 'price', 'pickupDate', 'deliveryDate'],
+    // A rule across fields: reported on the field the user should fix.
+    rules: (order) =>
+      order.pickupDate && order.deliveryDate && order.deliveryDate < order.pickupDate
+        ? { fields: { deliveryDate: 'Delivery is before pickup' } }
+        : undefined,
+    save: async (order) => {
+      const saved = await save(order)
       setStored(true)
+      return saved
     },
   })
 
@@ -218,7 +207,7 @@ function OrderForm({ initial, save, isNew = false }: OrderFormProps) {
         <form.Form style={{ display: 'grid', gap: '1.5rem' }}>
           <Grid columns={2}>
             <Panel title="Order">
-              <form.AppField name="customerId" validators={{ onChange: required }}>
+              <form.AppField name="customerId">
                 {(field) => (
                   <field.InlineField
                     type="select"
@@ -232,14 +221,14 @@ function OrderForm({ initial, save, isNew = false }: OrderFormProps) {
                 <form.AppField name="externalReference">
                   {(field) => <field.InlineField type="string" label="Reference" />}
                 </form.AppField>
-                <form.AppField name="currencyCode" validators={{ onChange: required }}>
+                <form.AppField name="currencyCode">
                   {(field) => (
                     <field.InlineField type="select" label="Currency" options={currencies} />
                   )}
                 </form.AppField>
               </Row>
               <Row>
-                <form.AppField name="price" validators={{ onChange: required }}>
+                <form.AppField name="price">
                   {(field) => <field.InlineField type="currency" label="Price" currency="EUR" />}
                 </form.AppField>
                 <form.AppField name="services">
@@ -266,7 +255,7 @@ function OrderForm({ initial, save, isNew = false }: OrderFormProps) {
                 }}
               />
               <Row>
-                <form.AppField name="pickupDate" validators={{ onChange: required }}>
+                <form.AppField name="pickupDate">
                   {(field) => <field.InlineField type="date" label="Pickup" />}
                 </form.AppField>
                 <form.AppField name="pickupFrom">
@@ -275,7 +264,7 @@ function OrderForm({ initial, save, isNew = false }: OrderFormProps) {
                 <form.AppField name="pickupTo">
                   {(field) => <field.InlineField type="time" label="To" />}
                 </form.AppField>
-                <form.AppField name="deliveryDate" validators={{ onChange: required }}>
+                <form.AppField name="deliveryDate">
                   {(field) => <field.InlineField type="date" label="Delivery" />}
                 </form.AppField>
               </Row>
@@ -455,5 +444,81 @@ export const ServerRejects: Story = {
         ],
       })
     }),
+  },
+}
+
+const roles: SelectOption[] = [
+  { value: 'member', label: 'Member' },
+  { value: 'manager', label: 'Manager' },
+]
+
+/** Stands in for the API: a person who is in already is refused on the field that names them. */
+async function invitePerson({ email }: { email: string }) {
+  await wait(900)
+  if (email.startsWith('anna')) {
+    throw Object.assign(new Error('409'), {
+      detail: 'Invitation refused',
+      issues: [{ path: ['email'], message: 'Is a member already' }],
+    })
+  }
+}
+
+/** A form of its own, made as the dialog opens, so each opening starts a fresh one. */
+function InviteDialog({ onClose }: { onClose: () => void }) {
+  const { form } = useRecordForm({
+    initial: { email: '', role: 'member' as string | null },
+    required: ['email', 'role'],
+    rules: ({ email }) =>
+      email && !email.includes('@') ? { fields: { email: 'Not an email address' } } : undefined,
+    save: invitePerson,
+  })
+  return (
+    <form.AppForm>
+      <form.Dialog
+        title="Invite a person"
+        description="They get a mail with a link into the organization."
+        submitLabel="Send invitation"
+        done="Invitation sent"
+        onClose={onClose}
+      >
+        <Panel>
+          <form.AppField name="email">
+            {(field) => <field.InlineField type="string" label="Email" width="100%" />}
+          </form.AppField>
+          <form.AppField name="role">
+            {(field) => (
+              <field.InlineField type="select" label="Role" width="100%" options={roles} />
+            )}
+          </form.AppField>
+        </Panel>
+      </form.Dialog>
+    </form.AppForm>
+  )
+}
+
+/**
+ * A short task of its own in a dialog: form.Dialog is the form, its heading and its buttons.
+ * Send it empty for Required, with "anna@…" for the server's refusal on the field, and with any
+ * other address to send it: the dialog cannot be closed meanwhile, then closes and says so.
+ */
+export const InADialog: Story = {
+  args: { initial: emptyOrder, save: saveAfter(0) },
+  render: function Render() {
+    const [inviting, setInviting] = useState(false)
+    return (
+      <>
+        <ListPanel
+          title="People"
+          actions={
+            <Button size="sm" onClick={() => setInviting(true)}>
+              Invite
+            </Button>
+          }
+        >
+          <ListItem>Anna Huber</ListItem>
+        </ListPanel>
+        {inviting && <InviteDialog onClose={() => setInviting(false)} />}
+      </>
+    )
   },
 }

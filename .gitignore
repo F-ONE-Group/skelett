@@ -6,6 +6,8 @@ node_modules
 dist
 *.local
 storybook-static
+# Written from the sources as a release is packed: packages/ui/guide
+GUIDE.md
 *.tgz
 
 # Editor directories and files

@@ -31,6 +31,16 @@ export interface FormMessages {
     /** Beside the buttons, when a save failed without saying why, such as with no network. */
     saveFailed: string
   }
+  /** FormDialog, a short form in a dialog. */
+  formDialog: {
+    /** The button that leaves the form without sending it, unless the app says another. */
+    cancel: string
+  }
+  /** What a form's own rules say of a field. */
+  rules: {
+    /** On a required field while it is empty. */
+    required: string
+  }
   /** UnsavedChangesDialog, which asks before a page with unsaved changes is left. */
   unsavedChangesDialog: {
     title: string
@@ -49,11 +59,31 @@ export const englishFormMessages: FormMessages = {
     unsavedChanges: 'Unsaved changes',
     saveFailed: 'Could not save',
   },
+  formDialog: { cancel: 'Cancel' },
+  rules: { required: 'Required' },
   unsavedChangesDialog: {
     title: 'Discard unsaved changes?',
     description: 'Your changes on this page have not been saved and will be lost.',
     keepEditing: 'Keep editing',
     discard: 'Discard',
+  },
+}
+
+/** The form layer's texts in German. */
+export const germanFormMessages: FormMessages = {
+  formActions: {
+    save: 'Speichern',
+    discard: 'Verwerfen',
+    unsavedChanges: 'Ungespeicherte Änderungen',
+    saveFailed: 'Konnte nicht gespeichert werden',
+  },
+  formDialog: { cancel: 'Abbrechen' },
+  rules: { required: 'Pflichtfeld' },
+  unsavedChangesDialog: {
+    title: 'Ungespeicherte Änderungen verwerfen?',
+    description: 'Ihre Änderungen auf dieser Seite wurden nicht gespeichert und gehen verloren.',
+    keepEditing: 'Weiter bearbeiten',
+    discard: 'Verwerfen',
   },
 }
 

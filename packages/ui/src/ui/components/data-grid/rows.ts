@@ -2,6 +2,11 @@ import { formatDate, formatDateTime, formatNumber, toDateString } from '../../fo
 import type { ComponentMessages } from '../messages'
 import type { DataGridColumn, DataGridConfig, DataGridEnumColumn, DataGridFilter } from './types'
 
+/** What the column shows of the row: what its value says, or the row's field of its name. */
+function valueOf<Row, Value>(column: { id: string; value?: (row: Row) => Value }, row: Row): Value {
+  return column.value ? column.value(row) : (row as Record<string, Value>)[column.id]
+}
+
 function optionLabel<Row>(column: DataGridEnumColumn<Row>, value: string): string {
   return column.options.find((option) => option.value === value)?.label ?? value
 }
@@ -15,25 +20,25 @@ export function cellText<Row>(
 ): string | null {
   switch (column.kind) {
     case 'text':
-      return column.value(row) || null
+      return valueOf(column, row) || null
     case 'number': {
-      const value = column.value(row)
+      const value = valueOf(column, row)
       return value == null ? null : formatNumber(value, locale)
     }
     case 'date': {
-      const value = column.value(row)
+      const value = valueOf(column, row)
       return value ? formatDate(value, locale) : null
     }
     case 'datetime': {
-      const value = column.value(row)
+      const value = valueOf(column, row)
       return value ? formatDateTime(value, locale) : null
     }
     case 'boolean': {
-      const value = column.value(row)
+      const value = valueOf(column, row)
       return value == null ? null : value ? messages.yes : messages.no
     }
     case 'enum': {
-      const value = column.value(row)
+      const value = valueOf(column, row)
       return value ? optionLabel(column, value) : null
     }
   }
@@ -43,26 +48,26 @@ export function cellText<Row>(
 function sortKey<Row>(column: DataGridColumn<Row>, row: Row): string | number | null {
   switch (column.kind) {
     case 'enum': {
-      const value = column.value(row)
+      const value = valueOf(column, row)
       return value ? optionLabel(column, value) : null
     }
     case 'datetime': {
-      const value = column.value(row)
+      const value = valueOf(column, row)
       return value ? Date.parse(value) : null
     }
     case 'boolean': {
-      const value = column.value(row)
+      const value = valueOf(column, row)
       return value == null ? null : Number(value)
     }
     default: {
-      const value = column.value(row)
+      const value = valueOf<Row, string | number | null | undefined>(column, row)
       return value == null || value === '' ? null : value
     }
   }
 }
 
 function matches<Row>(column: DataGridColumn<Row>, filter: DataGridFilter, row: Row): boolean {
-  const value = column.value(row)
+  const value = valueOf<Row, string | number | boolean | null | undefined>(column, row)
   switch (filter.kind) {
     case 'text': {
       if (typeof value !== 'string') return false

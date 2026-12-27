@@ -1,0 +1,36 @@
+/*
+ * A brand, as an app's theme declares one: its scale on :root, unlayered, in both appearances.
+ * The stories show it under the toolbar's Brand, so the roles that follow a brand can be seen
+ * following one.
+ */
+:root[data-brand='indigo'] {
+  --brand-1: #fdfdfe;
+  --brand-2: #f7f9ff;
+  --brand-3: #edf2fe;
+  --brand-4: #e1e9ff;
+  --brand-5: #d2deff;
+  --brand-6: #c1d0ff;
+  --brand-7: #abbdf9;
+  --brand-8: #8da4ef;
+  --brand-9: #3e63dd;
+  --brand-10: #3358d4;
+  --brand-11: #3a5bc7;
+  --brand-12: #1f2d5c;
+  --brand-contrast: #ffffff;
+}
+
+:root[data-brand='indigo'][data-appearance='dark'] {
+  --brand-1: #11131f;
+  --brand-2: #141726;
+  --brand-3: #182449;
+  --brand-4: #1d2e62;
+  --brand-5: #253974;
+  --brand-6: #304384;
+  --brand-7: #3a4f97;
+  --brand-8: #435db1;
+  --brand-9: #3e63dd;
+  --brand-10: #5472e4;
+  --brand-11: #9eb1ff;
+  --brand-12: #d6e1ff;
+  --brand-contrast: #ffffff;
+}

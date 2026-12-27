@@ -14,6 +14,7 @@
  */
 
 export { fieldContext, formContext, useFieldContext, useFormContext } from './contexts'
+export type { FormRules } from './rules'
 export type { FormProps } from './save/Form'
 export type { Issue, IssuePath, IssueReport } from './save/issues'
 export { UnsavedChangesContext, useUnsavedChanges } from './unsaved-changes/useUnsavedChanges'

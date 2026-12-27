@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { PageHeader } from '../../layouts/page-header'
-import { ActionGroup, ActionMenu } from './ActionGroup'
+import { Panel } from '../../layouts/panel'
+import { InlineField } from '../inline-field'
+import { ActionButton, ActionGroup, ActionMenu } from './ActionGroup'
 import type { Action } from './ActionGroup'
 
 const meta = {
@@ -42,4 +44,99 @@ export const Narrow: Story = {
 export const Menu: Story = {
   args: { actions },
   render: (args) => <ActionMenu actions={args.actions} label="Shipment SHP-1042: actions" />,
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** A server's refusal, as an API client throws it: its detail is the reason shown. */
+const refuse = async (detail: string) => {
+  await wait(900)
+  throw Object.assign(new Error('409'), { detail })
+}
+
+/**
+ * Actions that take time. Send runs for a second and says in a toast that it was sent; the
+ * others wait meanwhile. Copy is refused: the server's reason stands under the group until
+ * Copy is tried again or the message is put away. The page keeps no state for either.
+ */
+export const Running: Story = {
+  args: {
+    actions: [
+      { key: 'send', label: 'Send', onSelect: () => wait(1200), done: 'Sent to Alpenstahl' },
+      { key: 'copy', label: 'Copy', onSelect: () => refuse('Another change is under way') },
+      { key: 'print', label: 'Print', section: 'more', onSelect: () => wait(1200) },
+      {
+        key: 'archive',
+        label: 'Archive',
+        section: 'more',
+        onSelect: () => refuse('A shipment under way cannot be archived'),
+      },
+    ],
+  },
+  render: (args) => <PageHeader title="Shipment SHP-1042" actions={<ActionGroup {...args} />} />,
+}
+
+let removals = 0
+
+/**
+ * An action that asks first. The dialog stays open while it runs. The first time, the server
+ * refuses, and the reason stands in the dialog, which stays to try again; the second goes
+ * through, and the dialog closes.
+ */
+export const AsksFirst: Story = {
+  args: {
+    actions: [
+      { key: 'send', label: 'Send', onSelect: () => wait(1200) },
+      {
+        key: 'remove',
+        label: 'Remove',
+        intent: 'danger',
+        confirm: {
+          title: 'Remove shipment SHP-1042?',
+          description: 'Its stops and papers go with it. This cannot be undone.',
+          cancelLabel: 'Keep',
+        },
+        onSelect: () =>
+          removals++ % 2 === 0 ? refuse('Its invoice is already issued') : wait(1200),
+        done: 'Shipment SHP-1042 removed',
+      },
+    ],
+  },
+  render: (args) => <PageHeader title="Shipment SHP-1042" actions={<ActionGroup {...args} />} />,
+}
+
+/**
+ * One action by itself, in a panel's header. Plan again is refused with a reason; Lock asks
+ * first. A second action is variant="outline".
+ */
+export const SingleButtons: Story = {
+  args: { actions: [] },
+  render: () => (
+    <Panel
+      title="Plan"
+      actions={
+        <>
+          <ActionButton
+            variant="outline"
+            size="sm"
+            onSelect={() => refuse('The tour has no stops yet')}
+            failed="Could not plan the tour"
+          >
+            Plan again
+          </ActionButton>
+          <ActionButton
+            variant="outline"
+            intent="danger"
+            size="sm"
+            confirm={{ title: 'Lock this account?', description: 'Anna Huber is signed out.' }}
+            onSelect={() => wait(1200)}
+          >
+            Lock
+          </ActionButton>
+        </>
+      }
+    >
+      <InlineField type="dateTime" label="Planned at" value="2026-11-09T08:14:00Z" readOnly />
+    </Panel>
+  ),
 }

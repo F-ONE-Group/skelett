@@ -3,7 +3,7 @@ import './base.css'
 
 export { SkelettProvider } from './SkelettProvider'
 export type { SkelettProviderProps } from './SkelettProvider'
-export { englishMessages } from './messages'
+export { englishMessages, germanMessages } from './messages'
 export type { SkelettMessages } from './messages'
 
 export { intents } from '../ui/components/intent'

@@ -30,4 +30,6 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+      # The guide a release ships is written from the sources: it has to be writable from these.
+      - run: npm run guide
       - run: npm run build-storybook

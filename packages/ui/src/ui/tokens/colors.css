@@ -17,8 +17,8 @@
   --text-secondary: var(--palette-gray-10);
   --text-muted: var(--palette-gray-9);
   --text-inverse: var(--palette-gray-1);
-  /* Links match body text and rely on their underline, as in shadcn/ui. */
-  --text-link: var(--palette-gray-12);
+  /* Without a brand, links match body text and rely on their underline, as in shadcn/ui. */
+  --text-link: var(--brand-11, var(--palette-gray-12));
   --border-default: var(--palette-gray-4);
   --border-strong: var(--palette-gray-6);
   /* Input boundaries meet the 3:1 non-text contrast minimum. */
@@ -26,18 +26,23 @@
 
   /*
    * Each intent family: solid and soft fills with states, text on the page, and a border.
-   * The accent is shadcn/ui's neutral primary; applications override it with their brand.
+   *
+   * The accent is the app's brand: a scale it declares on :root in its theme, --brand-1 to
+   * --brand-12 with the palette's step meanings in both appearances, and --brand-contrast,
+   * the text on step 9. The accent, links, the focus ring and the selection then follow it.
+   * Without one the accent is shadcn/ui's neutral primary. A role the brand should not have,
+   * the app's theme sets itself.
    */
-  --action-solid: var(--palette-gray-12);
-  --action-solid-hover: var(--palette-gray-11);
-  --action-solid-active: var(--palette-gray-10);
-  --action-solid-foreground: var(--palette-gray-1);
-  --action-soft: var(--palette-gray-2);
-  --action-soft-hover: var(--palette-gray-3);
-  --action-soft-active: var(--palette-gray-4);
-  --action-soft-foreground: var(--palette-gray-12);
-  --action-text: var(--palette-gray-12);
-  --action-border: var(--palette-gray-4);
+  --action-solid: var(--brand-9, var(--palette-gray-12));
+  --action-solid-hover: var(--brand-10, var(--palette-gray-11));
+  --action-solid-active: var(--brand-11, var(--palette-gray-10));
+  --action-solid-foreground: var(--brand-contrast, var(--palette-gray-1));
+  --action-soft: var(--brand-3, var(--palette-gray-2));
+  --action-soft-hover: var(--brand-4, var(--palette-gray-3));
+  --action-soft-active: var(--brand-5, var(--palette-gray-4));
+  --action-soft-foreground: var(--brand-12, var(--palette-gray-12));
+  --action-text: var(--brand-12, var(--palette-gray-12));
+  --action-border: var(--brand-6, var(--palette-gray-4));
 
   --neutral-solid: var(--palette-gray-12);
   --neutral-solid-hover: var(--palette-gray-11);
@@ -98,9 +103,9 @@
   --surface-overlay: var(--palette-gray-1);
   --overlay-backdrop: var(--palette-backdrop);
 
-  --focus-ring: var(--palette-gray-12);
-  --selection-background: var(--palette-gray-5);
-  --selection-foreground: var(--palette-gray-12);
+  --focus-ring: var(--brand-9, var(--palette-gray-12));
+  --selection-background: var(--brand-4, var(--palette-gray-5));
+  --selection-foreground: var(--brand-12, var(--palette-gray-12));
 }
 
 :root[data-appearance='dark'] {

@@ -9,7 +9,17 @@ export type ButtonIntent = Intent
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 export interface ButtonAppearance {
+  /**
+   * How much the button stands out: solid for the main action of its place, outline for
+   * another beside it, ghost for one among content, such as an icon in a bar; soft is filled
+   * with a tint of its intent.
+   * @default 'solid'
+   */
   variant?: ButtonVariant
+  /**
+   * Its colour family. @default 'accent' for solid and soft, 'neutral' for outline and ghost, so
+   * a second action beside the main one is variant="outline" and no more.
+   */
   intent?: ButtonIntent
   size?: ButtonSize
   /** Square appearance. Supply an accessible name for controls without visible text. */
@@ -20,7 +30,7 @@ export interface ButtonAppearance {
 // oxlint-disable-next-line react/only-export-components -- The shared appearance API lives with Button.
 export function buttonStyleProps({
   variant = 'solid',
-  intent = 'accent',
+  intent = variant === 'solid' || variant === 'soft' ? 'accent' : 'neutral',
   size = 'md',
   iconOnly = false,
   className,

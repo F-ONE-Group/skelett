@@ -44,7 +44,9 @@ jobs:
           npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version
           # npm tidies a number such as 01.2.3: what is packed is the tag, to the letter.
           test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-      # It ships its sources, so there is nothing to install or build.
+      # It ships its sources, so there is nothing to build. Its guide is written from them as it
+      # is packed, with the tag's version, which takes the compiler.
+      - run: npm ci
       - run: npm pack
       - uses: actions/upload-artifact@v7
         with:
