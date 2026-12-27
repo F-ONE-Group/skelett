@@ -61,9 +61,22 @@ export function useInvitations() {
 }
 
 /**
+ * A link whoever looks after people asked for, where the app has nothing to mail it with:
+ * theirs to pass on to the address.
+ */
+export interface HandedLink {
+  login: string
+  url: string
+}
+
+/** The link as the app's own page follows it; nothing where it was mailed. */
+const handed = (login: string, token: string | null): HandedLink | null =>
+  token ? { login, url: `${window.location.origin}/link/${token}` } : null
+
+/**
  * Mails the address a link, which makes its account once it is followed: without a name,
  * the invited person says theirs there. Inviting an address again mails a new link in place
- * of the one before.
+ * of the one before. Returns the link where the app mails none.
  */
 export async function invite({
   login,
@@ -73,8 +86,12 @@ export async function invite({
   name: string | null
 }) {
   const person = { login, name: name?.trim() || null, roleIds }
-  await apiFetch<Invitation>('/api/accounts', send('POST', person))
+  const invitation = await apiFetch<Invitation & { token: string | null }>(
+    '/api/accounts',
+    send('POST', person),
+  )
   await changed()
+  return handed(invitation.login, invitation.token)
 }
 
 export async function withdrawInvitation(id: string) {
@@ -87,8 +104,13 @@ export async function saveAccount({ id, name, isLocked, roleIds }: Account) {
   await changed()
 }
 
-export const sendLinkAgain = (id: string) =>
-  apiFetch<void>(`/api/accounts/${id}/link`, { method: 'POST' })
+/** Mails the person a link to a new password. Returns the link where the app mails none. */
+export async function sendLinkAgain({ id, login }: Pick<AccountRow, 'id' | 'login'>) {
+  const { token } = await apiFetch<{ token: string | null }>(`/api/accounts/${id}/link`, {
+    method: 'POST',
+  })
+  return handed(login, token)
+}
 
 /** What a signed-out person does about their account, by the links the app mails. */
 export const askForLink = (login: string) =>

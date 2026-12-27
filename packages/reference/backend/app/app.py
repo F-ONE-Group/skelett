@@ -18,8 +18,11 @@ from operations.seed_operations import seed
 watch(models.CustomerModel, "customer", label="name")
 watch_access()
 
-# People are invited, and choose a password by the link they are mailed.
-accounts = Accounts(access, send=mail_account_link)
+# People are invited, and choose a password by the link they are mailed. With nothing to
+# mail with, whoever invites is handed the link, and passes it on.
+accounts = Accounts(
+    access, send=mail_account_link if env.MAILS else None, hand_over=not env.MAILS
+)
 
 app = create_app(
     routes=[

@@ -30,6 +30,7 @@ from skelett.accounts.accounts_schema import (
     AccountRowPage,
     AccountRowSchema,
     AccountSaveRequest,
+    HandedLinkDocument,
     InvitationDocument,
     InvitationRequest,
     LinkDocument,
@@ -125,6 +126,14 @@ class Accounts:
     the app kept in the link's data. login_changed tells the address an account
     signed in with before.
 
+    hand_over is for where the app has nothing to mail with: a developer's machine, or
+    an installation whose mailbox is not set up yet. A link that whoever looks after
+    people asked for, an invitation or one to a password, is then theirs to pass on:
+    the route answers with its token, and the people's page shows the link. Whoever is
+    handed a link can follow it, so they are trusted as whoever sets a first password
+    is. A link asked for any other way is told to nobody: it is mailed by send where
+    there is one, and written to the log where there is none.
+
     Under /accounts are the routes of the page that manages people, for whoever holds
     AccountPermission, and under /account-links what a person does about their own
     account: asking for a link, and following one."""
@@ -141,9 +150,11 @@ class Accounts:
         ]
         | None = None,
         login_changed: Callable[[LoginChanged], Awaitable[None]] | None = None,
+        hand_over: bool = False,
     ) -> None:
         self.access = access
         self.send = send
+        self.hand_over = hand_over
         self.link_lifetime = link_lifetime
         self.sign_up = sign_up
         self.followed = followed
@@ -152,12 +163,26 @@ class Accounts:
         self.link_controller = _links_controller(self)
 
     async def mail(self, link: AccountLink) -> None:
-        """Mails the link, by the app's send."""
-        if self.send is None:
+        """Mails the link, by the app's send. An app that hands links over and has
+        no send writes it to its log, where whoever runs the app reads it."""
+        if self.send is not None:
+            await self.send(link)
+        elif self.hand_over:
+            log.warning(
+                "Not mailed, as the app hands links over: a link for %s (%s), token %s",
+                link.login,
+                link.purpose,
+                link.token,
+            )
+        else:
             raise ImproperlyConfiguredException(
                 "Accounts was given no send, so its routes mail nothing"
             )
-        await self.send(link)
+
+    def handed(self, link: AccountLink) -> str | None:
+        """The link's token for whoever asked for it, where the app hands links
+        over; None where it is mailed and told to nobody."""
+        return link.token if self.hand_over else None
 
     async def link(
         self,
@@ -469,7 +494,8 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
         async def invite(self, data: InvitationRequest) -> InvitationDocument:
             """Mails the address a link that makes its account once it is followed,
             with a password its owner chooses then and the roles named here. 400 on
-            the login where it has an account already."""
+            the login where it has an account already. Where the app hands links
+            over, the answer has the link's token."""
             async with AccessRepo.open() as repo:
                 login = AccessService.login_of(data.login)
                 if await repo.account_by_login(login) is not None:
@@ -483,6 +509,7 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
                 document = _invitation(invitation)
                 await repo.commit()
             await accounts.mail(link)
+            document.token = accounts.handed(link)
             return document
 
         @delete(
@@ -537,12 +564,13 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
 
         @post(
             "/{account_id:str}/link",
-            status_code=204,
+            status_code=200,
             opt=requires(AccountPermission.MANAGE),
         )
-        async def send_link(self, account_id: str) -> None:
+        async def send_link(self, account_id: str) -> HandedLinkDocument:
             """Mails the account's owner a link to choose a password by: a new one, or
-            a first one where the account has none."""
+            a first one where the account has none. Where the app hands links over,
+            the answer has the link's token."""
             async with AccessRepo.open() as repo:
                 account = await stored(repo, account_id)
                 if account.locked_at is not None:
@@ -552,6 +580,7 @@ def _accounts_controller(accounts: Accounts) -> type[Controller]:
                 )
                 await repo.commit()
             await accounts.mail(link)
+            return HandedLinkDocument(token=accounts.handed(link))
 
     return AccountsController
 

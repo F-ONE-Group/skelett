@@ -61,6 +61,17 @@ class InvitationDocument(ApiSchema):
     name: str | None
     role_ids: list[str]
     expires_at: datetime.datetime
+    # Its link's token, in the answer to inviting alone, and only where the app hands
+    # links over: whoever invited passes the link on.
+    token: str | None = None
+
+
+class HandedLinkDocument(ApiSchema):
+    """What became of a link a signed-in person asked for on the people's page: mailed,
+    or theirs to pass on, where the app hands links over."""
+
+    # The link's token where it is handed over; None where it was mailed.
+    token: str | None
 
 
 class AccountSaveRequest(ApiSchema):

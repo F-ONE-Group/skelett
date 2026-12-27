@@ -52,6 +52,8 @@ def test_an_invitation_makes_the_account_once_its_link_is_followed() -> None:
         )
         assert invited.status_code == 201, invited.text
         assert invited.json()["login"] == "ann@example.test"
+        # The link is mailed, and whoever invited is not told it.
+        assert invited.json()["token"] is None
         # Nobody has an account by being invited.
         assert await _logins(client) == ["boss@example.test"]
         open_ones = (await client.get("/accounts/invitations")).json()
@@ -472,7 +474,9 @@ def test_roles_are_given_and_taken_and_a_locked_account_is_out() -> None:
             )
 
             # Whoever looks after people mails her a link to a password.
-            assert (await client.post(f"{path}/link")).status_code == 204
+            sent = await client.post(f"{path}/link")
+            # Mailed, and told to nobody: not to whoever asked for it either.
+            assert (sent.status_code, sent.json()) == (200, {"token": None})
             [link] = mailed
             assert (link.purpose, link.login) == ("password", "ann@example.test")
 
@@ -499,5 +503,60 @@ def test_roles_are_given_and_taken_and_a_locked_account_is_out() -> None:
             assert (await client.get(path)).status_code == 200
             refused = await client.put(path, json={**locked, "isLocked": False})
             assert (refused.status_code, refused.json()["code"]) == (403, "not_allowed")
+
+    tests.with_app(test)
+
+
+def test_an_app_with_nothing_to_mail_with_hands_a_link_to_who_looks_after_people() -> (
+    None
+):
+    async def test(client: Client) -> None:
+        mailed.clear()
+        send, accounts.send, accounts.hand_over = accounts.send, None, True
+        try:
+            await sign_in(client, access, *AccountPermission, login="boss@example.test")
+            boss = dict(client.cookies)
+            invited = await client.post(
+                "/accounts", json={"login": "ann@example.test", "name": "Ann"}
+            )
+            token = invited.json()["token"]
+            # The list of who is invited tells it to nobody, later.
+            [listed] = (await client.get("/accounts/invitations")).json()
+            assert listed["token"] is None
+
+            # The link she is passed is the one a mail would have had.
+            client.cookies.clear()
+            followed = await client.post(
+                f"/account-links/{token}", json={"password": _PASSWORD}
+            )
+            assert followed.status_code == 200, followed.text
+            ann = followed.json()["accountId"]
+
+            # A link to a new password, asked for by who looks after people.
+            client.cookies.clear()
+            client.cookies.update(boss)
+            handed = (await client.post(f"/accounts/{ann}/link")).json()["token"]
+            link = (await client.get(f"/account-links/{handed}")).json()
+            assert (link["purpose"], link["login"]) == ("password", "ann@example.test")
+
+            # Asked for signed out, a link is told to nobody: or anybody could take
+            # an account by asking for its link.
+            client.cookies.clear()
+            asked = await client.post(
+                "/account-links", json={"login": "ann@example.test"}
+            )
+            assert (asked.status_code, asked.content) == (204, b"")
+            # Nor is one to a new address told to who asks for it, signed in as they
+            # are: following it is what shows the address to be theirs.
+            assert followed.cookies
+            client.cookies.update(dict(followed.cookies))
+            new = await client.post(
+                "/account-links/login",
+                json={"login": "ann@new.example.test", "password": _PASSWORD},
+            )
+            assert (new.status_code, new.content) == (204, b"")
+            assert mailed == []
+        finally:
+            accounts.send, accounts.hand_over = send, False
 
     tests.with_app(test)

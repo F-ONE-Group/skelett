@@ -9,6 +9,7 @@ import {
   ListPanel,
   Row,
   useGridConfig,
+  useToast,
 } from '@f-one/skelett'
 import type { DataGridColumn } from '@f-one/skelett'
 import { createFileRoute } from '@tanstack/react-router'
@@ -24,8 +25,9 @@ import {
   useInvitations,
   withdrawInvitation,
 } from '../../../data/accounts'
-import type { Account, AccountRow, Role } from '../../../data/accounts'
+import type { Account, AccountRow, HandedLink, Role } from '../../../data/accounts'
 import { useGridRows } from '../../../data/queryClient'
+import { HandedLinkDialog } from './-components/HandedLinkDialog'
 import { PersonDialog } from './-components/PersonDialog'
 
 export const Route = createFileRoute('/_pages/people/')({
@@ -61,10 +63,12 @@ function PeoplePage() {
   const grid = useGridConfig(columns, undefined)
   const list = useGridRows(accounts, columns, grid.config, byName)
   const [open, setOpen] = useState<Open>(null)
+  const [handed, setHanded] = useState<HandedLink | null>(null)
+  const told = useTold(setHanded)
   return (
     <ListPage
       title="People"
-      lead={<Invited roles={roles} />}
+      lead={<Invited roles={roles} told={told} />}
       actions={
         <May requires="account.manage">
           <Button onClick={() => setOpen({ person: null })}>
@@ -97,23 +101,42 @@ function PeoplePage() {
                 key: 'link',
                 label: 'Mail a link to a new password',
                 requires: 'account.manage',
-                onSelect: () => sendLinkAgain(person.id),
-                done: `A link was mailed to ${person.login}`,
+                onSelect: async () =>
+                  told(await sendLinkAgain(person), `A link was mailed to ${person.login}`),
               },
             ]}
           />
         )}
       />
-      {open && <PersonDialog person={open.person} roles={roles} onClose={() => setOpen(null)} />}
+      {open && (
+        <PersonDialog
+          person={open.person}
+          roles={roles}
+          onHanded={setHanded}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {handed && <HandedLinkDialog link={handed} onClose={() => setHanded(null)} />}
     </ListPage>
   )
+}
+
+/** Says what became of a link that was asked for: mailed, or handed over to pass on. */
+type Told = (link: HandedLink | null, mailed: string) => void
+
+function useTold(hand: (link: HandedLink) => void): Told {
+  const toast = useToast()
+  return (link, mailed) => {
+    if (link) hand(link)
+    else toast.add({ title: mailed, intent: 'success' })
+  }
 }
 
 /**
  * Who was invited and has not followed the link yet: they have no account until they do, so
  * the list of people does not hold them. Nothing shows while nobody is.
  */
-function Invited({ roles }: { roles: Role[] }) {
+function Invited({ roles, told }: { roles: Role[]; told: Told }) {
   const invitations = useInvitations().data ?? []
   if (invitations.length === 0) return null
   const named = (ids: string[]) =>
@@ -134,8 +157,11 @@ function Invited({ roles }: { roles: Role[] }) {
                   key: 'again',
                   label: 'Mail the invitation again',
                   requires: 'account.manage',
-                  onSelect: () => invite(invitation),
-                  done: `The invitation was mailed to ${invitation.login}`,
+                  onSelect: async () =>
+                    told(
+                      await invite(invitation),
+                      `The invitation was mailed to ${invitation.login}`,
+                    ),
                 },
                 {
                   key: 'withdraw',
