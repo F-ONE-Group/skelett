@@ -3,11 +3,11 @@ import { QueryClient } from '@tanstack/query-core'
 import { DataGrid, ListPage, useGridConfig } from '../public'
 import type { DataGridColumn } from '../public'
 import { createQueries } from '../public/query'
-import type { RowComparison, RowList } from '../public/query'
+import type { GridViewApi, RowComparison, RowList, StoredGridView } from '../public/query'
 
 // An app makes its client and its queries once, the same way.
 const queryClient = new QueryClient()
-const { useGridRows } = createQueries(queryClient)
+const { useGridRows, useGridViews } = createQueries(queryClient)
 
 interface Shipment {
   id: string
@@ -93,7 +93,74 @@ const columns: DataGridColumn<Shipment>[] = [
   { id: 'pickup', header: 'Pickup', kind: 'date' },
 ]
 
-function Shipments() {
+// Stands in for skelett.grid_views, which keeps each person's views: it refuses the name
+// "Refused", with a reason, and deleting a view fails without one, as with no network.
+let keptViews: StoredGridView[] = [
+  {
+    id: 'grdv_heavy',
+    grid: 'shipments',
+    name: 'Heaviest first',
+    isDefault: false,
+    config: {
+      columns: ['id', 'customer', 'weight'],
+      sort: { column: 'weight', descending: true },
+      search: '',
+      filters: [],
+    },
+  },
+]
+const gridViews: GridViewApi = {
+  list: async () => {
+    await wait(200)
+    return keptViews
+  },
+  save: async (view) => {
+    await wait(400)
+    if (view.name === 'Refused') throw { detail: 'A view cannot be called "Refused".' }
+    keptViews = [
+      ...keptViews
+        .filter((kept) => kept.id !== view.id)
+        .map((kept) => (view.isDefault ? { ...kept, isDefault: false } : kept)),
+      view,
+    ]
+  },
+  remove: async () => {
+    await wait(400)
+    throw new TypeError('Failed to fetch')
+  },
+}
+
+let viewCount = 0
+
+function Shipments({ savedViews = false }: { savedViews?: boolean }) {
+  return savedViews ? <ShipmentsWithViews /> : <ShipmentsAlone />
+}
+
+function ShipmentsWithViews() {
+  const views = useGridViews('shipments', gridViews, () => `grdv_${++viewCount}`)
+  const grid = useGridConfig(columns, views)
+  const { rows, loading, failed, paging } = useGridRows(shipments, columns, grid.config, {
+    column: 'id',
+    descending: false,
+  })
+  return (
+    <ListPage title="Shipments">
+      <DataGrid
+        label="Shipments"
+        rows={rows}
+        rowKey={(row) => row.id}
+        columns={columns}
+        views={views}
+        state={grid}
+        paging={paging}
+        loading={loading}
+        error={failed && 'The shipments could not be loaded.'}
+      />
+    </ListPage>
+  )
+}
+
+function ShipmentsAlone() {
   const grid = useGridConfig(columns, undefined)
   const { rows, loading, failed, paging } = useGridRows(shipments, columns, grid.config, {
     column: 'id',
@@ -129,3 +196,11 @@ type Story = StoryObj<typeof meta>
  * rows as its end comes into view.
  */
 export const GridOverALongList: Story = {}
+
+/**
+ * The grid's saved views, kept by the backend: useGridViews gives the grid and its config the
+ * person's views. Save the config as a new view and it is there at once, and after loading the
+ * page again. A change the backend refuses is taken back, and a toast says why: save a view as
+ * "Refused" for the backend's reason, and delete "Heaviest first" for a failure without one.
+ */
+export const SavedViews: Story = { args: { savedViews: true } }

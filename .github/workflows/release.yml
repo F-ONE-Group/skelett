@@ -1,9 +1,14 @@
-# Packs a release, uploads the packed file as an artifact of the run, and publishes it to npm.
+# Packs a release, uploads the packed files as artifacts of the run, and publishes the pages' one to npm.
+# The backend's package is a wheel, the artifact python-backend, which an app checks in beside its
+# backend as it does the pages' packed file: it is published nowhere.
 #
 # A release is published on GitHub, under Releases, on a tag named v<version>, such as v0.3.0. The tag is
 # the version: packages/ui/package.json keeps 0.0.0, and the package takes the tag's number as it is packed.
-# A version with a hyphen, such as 0.3.0-beta.1, or a release marked as a pre-release goes to npm under the
-# tag next, so an install without a version does not take it. A run started by hand only packs, as 0.0.0.
+# A version before a release is v<version>-alpha.<n>, -beta.<n>, -rc.<n> or -next.<n>, such as
+# v0.3.0-beta.1: what both packages can be named by, and nothing else is a tag of a release. It, or a
+# release marked as a pre-release, goes to npm under the tag next, so an install without a version does not
+# take it. A run started by hand only packs, as 0.0.0. The wheel is built once the checks have passed, and
+# the pages' package is published only beside a wheel of the same tag.
 #
 # It publishes once the repository variable PUBLISH_NPM is "true". npm trusts this workflow, so no token is
 # stored. An owner of the npm organisation f-one sets that up:
@@ -23,7 +28,38 @@ jobs:
   test:
     uses: ./.github/workflows/ci.yml
 
+  # The tag is read once, for both packages, so neither is packed from a tag the other refuses. npm takes
+  # it as it is; npm would read a word such as "patch" as the next version to count up to. Python's versions
+  # have no hyphen: 0.3.0-beta.1 is 0.3.0b1 there, and 0.3.0-next.4 is a development version, 0.3.0.dev4.
+  # Each tag is one version of each package, so no two tags name the same file.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      npm: ${{ steps.tag.outputs.npm }}
+      python: ${{ steps.tag.outputs.python }}
+    steps:
+      - name: The tag is a version of both packages
+        id: tag
+        if: github.event_name == 'release'
+        run: |
+          number='(0|[1-9][0-9]*)'
+          tag="^v($number\.$number\.$number)(-(alpha|beta|rc|next)\.$number)?\$"
+          if [[ ! "$GITHUB_REF_NAME" =~ $tag ]]; then
+            echo "::error::The tag $GITHUB_REF_NAME is not v<version>, such as v0.3.0, or v<version>-<alpha, beta, rc or next>.<number>, such as v0.3.0-beta.1"
+            exit 1
+          fi
+          python="${BASH_REMATCH[1]}"
+          case "${BASH_REMATCH[6]}" in
+            alpha) python+="a${BASH_REMATCH[7]}" ;;
+            beta) python+="b${BASH_REMATCH[7]}" ;;
+            rc) python+="rc${BASH_REMATCH[7]}" ;;
+            next) python+=".dev${BASH_REMATCH[7]}" ;;
+          esac
+          echo "npm=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "python=$python" >> "$GITHUB_OUTPUT"
+
   pack-ui:
+    needs: version
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -33,15 +69,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      # Only v and a version's digits: npm would read a word such as "patch" as the next version to count up to.
       - name: The package takes the tag's version
         if: github.event_name == 'release'
+        env:
+          VERSION: ${{ needs.version.outputs.npm }}
         run: |
-          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::The tag $GITHUB_REF_NAME is not v<version>, such as v0.3.0"
-            exit 1
-          fi
-          npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version
+          npm version "$VERSION" --no-git-tag-version
           # npm tidies a number such as 01.2.3: what is packed is the tag, to the letter.
           test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       # It ships its sources, so there is nothing to build. Its guide is written from them as it
@@ -54,8 +87,34 @@ jobs:
           path: packages/ui/*.tgz
           if-no-files-found: error
 
+  # The wheel is what an app checks in, so there is one only of what passed the checks.
+  pack-backend:
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: The package takes the tag's version
+        if: github.event_name == 'release'
+        env:
+          VERSION: ${{ needs.version.outputs.python }}
+        run: |
+          uv version "$VERSION"
+          # What is built is the tag's version, to the letter.
+          test "$(uv version --short)" = "$VERSION"
+      - run: uv build --wheel
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-backend
+          path: packages/backend/dist/*.whl
+          if-no-files-found: error
+
+  # Both packages of a release or neither: the pages speak the contract the wheel of the same tag does.
   publish-ui:
-    needs: [test, pack-ui]
+    needs: [test, pack-ui, pack-backend]
     if: github.event_name == 'release' && vars.PUBLISH_NPM == 'true'
     runs-on: ubuntu-latest
     permissions:

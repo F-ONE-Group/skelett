@@ -522,3 +522,162 @@ export const InADialog: Story = {
     )
   },
 }
+
+/** A record two people may have open: its revision counts its saves, as the backend's does. */
+type CustomerDraft = {
+  revision: number
+  name: string
+  contact: string | null
+  creditLimit: string | null
+}
+
+/** Stands in for the API: it holds the customer, and refuses a save of an older revision. */
+function customerApi() {
+  let stored: CustomerDraft = {
+    revision: 1,
+    name: 'Huber Logistik',
+    contact: 'Anna Huber',
+    creditLimit: '5000.00',
+  }
+  return {
+    read: async () => {
+      await wait(300)
+      return stored
+    },
+    save: async (customer: CustomerDraft) => {
+      await wait(500)
+      if (customer.revision !== stored.revision) {
+        throw Object.assign(new Error('409'), {
+          detail: 'Somebody else has saved this since it was opened.',
+          code: 'stale',
+          issues: [],
+        })
+      }
+      stored = { ...customer, revision: stored.revision + 1 }
+      return stored
+    },
+    /** A colleague, at their own screen, raises the limit and saves. */
+    colleagueSaves: () => {
+      stored = { ...stored, creditLimit: '8000.00', revision: stored.revision + 1 }
+    },
+  }
+}
+
+function CustomerForm({ api, reads }: { api: ReturnType<typeof customerApi>; reads: boolean }) {
+  const { form, saved } = useRecordForm({
+    initial: { revision: 1, name: 'Huber Logistik', contact: 'Anna Huber', creditLimit: '5000.00' },
+    required: ['name'],
+    save: api.save,
+    read: reads ? api.read : undefined,
+  })
+  return (
+    <form.AppForm>
+      <form.Form style={{ display: 'grid', gap: '1.5rem', maxWidth: '24rem' }}>
+        <Panel
+          title={saved.name}
+          actions={
+            <Button size="sm" variant="outline" onClick={api.colleagueSaves}>
+              A colleague saves
+            </Button>
+          }
+        >
+          <form.AppField name="name">
+            {(field) => <field.InlineField type="string" label="Name" />}
+          </form.AppField>
+          <form.AppField name="contact">
+            {(field) => <field.InlineField type="string" label="Contact" />}
+          </form.AppField>
+          <form.AppField name="creditLimit">
+            {(field) => (
+              <field.InlineField type="decimal" label="Credit limit (€)" fractionDigits={2} />
+            )}
+          </form.AppField>
+        </Panel>
+        <form.FormActions />
+      </form.Form>
+    </form.AppForm>
+  )
+}
+
+/**
+ * Two people have the same customer open. Change the contact, press "A colleague saves", which
+ * raises the credit limit at their screen, then Save: the save is refused, the form takes the
+ * colleague's record, so the limit reads 8.000, and keeps the contact as changed. Save again
+ * stores both. Change the limit as well before saving, and it stays as entered, with theirs
+ * said under it: Save stores it over theirs, Discard shows theirs.
+ */
+export const SomebodyElseSaved: Story = {
+  args: { initial: emptyOrder, save: saveAfter(0) },
+  render: function Render() {
+    const [api] = useState(customerApi)
+    return <CustomerForm api={api} reads />
+  },
+}
+
+/**
+ * The same without a way to read the record again: the form says that nothing was saved, and
+ * the page has to be loaded again.
+ */
+export const SomebodyElseSavedUnread: Story = {
+  args: { initial: emptyOrder, save: saveAfter(0) },
+  render: function Render() {
+    const [api] = useState(customerApi)
+    return <CustomerForm api={api} reads={false} />
+  },
+}
+
+/** Stands in for the API: it refuses a number that is no customer's, and the customer "0000". */
+const askForACallback = async ({ customerNumber }: { customerNumber: string; phone: string }) => {
+  await wait(600)
+  if (customerNumber === '0000') {
+    throw { detail: 'This customer takes no callbacks.', issues: [] }
+  }
+  if (!/^\d{4}$/.test(customerNumber)) {
+    throw { issues: [{ path: ['customerNumber'], message: 'No customer has this number' }] }
+  }
+}
+
+function CallbackForm() {
+  const [asked, setAsked] = useState(false)
+  const { form } = useRecordForm({
+    initial: { customerNumber: '', phone: '' },
+    required: ['customerNumber', 'phone'],
+    save: async (values) => {
+      await askForACallback(values)
+      setAsked(true)
+    },
+  })
+  if (asked) return <Panel title="We call you back today" />
+  return (
+    <form.AppForm>
+      <form.Form style={{ display: 'grid', gap: '1rem', maxWidth: '24rem' }}>
+        <form.AppField name="customerNumber">
+          {(field) => (
+            <field.TextField label="Customer number" inputMode="numeric">
+              Four digits, as on your invoice
+            </field.TextField>
+          )}
+        </form.AppField>
+        <form.AppField name="phone">
+          {(field) => <field.TextField label="Phone" type="tel" autoComplete="tel" />}
+        </form.AppField>
+        <form.FormError />
+        <div>
+          <form.SubmitButton>Ask for a callback</form.SubmitButton>
+        </div>
+      </form.Form>
+    </form.AppForm>
+  )
+}
+
+/**
+ * A form done once on a page, typed into as it is: each field.TextField is a label over its
+ * input, with what explains it under it until an error stands there, form.SubmitButton sends
+ * the form, as Enter in a field does, and form.FormError says what was refused of no field.
+ * Send it empty for Required, with "12" for the server's refusal on the field, with "0000" for
+ * one of the whole form, and with any other four digits to send it.
+ */
+export const SentOnce: Story = {
+  args: { initial: emptyOrder, save: saveAfter(0) },
+  render: () => <CallbackForm />,
+}

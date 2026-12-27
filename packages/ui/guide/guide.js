@@ -30,6 +30,7 @@ const groups = [
   ['form', 'Forms'],
   ['router/', 'Router'],
   ['query/', 'Queries'],
+  ['api/', 'API client'],
   ['ui/format/', 'Formatting'],
   ['ui/appearance/', 'Appearance'],
   ['', 'Provider and texts'],

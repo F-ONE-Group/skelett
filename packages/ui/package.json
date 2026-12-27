@@ -22,6 +22,7 @@
     "./form": "./src/public/form.ts",
     "./router": "./src/public/router.ts",
     "./query": "./src/public/query.ts",
+    "./api": "./src/public/api.ts",
     "./vite": {
       "types": "./build/vite.d.ts",
       "default": "./build/vite.js"

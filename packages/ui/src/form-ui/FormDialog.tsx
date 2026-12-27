@@ -11,12 +11,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/components/dialog'
-import { Notice } from '../ui/components/notice'
 import { Spinner } from '../ui/components/spinner'
 import { useToast } from '../ui/components/toast'
 import { useFormContext } from '../form/contexts'
-import { firstMessage, FormMessagesContext } from '../form/messages'
+import { FormMessagesContext } from '../form/messages'
 import { submitForm } from '../form/save/submit'
+import { FormError } from './FormSubmit'
 import styles from './FormDialog.module.css'
 
 export interface FormDialogProps {
@@ -74,7 +74,6 @@ export function FormDialog({
   const toast = useToast()
   const form = useFormContext()
   const submitting = useSelector(form.store, (state) => state.isSubmitting)
-  const formError = useSelector(form.store, (state) => firstMessage(state.errors))
 
   // From the click until the dialog closes: the form being sent, then the page being read again.
   const [sending, setSending] = useState(false)
@@ -116,7 +115,7 @@ export function FormDialog({
             {description && <DialogDescription>{description}</DialogDescription>}
           </DialogHeader>
           {children}
-          {formError && <Notice intent="danger" title={formError} />}
+          <FormError />
           <DialogFooter>
             {actions}
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>

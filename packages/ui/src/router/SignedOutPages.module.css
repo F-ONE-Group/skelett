@@ -1,0 +1,14 @@
+@layer components {
+  /* What is done from the card stands apart, also where it wraps under the button. */
+  .foot {
+    column-gap: var(--space-3);
+  }
+
+  /* What else a person does from here, beside the form's button: links. */
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    font-size: var(--font-size-sm);
+  }
+}

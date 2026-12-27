@@ -5,7 +5,7 @@
  */
 
 export { createQueries } from './queries'
-export type { GridRows } from './queries'
+export type { GridRows, GridViewApi, StoredGridView } from './queries'
 export { comparison, like, rowRequest } from './rows'
 export type {
   RowAny,

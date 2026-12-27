@@ -1,0 +1,45 @@
+[project]
+name = "reference-backend"
+version = "0.0.0"
+description = "The reference app's backend: a customer register made of skelett."
+requires-python = ">=3.11"
+dependencies = [
+    "asyncpg>=0.32.0",
+    "litestar[standard]>=2.24.0",
+    "skelett",
+]
+
+[dependency-groups]
+dev = ["pyright>=1.1.414", "pytest>=9.1.1", "ruff>=0.17.3"]
+
+[tool.uv.sources]
+# An app outside this repository names a release of skelett instead.
+skelett = { path = "../../backend", editable = true }
+
+# The revisions of the database's schema, in migrations/. %(here)s is this file's folder,
+# so alembic finds them wherever it is started from.
+[tool.alembic]
+script_location = "%(here)s/migrations"
+prepend_sys_path = ["%(here)s"]
+# A revision's file is named by its day and what it does: 20261225_baseline.py.
+file_template = "%%(year)d%%(month).2d%%(day).2d_%%(slug)s"
+
+[tool.pyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.11"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = [
+    "ignore::DeprecationWarning:litestar.*",
+    "ignore::sqlalchemy.exc.SADeprecationWarning:advanced_alchemy.*",
+]
+
+[tool.ruff.lint]
+extend-select = ["I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "config", "controllers", "database", "datatypes", "models", "operations", "repos"]

@@ -1,0 +1,20 @@
+# The Postgres the package's tests run on.
+#   docker compose up -d --wait    start, and wait until it accepts connections
+#   docker compose down -v         stop and delete the data
+name: skelett
+
+services:
+  postgres:
+    image: postgres:18.1
+    environment:
+      POSTGRES_USER: skelett
+      POSTGRES_PASSWORD: skelett
+      POSTGRES_DB: skelett
+    ports:
+      # Not 5432: other projects' databases run beside this one on a developer's machine.
+      - "5436:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skelett -d skelett"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
