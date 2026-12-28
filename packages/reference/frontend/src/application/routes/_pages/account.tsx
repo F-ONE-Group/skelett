@@ -1,7 +1,8 @@
-import { Button, InlineField, Panel, RecordPage, Row } from '@f-one/skelett'
+import { Button, InlineField, Panel } from '@f-one/skelett'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { askForLogin } from '../../data/accounts'
+import { RecordPage } from '../../layouts/RecordPage'
 import { useRecordForm } from '../../skelett-adapter/form'
 
 export const Route = createFileRoute('/_pages/account')({
@@ -14,13 +15,15 @@ function AccountPage() {
   const [asking, setAsking] = useState(false)
   return (
     <RecordPage title="Your account">
-      <Panel title="Signing in">
-        <InlineField type="string" label="Email" readOnly value={session.login} />
-        <Row>
-          <Button variant="outline" onClick={() => setAsking(true)}>
-            Sign in with another address…
+      <Panel
+        title="Signing in"
+        actions={
+          <Button variant="outline" size="sm" onClick={() => setAsking(true)}>
+            Change address…
           </Button>
-        </Row>
+        }
+      >
+        <InlineField type="string" label="Email" readOnly value={session.login} />
       </Panel>
       {asking && <NewLoginDialog onClose={() => setAsking(false)} />}
     </RecordPage>

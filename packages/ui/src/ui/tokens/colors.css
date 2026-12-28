@@ -3,22 +3,27 @@
 /*
  * Public semantic color roles consumed by components and application styles.
  * The palette keeps step meanings equal across appearances, so one mapping serves both.
+ *
+ * Each color says one thing on every page: the brand is what a person does and what is chosen,
+ * ink is what is said and what is done, orange waits for somebody, red failed or is dangerous.
  */
 :root {
   color-scheme: light;
 
-  --surface-page: var(--palette-gray-1);
+  /* A page is grey, and its parts stand on it in the panel's white. */
+  --surface-page: var(--palette-ground);
   --surface-panel: var(--palette-gray-1);
   --surface-subtle: var(--palette-gray-2);
-  --surface-hover: var(--palette-gray-3);
+  --surface-hover: var(--brand-3, var(--palette-gray-3));
   /* High-contrast surface for tooltips and toasts; pair with --text-inverse. */
   --surface-inverse: var(--palette-gray-12);
   --text-primary: var(--palette-gray-12);
-  --text-secondary: var(--palette-gray-10);
+  --text-secondary: var(--palette-gray-9);
   --text-muted: var(--palette-gray-9);
   --text-inverse: var(--palette-gray-1);
   /* Without a brand, links match body text and rely on their underline, as in shadcn/ui. */
   --text-link: var(--brand-11, var(--palette-gray-12));
+  /* Default: between the rows of a part. Strong: around a part and its fields. */
   --border-default: var(--palette-gray-4);
   --border-strong: var(--palette-gray-6);
   /* Input boundaries meet the 3:1 non-text contrast minimum. */
@@ -29,9 +34,9 @@
    *
    * The accent is the app's brand: a scale it declares on :root in its theme, --brand-1 to
    * --brand-12 with the palette's step meanings in both appearances, and --brand-contrast,
-   * the text on step 9. The accent, links, the focus ring and the selection then follow it.
-   * Without one the accent is shadcn/ui's neutral primary. A role the brand should not have,
-   * the app's theme sets itself.
+   * the text on step 9. The accent, links, the focus ring, the selection and the app's frame
+   * then follow it. Without one the accent is shadcn/ui's neutral primary. A role the brand
+   * should not have, the app's theme sets itself.
    */
   --action-solid: var(--brand-9, var(--palette-gray-12));
   --action-solid-hover: var(--brand-10, var(--palette-gray-11));
@@ -41,8 +46,8 @@
   --action-soft-hover: var(--brand-4, var(--palette-gray-3));
   --action-soft-active: var(--brand-5, var(--palette-gray-4));
   --action-soft-foreground: var(--brand-12, var(--palette-gray-12));
-  --action-text: var(--brand-12, var(--palette-gray-12));
-  --action-border: var(--brand-6, var(--palette-gray-4));
+  --action-text: var(--brand-11, var(--palette-gray-12));
+  --action-border: var(--brand-6, var(--palette-gray-6));
 
   --neutral-solid: var(--palette-gray-12);
   --neutral-solid-hover: var(--palette-gray-11);
@@ -53,7 +58,7 @@
   --neutral-soft-active: var(--palette-gray-4);
   --neutral-soft-foreground: var(--palette-gray-12);
   --neutral-text: var(--text-primary);
-  --neutral-border: var(--border-strong);
+  --neutral-border: var(--border-input);
 
   --danger-solid: var(--palette-red-9);
   --danger-solid-hover: var(--palette-red-10);
@@ -62,20 +67,21 @@
   --danger-soft: var(--palette-red-3);
   --danger-soft-hover: var(--palette-red-4);
   --danger-soft-active: var(--palette-red-5);
-  --danger-soft-foreground: var(--palette-red-12);
-  --danger-text: var(--palette-red-12);
-  --danger-border: var(--palette-red-6);
+  --danger-soft-foreground: var(--palette-red-9);
+  --danger-text: var(--palette-red-9);
+  --danger-border: var(--palette-red-9);
 
-  --success-solid: var(--palette-green-9);
-  --success-solid-hover: var(--palette-green-10);
-  --success-solid-active: var(--palette-green-11);
-  --success-solid-foreground: var(--palette-green-contrast);
-  --success-soft: var(--palette-green-3);
-  --success-soft-hover: var(--palette-green-4);
-  --success-soft-active: var(--palette-green-5);
-  --success-soft-foreground: var(--palette-green-12);
-  --success-text: var(--palette-green-12);
-  --success-border: var(--palette-green-6);
+  /* What went well is said, not shouted: it is ink, and no color of its own. */
+  --success-solid: var(--palette-gray-12);
+  --success-solid-hover: var(--palette-gray-11);
+  --success-solid-active: var(--palette-gray-10);
+  --success-solid-foreground: var(--palette-gray-1);
+  --success-soft: var(--palette-gray-2);
+  --success-soft-hover: var(--palette-gray-3);
+  --success-soft-active: var(--palette-gray-4);
+  --success-soft-foreground: var(--palette-gray-12);
+  --success-text: var(--palette-gray-12);
+  --success-border: var(--palette-gray-8);
 
   --warning-solid: var(--palette-amber-9);
   --warning-solid-hover: var(--palette-amber-10);
@@ -86,7 +92,7 @@
   --warning-soft-active: var(--palette-amber-5);
   --warning-soft-foreground: var(--palette-amber-12);
   --warning-text: var(--palette-amber-12);
-  --warning-border: var(--palette-amber-6);
+  --warning-border: var(--palette-amber-9);
 
   --info-solid: var(--palette-blue-9);
   --info-solid-hover: var(--palette-blue-10);
@@ -99,6 +105,21 @@
   --info-text: var(--palette-blue-12);
   --info-border: var(--palette-blue-6);
 
+  /*
+   * The app's frame: its bar and its navigation, which stand around every page in the brand's
+   * darkest step. What is open in it is white, as the page it leads to. frame.css gives them to
+   * what stands in it.
+   */
+  --frame-surface: var(--brand-12, var(--palette-gray-12));
+  --frame-text: #ffffff;
+  --frame-text-muted: rgb(255 255 255 / 0.76);
+  --frame-hover: rgb(255 255 255 / 0.12);
+  --frame-border: rgb(255 255 255 / 0.2);
+  --frame-danger: #ffb4ad;
+  --frame-active: var(--palette-gray-1);
+  --frame-active-hover: var(--palette-gray-4);
+  --frame-active-text: var(--palette-gray-12);
+
   /* Floating layers: popovers, menus, dialogs, and the backdrop behind modals. */
   --surface-overlay: var(--palette-gray-1);
   --overlay-backdrop: var(--palette-backdrop);
@@ -108,6 +129,14 @@
   --selection-foreground: var(--brand-12, var(--palette-gray-12));
 }
 
+/*
+ * Step 12 is light here, so the frame takes the brand's first, and what is open in it a tint of
+ * the brand: the page it leads to is as dark as the frame.
+ */
 :root[data-appearance='dark'] {
   color-scheme: dark;
+
+  --frame-surface: var(--brand-1, var(--palette-gray-2));
+  --frame-active: var(--brand-5, var(--palette-gray-5));
+  --frame-active-hover: var(--brand-6, var(--palette-gray-6));
 }

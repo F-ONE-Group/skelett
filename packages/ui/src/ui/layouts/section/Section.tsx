@@ -19,9 +19,10 @@ export interface SectionProps
 
 /**
  * A part of a page under its own heading, for what is long or wide: a list of the record's
- * related rows, a route's stops, a table. It takes the whole width its page gives it. Below the
- * heading its panels fill the page's columns, and anything else is as wide as the section.
- * With nothing in it, it is its heading alone, with its count and what adds to it; its hint,
+ * related rows, a route's stops, a table. It is a white frame on the page's grey, as wide as its
+ * page gives it. Below the heading its panels stand one under the other, each as wide as the
+ * section, as is anything else in it. With nothing in it, it is its heading alone, with its count and what
+ * adds to it; its hint,
  * that it is loading and why it could not be read are lines of their own under the heading.
  */
 export function Section({
@@ -38,6 +39,7 @@ export function Section({
   const level = use(LevelContext)
   const titleId = useId()
   const Heading = `h${Math.min(level, 6)}` as 'h2'
+  const holdsNothing = Children.toArray(children).length === 0
   return (
     <section
       data-slot="section"
@@ -59,7 +61,7 @@ export function Section({
         {actions && <div className={styles.actions}>{actions}</div>}
       </div>
       <StateLines hint={hint} loading={loading} error={error} />
-      {Children.toArray(children).length > 0 && (
+      {!holdsNothing && (
         <LevelContext value={level + 1}>
           <div className={styles.content}>{children}</div>
         </LevelContext>

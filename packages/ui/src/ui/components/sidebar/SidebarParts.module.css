@@ -1,10 +1,4 @@
 @layer components {
-  /* On the sidebar background, the input takes the page background and no shadow. */
-  .input {
-    background-color: var(--surface-page);
-    box-shadow: none;
-  }
-
   .header,
   .footer {
     display: flex;

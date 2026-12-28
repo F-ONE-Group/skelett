@@ -1,4 +1,4 @@
-import { Button, DataGrid, ListPage, useGridConfig } from '@f-one/skelett'
+import { Button, DataGrid, useGridConfig } from '@f-one/skelett'
 import type { DataGridColumn } from '@f-one/skelett'
 import { newId } from '@f-one/skelett/api'
 import { createFileRoute, Link } from '@tanstack/react-router'
@@ -8,6 +8,7 @@ import { customers } from '../../../data/customers'
 import type { CustomerRow } from '../../../data/customers'
 import { gridViews } from '../../../data/gridViews'
 import { useGridRows, useGridViews } from '../../../data/queryClient'
+import { ListPage } from '../../../layouts/ListPage'
 
 export const Route = createFileRoute('/_pages/customers/')({
   component: CustomersPage,

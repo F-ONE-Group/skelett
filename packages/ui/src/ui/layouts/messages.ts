@@ -5,12 +5,10 @@ import { createContext } from 'react'
  * layout, each text in the app's language. Most are names a screen reader reads.
  */
 export interface LayoutMessages {
-  /** FlowPage. */
-  flowPage: {
+  /** FlowSteps. */
+  flowSteps: {
     /** Names the list of the steps. */
     steps: string
-    /** Names the button that goes back a step. */
-    back: string
   }
   /** ForgotPasswordPage, where a person asks for a link to a new password. */
   forgotPasswordPage: {
@@ -21,13 +19,6 @@ export interface LayoutMessages {
     submit: string
     /** Said once asked, whether or not the login is anybody's. */
     sent: string
-  }
-  /** Inspector and InspectorPage. */
-  inspector: {
-    /** Names the choice of the side shown, where only one fits. */
-    views: string
-    /** Names the fields' side, unless the app's fieldsLabel does. */
-    fields: string
   }
   /** LinkPage, where a person chooses a password by a link mailed to them. */
   linkPage: {
@@ -61,15 +52,6 @@ export interface LayoutMessages {
     invalid: string
     /** What to do then. */
     invalidText: string
-  }
-  /** ListDetailPage: the open record's pane. */
-  listDetailPage: {
-    /** Names the pane. */
-    openRecord: string
-    /** The button that closes it where it covers the list, as on a phone. */
-    back: string
-    /** Names the button that closes it beside the list. */
-    close: string
   }
   /** A page in place of the one asked for, as the router's entry shows them. */
   page: {
@@ -112,11 +94,6 @@ export interface LayoutMessages {
     /** The line while their content is being read. */
     loading: string
   }
-  /** RecordPage. */
-  recordPage: {
-    /** Names what the app gives as the record's context, its aside. */
-    context: string
-  }
   /** AppShell. */
   shell: {
     /** Names the links to the app's pages. */
@@ -137,14 +114,13 @@ export interface LayoutMessages {
 }
 
 export const englishLayoutMessages: LayoutMessages = {
-  flowPage: { steps: 'Steps', back: 'Back' },
+  flowSteps: { steps: 'Steps' },
   forgotPasswordPage: {
     title: 'Forgot your password?',
     description: 'We mail you a link to choose a new one.',
     submit: 'Send the link',
     sent: 'If there is an account for it, a mail with a link is on its way.',
   },
-  inspector: { views: 'Views', fields: 'Fields' },
   linkPage: {
     welcome: (name) => `Welcome, ${name}`,
     welcomeNew: 'Welcome',
@@ -162,7 +138,6 @@ export const englishLayoutMessages: LayoutMessages = {
     invalid: 'This link no longer works',
     invalidText: 'It was used already or has run out. Ask for a new one.',
   },
-  listDetailPage: { openRecord: 'Open record', back: 'Back', close: 'Close' },
   page: {
     loading: 'Loading…',
     failed: 'This page could not be loaded',
@@ -184,7 +159,6 @@ export const englishLayoutMessages: LayoutMessages = {
     differ: 'The two differ',
     submit: 'Change password',
   },
-  recordPage: { context: 'Context' },
   shell: {
     navigation: 'Main navigation',
     signOut: (name) => `Sign out ${name}`,
@@ -195,14 +169,13 @@ export const englishLayoutMessages: LayoutMessages = {
 
 /** The layouts' texts in German. */
 export const germanLayoutMessages: LayoutMessages = {
-  flowPage: { steps: 'Schritte', back: 'Zurück' },
+  flowSteps: { steps: 'Schritte' },
   forgotPasswordPage: {
     title: 'Passwort vergessen?',
     description: 'Wir senden Ihnen einen Link, mit dem Sie ein neues wählen.',
     submit: 'Link senden',
     sent: 'Falls es dazu ein Konto gibt, ist eine E-Mail mit einem Link unterwegs.',
   },
-  inspector: { views: 'Ansichten', fields: 'Felder' },
   linkPage: {
     welcome: (name) => `Willkommen, ${name}`,
     welcomeNew: 'Willkommen',
@@ -222,7 +195,6 @@ export const germanLayoutMessages: LayoutMessages = {
     invalid: 'Dieser Link funktioniert nicht mehr',
     invalidText: 'Er wurde bereits verwendet oder ist abgelaufen. Fordern Sie einen neuen an.',
   },
-  listDetailPage: { openRecord: 'Eintrag öffnen', back: 'Zurück', close: 'Schließen' },
   page: {
     loading: 'Wird geladen…',
     failed: 'Diese Seite konnte nicht geladen werden',
@@ -244,7 +216,6 @@ export const germanLayoutMessages: LayoutMessages = {
     differ: 'Die beiden stimmen nicht überein',
     submit: 'Passwort ändern',
   },
-  recordPage: { context: 'Kontext' },
   shell: {
     navigation: 'Hauptnavigation',
     signOut: (name) => `${name} abmelden`,

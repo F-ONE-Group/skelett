@@ -27,15 +27,9 @@
     z-index: 1;
   }
 
-  /* Joined: neighbors share one border and only the group's outer corners are rounded.
-     The group carries the outline shadow so it does not stack between items. */
+  /* Joined: neighbors share one border and only the group's outer corners are rounded. */
   .root[data-spacing='joined'] > .item {
     border-radius: 0;
-    box-shadow: none;
-  }
-
-  .root[data-spacing='joined'][data-variant='outline'] {
-    box-shadow: var(--shadow-sm);
   }
 
   .root[data-spacing='joined'][data-orientation='horizontal'] > .item:not(:first-child) {

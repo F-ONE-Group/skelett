@@ -9,7 +9,7 @@
    */
   .root {
     /* --_* aliases are private implementation details, not theme tokens. */
-    --_padding: var(--space-3);
+    --_padding: var(--part-inset);
     /* The value line: a control's height inside the frame, lower under a caption. */
     --_line: calc(var(--control-height-sm) - 2 * var(--border-width));
     --_frame: var(--border-strong);
@@ -37,6 +37,8 @@
 
   .root[data-labelled] {
     --_line: 1.125rem;
+
+    padding-block: 0 2px;
   }
 
   .root:not([data-readonly], [data-disabled]):hover {
@@ -59,13 +61,14 @@
   }
 
   .label {
-    padding-block-start: var(--space-2);
+    padding-block-start: var(--space-1);
     padding-inline: var(--_padding);
     overflow: hidden;
     color: var(--text-muted);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-regular);
-    line-height: 1;
+    font-stretch: var(--font-width-caption);
+    line-height: 1.1;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -378,6 +381,7 @@
     margin: 0;
     color: var(--text-muted);
     font-size: var(--font-size-xs);
+    font-stretch: var(--font-width-caption);
     line-height: var(--line-height-tight);
   }
 

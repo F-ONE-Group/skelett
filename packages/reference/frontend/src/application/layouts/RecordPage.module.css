@@ -1,0 +1,25 @@
+/* It answers to its own width, not the screen's, so the open navigation counts. */
+.root {
+  container: record / inline-size;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--part-gap);
+}
+
+.record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--part-gap);
+}
+
+/* Seven to five, up to where a field stays close to its name. */
+@container record (width >= 52rem) {
+  .body {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    max-inline-size: 80rem;
+  }
+}

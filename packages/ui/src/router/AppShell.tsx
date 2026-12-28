@@ -1,4 +1,4 @@
-import { Link, useMatches, useMatchRoute, useRouter } from '@tanstack/react-router'
+import { Link, useMatchRoute, useRouter } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 import { use, useRef } from 'react'
 import type { ComponentType, ReactNode } from 'react'
@@ -28,13 +28,7 @@ import { Spinner } from '../ui/components/spinner'
 import { LayoutMessagesContext } from '../ui/layouts/messages'
 import { PageContainer } from '../ui/layouts/page-container'
 import { PageHeader } from '../ui/layouts/page-header'
-
-declare module '@tanstack/react-router' {
-  interface StaticDataRouteOption {
-    /** The page spans the whole width beside the navigation: a desk's tool, see PageContainer. */
-    wide?: boolean
-  }
-}
+import styles from './AppShell.module.css'
 
 /** A link of the shell's navigation to one of the app's pages. */
 export interface ShellLink {
@@ -90,10 +84,11 @@ export interface AppShellProps {
 }
 
 /**
- * What stands around every page of a signed-in person: the navigation beside it, which
- * collapses to icons and is a drawer on a phone, a bar above it, and the page in a
- * PageContainer, which scrolls inside it. It is the layout of the route the app's pages are
- * under. A route that says staticData: { wide: true } gets the whole width.
+ * What stands around every page of a signed-in person: the navigation beside it, in the
+ * brand's darkest step, which collapses to icons and is a drawer on a phone, a bar above the
+ * page on a phone or where there is a status, and the page in a PageContainer, which scrolls
+ * inside it at the whole width beside the navigation. It is the layout of the route the app's
+ * pages are under.
  *
  * The shell is one way to frame an app's pages, a list of pages a person moves between. An app
  * whose people keep several pages open at once frames them in a Workspace instead.
@@ -109,20 +104,34 @@ export interface AppShellProps {
  * </AppShell>
  */
 export function AppShell({ status, children, ...navigation }: AppShellProps) {
-  const wide = useMatches({ select: (matches) => matches.some((match) => match.staticData.wide) })
   return (
     <SidebarProvider>
       <ShellNavigation {...navigation} />
       <SidebarInset>
-        <PageHeader actions={status}>
-          <SidebarTrigger />
-        </PageHeader>
+        <ShellBar name={navigation.name} status={status} />
         {/* The page scrolls in here: the router keeps each page's place by this id. */}
-        <PageContainer data-scroll-restoration-id="page" wide={wide}>
-          {children}
-        </PageContainer>
+        <PageContainer data-scroll-restoration-id="page">{children}</PageContainer>
       </SidebarInset>
     </SidebarProvider>
+  )
+}
+
+/**
+ * The app's bar above the page, in its frame's color: on a phone it opens the navigation, which
+ * is out of sight there, and beside the navigation it is there only for a status.
+ */
+function ShellBar({ name, status }: Pick<AppShellProps, 'name' | 'status'>) {
+  const { isMobile } = useSidebar()
+  if (!isMobile && !status) return null
+  return (
+    <PageHeader data-frame="" actions={status}>
+      {isMobile && (
+        <>
+          <SidebarTrigger />
+          <strong>{name}</strong>
+        </>
+      )}
+    </PageHeader>
   )
 }
 
@@ -168,8 +177,8 @@ function ShellNavigation({
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
+        <SidebarMenu className={styles.head}>
+          <SidebarMenuItem className={styles.home}>
             <SidebarMenuButton
               size="lg"
               tooltip={name}
@@ -180,6 +189,9 @@ function ShellNavigation({
               {(collapsed ? mark : brand) ?? <strong>{collapsed ? name.slice(0, 1) : name}</strong>}
             </SidebarMenuButton>
           </SidebarMenuItem>
+          <li>
+            <SidebarTrigger />
+          </li>
         </SidebarMenu>
         {header}
       </SidebarHeader>

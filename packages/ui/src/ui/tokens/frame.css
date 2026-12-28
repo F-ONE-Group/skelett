@@ -1,0 +1,37 @@
+/*
+ * What stands on the app's frame, its bar and its navigation, takes the roles of the frame: an
+ * element with [data-frame] gives them to all it holds, so a button, a badge or an app's own
+ * control there is drawn for the dark ground without knowing of it. What is portalled out of
+ * the frame, such as a menu's popup, keeps the page's roles.
+ */
+[data-frame] {
+  --surface-page: var(--frame-surface);
+  --surface-panel: var(--frame-surface);
+  --surface-subtle: var(--frame-hover);
+  --surface-hover: var(--frame-hover);
+  --text-primary: var(--frame-text);
+  --text-secondary: var(--frame-text-muted);
+  --text-muted: var(--frame-text-muted);
+  --text-link: var(--frame-text);
+  --border-default: var(--frame-border);
+  --border-strong: var(--frame-border);
+  --border-input: var(--frame-text-muted);
+  --neutral-soft: var(--frame-hover);
+  --neutral-soft-hover: var(--frame-hover);
+  --neutral-soft-active: var(--frame-border);
+  --neutral-soft-foreground: var(--frame-text);
+  --neutral-text: var(--frame-text);
+  --neutral-border: var(--frame-text-muted);
+  --action-soft: var(--frame-hover);
+  --action-soft-hover: var(--frame-border);
+  --action-soft-active: var(--frame-border);
+  --action-soft-foreground: var(--frame-text);
+  --action-text: var(--frame-text);
+  --action-border: var(--frame-text-muted);
+  --danger-text: var(--frame-danger);
+  --danger-soft-foreground: var(--frame-danger);
+  --focus-ring: var(--frame-text);
+
+  background-color: var(--frame-surface);
+  color: var(--frame-text);
+}

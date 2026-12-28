@@ -13,4 +13,10 @@
   --space-10: 2.5rem;
   --space-11: 3rem;
   --space-12: 4rem;
+
+  /* A page's parts: how far they stand apart, how far their content keeps off their edges, and
+     how tall the bar with a part's name is. One measure for all, so their edges line up. */
+  --part-gap: var(--space-5);
+  --part-inset: var(--space-5);
+  --part-bar-height: 2.375rem;
 }

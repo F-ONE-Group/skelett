@@ -157,9 +157,10 @@ export interface SidebarProps extends ComponentPropsWithRef<'div'> {
 }
 
 /**
- * The sidebar panel. On desktop it is a fixed column with a spacer that reserves its width;
- * below --viewport-md it becomes a modal sheet from the same side. className and other props
- * go to the fixed container, the sheet popup, or the static column.
+ * The sidebar panel, the app's frame: it is drawn in the brand's darkest step, what it holds
+ * for that, and the open page's row in white. On desktop it is a fixed column with a spacer
+ * that reserves its width; below --viewport-md it becomes a modal sheet from the same side.
+ * className and other props go to the fixed container, the sheet popup, or the static column.
  */
 export function Sidebar({
   side = 'left',
@@ -173,7 +174,7 @@ export function Sidebar({
 
   if (collapsible === 'none') {
     return (
-      <div data-slot="sidebar" {...props} className={cx(styles.static, className)}>
+      <div data-slot="sidebar" data-frame="" {...props} className={cx(styles.static, className)}>
         {children}
       </div>
     )
@@ -200,6 +201,7 @@ export function Sidebar({
       <div
         data-slot="sidebar-container"
         data-side={side}
+        data-frame=""
         {...props}
         className={cx(styles.container, className)}
       >
@@ -230,6 +232,7 @@ function SidebarSheet({
             data-slot="sidebar"
             data-mobile=""
             data-side={side}
+            data-frame=""
             {...props}
             className={cx(sheetStyles.sheet, className)}
           >
@@ -325,15 +328,14 @@ export function SidebarInset({ render, ...props }: SidebarInsetProps) {
 
 export type SidebarInputProps = InputProps
 
-/** A Skelett Input sized for the sidebar (size sm by default) on the page background. */
-export function SidebarInput({ size = 'sm', className, ...props }: SidebarInputProps) {
+/** A Skelett Input sized for the sidebar (size sm by default). */
+export function SidebarInput({ size = 'sm', ...props }: SidebarInputProps) {
   return (
     <Input
       size={size}
       // Input stamps data-slot="input" over its props, so the slot goes on the rendered element.
       render={(inputProps) => <input {...inputProps} data-slot="sidebar-input" />}
       {...props}
-      className={mergeClassName(partStyles.input, className)}
     />
   )
 }

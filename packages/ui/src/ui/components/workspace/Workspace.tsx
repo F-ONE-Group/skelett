@@ -22,11 +22,19 @@ export type WorkspaceBarProps = ComponentPropsWithRef<'header'>
 
 /**
  * The bar along the top: what opens tabs, such as a WorkspaceMenu, then the WorkspaceTabs, then
- * a WorkspaceBarActions with the controls at its end. Where the app is a window of its own
+ * a WorkspaceBarActions with the controls at its end. It is the app's frame, in the brand's
+ * darkest step, and what stands on it is drawn for that. Where the app is a window of its own
  * without a frame, WorkspaceWindowControls come last and the bar is the window's title bar.
  */
 export function WorkspaceBar({ className, ...props }: WorkspaceBarProps) {
-  return <header data-slot="workspace-bar" {...props} className={cx(styles.bar, className)} />
+  return (
+    <header
+      data-slot="workspace-bar"
+      data-frame=""
+      {...props}
+      className={cx(styles.bar, className)}
+    />
+  )
 }
 
 export type WorkspaceBarActionsProps = ComponentPropsWithRef<'div'>

@@ -11,7 +11,6 @@
     padding-block: 0;
     padding-inline: var(--space-5) var(--space-4);
     border: 0;
-    border-inline-end: var(--border-width) solid var(--border-default);
     background: none;
     color: var(--text-primary);
     cursor: pointer;
@@ -37,7 +36,6 @@
     inline-size: var(--icon-size-lg);
     block-size: var(--icon-size-lg);
     flex-shrink: 0;
-    color: var(--action-solid);
   }
 
   .chevron {

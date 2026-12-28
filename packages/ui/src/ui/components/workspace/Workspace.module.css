@@ -16,15 +16,13 @@
     color: var(--text-primary);
   }
 
-  /* The line under the bar is drawn here, so the active tab can stand in front of it. */
+  /* The bar is the app's frame: tokens/frame.css gives its colors to what stands in it. */
   .bar {
     position: relative;
     display: flex;
     flex-shrink: 0;
     align-items: stretch;
     block-size: var(--_workspace-bar-height);
-    background-color: var(--surface-subtle);
-    box-shadow: inset 0 calc(var(--border-width) * -1) 0 var(--border-default);
   }
 
   .barActions {
@@ -98,14 +96,17 @@
     flex-shrink: 0;
     align-items: center;
     max-inline-size: 15rem;
-    border-inline-end: var(--border-width) solid var(--border-default);
     color: var(--text-secondary);
   }
 
-  /* In front of the bar's line, with the accent along its top: the tab the pane below belongs to. */
+  /* White, as the header of the page below it is: the tab and its page are one. */
   .tab[data-active] {
-    background-color: var(--surface-page);
-    box-shadow: inset 0 2px 0 var(--action-solid);
+    --text-primary: var(--frame-active-text);
+    --text-muted: var(--frame-active-text);
+    --surface-hover: var(--frame-active-hover);
+    --focus-ring: var(--frame-active-text);
+
+    background-color: var(--frame-active);
     color: var(--text-primary);
   }
 

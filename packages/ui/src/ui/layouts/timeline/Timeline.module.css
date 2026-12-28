@@ -20,9 +20,15 @@
     content: '';
     position: absolute;
     inset-block: 0;
-    inset-inline-start: calc(var(--_marker) / 2 - 1px);
-    inline-size: 2px;
-    background-color: var(--border-strong);
+    inset-inline-start: calc(var(--_marker) / 2 - 0.5px);
+    inline-size: 1px;
+    background-color: var(--text-primary);
+  }
+
+  /* Something is missing at the step: the line is broken on both sides of it. */
+  .step[data-intent='warning']::before,
+  .step:has(+ [data-intent='warning'])::before {
+    background: repeating-linear-gradient(var(--warning-solid) 0 3px, transparent 3px 7px);
   }
 
   .step:first-child::before {
@@ -75,7 +81,10 @@
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    block-size: var(--_marker);
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: calc((var(--_marker) - 1.25rem) / 2);
+    font-size: var(--font-size-xs);
     border: var(--border-width) solid var(--text-primary);
     background-color: var(--surface-panel);
     color: var(--text-primary);

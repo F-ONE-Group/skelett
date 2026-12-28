@@ -1,0 +1,25 @@
+/* In the shell's column, the page takes the height that is left and gives it to the list. */
+.root {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+}
+
+.lead {
+  max-inline-size: 32rem;
+  margin-block-end: var(--part-gap);
+}
+
+/* What leads into the list may have nothing to show for now. */
+.lead:empty {
+  display: none;
+}
+
+/* Never less than a few rows: on a short screen the page scrolls. */
+.list {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: min(36rem, 85dvh);
+}

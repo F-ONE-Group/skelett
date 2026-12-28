@@ -234,7 +234,7 @@ test('a person signs in with another address once the link mailed to it is follo
   await hers.getByRole('button', { name: 'Set password and sign in' }).click()
 
   await hers.getByRole('link', { name: 'Your account' }).click()
-  await hers.getByRole('button', { name: 'Sign in with another address…' }).click()
+  await hers.getByRole('button', { name: 'Change address…' }).click()
   const asking = hers.locator('[data-slot="dialog-content"]')
   await asking.getByLabel('New email').fill(after)
   await asking.getByLabel('Your password').fill('not her password')

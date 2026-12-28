@@ -13,7 +13,10 @@ export type BadgeState = {
 }
 
 export interface BadgeProps extends useRender.ComponentProps<'span', BadgeState> {
-  /** @default 'solid' */
+  /**
+   * How it is filled as a link or a button; without either it has no fill.
+   * @default 'solid'
+   */
   variant?: BadgeVariant
   /** @default 'accent' */
   intent?: BadgeIntent
@@ -28,7 +31,11 @@ export interface BadgeProps extends useRender.ComponentProps<'span', BadgeState>
 // Declared outside the literal argument: React's prop types don't list data attributes.
 const defaultProps = { className: styles.root, 'data-slot': 'badge' }
 
-/** A compact status or count label. Mark direct child icons with data-icon. */
+/**
+ * How a thing stands, in a word: a small square in the intent's color before it, hollow where
+ * the intent is neutral. Rendered as a link or a button it is filled as its variant says, since
+ * it can be pressed. Mark direct child icons with data-icon: one takes the square's place.
+ */
 export function Badge({ variant = 'solid', intent = 'accent', render, ...props }: BadgeProps) {
   return useRender({
     defaultTagName: 'span',

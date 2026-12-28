@@ -48,10 +48,6 @@
   }
 
   /* Variant mappings select backgrounds, foregrounds, and borders from the intent roles. */
-  .root[data-variant='solid'] {
-    box-shadow: var(--shadow-sm);
-  }
-
   .root[data-variant='soft'] {
     --_button-background: var(--intent-soft);
     --_button-background-hover: var(--intent-soft-hover);
@@ -59,8 +55,9 @@
     --_button-foreground: var(--intent-soft-foreground);
   }
 
+  /* Filled as a panel is, so it stands on the page, a bar or a row alike. */
   .root[data-variant='outline'] {
-    --_button-background: transparent;
+    --_button-background: var(--surface-panel);
     --_button-background-hover: var(--intent-soft);
     --_button-background-active: var(--intent-soft-hover);
     --_button-foreground: var(--intent-soft-foreground);

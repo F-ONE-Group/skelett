@@ -1,6 +1,6 @@
 @layer components {
   /*
-   * Columns of at least 11rem, as many as fit: three side by side at a FlowPage's width, one
+   * Columns of at least 11rem, as many as fit: three side by side at a reading width, one
    * under the other on a phone. Two choices stand side by side down to a phone.
    */
   .root {
@@ -22,7 +22,7 @@
     box-sizing: border-box;
     min-inline-size: 0;
     padding: var(--space-6);
-    border: 2px solid var(--border-default);
+    border: 2px solid var(--border-strong);
     border-radius: var(--radius-panel);
     background-color: var(--surface-panel);
     color: var(--text-primary);
@@ -33,7 +33,7 @@
   }
 
   .choice:hover:not([data-disabled]) {
-    border-color: var(--border-strong);
+    border-color: var(--border-input);
   }
 
   .choice[data-checked] {

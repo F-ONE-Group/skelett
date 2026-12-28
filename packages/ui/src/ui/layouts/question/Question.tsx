@@ -14,7 +14,7 @@ export interface QuestionProps extends Omit<ComponentPropsWithRef<'section'>, 't
 }
 
 /**
- * One question of a FlowPage's step, in large type, with what answers it under it. A step asks
+ * One question of a task's step, as FlowSteps leads through them, in large type, with what answers it under it. A step asks
  * few, so each is read on its own.
  */
 export function Question({ title, description, className, children, ...props }: QuestionProps) {

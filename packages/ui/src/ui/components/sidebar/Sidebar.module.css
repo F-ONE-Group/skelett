@@ -2,8 +2,8 @@
   /*
    * --_sidebar-* aliases are private implementation details, not theme tokens.
    * Widths resolve on the wrapper, so set --sidebar-width and --sidebar-width-icon on
-   * SidebarProvider or an ancestor. The background also resolves on each sidebar element,
-   * so --sidebar-background can be set on one Sidebar.
+   * SidebarProvider or an ancestor. The sidebar is the app's frame: its colors are the frame's
+   * roles, which tokens/frame.css gives to all it holds.
    */
   .wrapper {
     --_sidebar-width: var(--sidebar-width, 16rem);
@@ -21,14 +21,8 @@
     block-size: 100cqb;
   }
 
-  .wrapper,
-  .container,
-  .static {
-    --_sidebar-background: var(--sidebar-background, var(--surface-subtle));
-  }
-
   .wrapper:has(> .root[data-variant='inset']) {
-    background-color: var(--_sidebar-background);
+    background-color: var(--frame-surface);
   }
 
   /*
@@ -122,13 +116,12 @@
     flex-direction: column;
     inline-size: 100%;
     block-size: 100%;
-    background-color: var(--_sidebar-background);
+    background-color: var(--frame-surface);
   }
 
   .root[data-variant='floating'] > .container > .inner {
     border: var(--border-width) solid var(--border-default);
     border-radius: var(--radius-panel);
-    box-shadow: var(--shadow-sm);
   }
 
   /* collapsible="none": an ordinary column on every viewport. */
@@ -137,7 +130,7 @@
     flex-direction: column;
     inline-size: var(--_sidebar-width);
     block-size: 100%;
-    background-color: var(--_sidebar-background);
+    background-color: var(--frame-surface);
     color: var(--text-primary);
   }
 
@@ -220,7 +213,7 @@
     }
 
     .root[data-collapsible='offcanvas'] .rail:hover {
-      background-color: var(--_sidebar-background);
+      background-color: var(--frame-surface);
     }
   }
 
@@ -240,7 +233,6 @@
     .wrapper:has(> .root[data-variant='inset']) > .inset {
       margin: var(--space-2);
       border-radius: var(--radius-panel);
-      box-shadow: var(--shadow-sm);
     }
 
     .wrapper:has(> .root[data-variant='inset'][data-side='left'][data-state='expanded']) > .inset {
@@ -324,8 +316,8 @@
   }
 
   /*
-   * Menu rows. Hover, pressed, and current fills step up from the sidebar's subtle background:
-   * --neutral-soft-hover (gray 3) for hover, --neutral-soft-active (gray 4) for pressed and current.
+   * Menu rows. Hover and pressed fills step up from the frame's background:
+   * --neutral-soft-hover for hover, --neutral-soft-active for pressed.
    */
   .menuButton,
   .menuSubButton {
@@ -438,13 +430,15 @@
   .menuButton:active,
   .menuSubButton:active,
   .groupAction:active,
-  .menuAction:active,
-  .menuButton[data-active],
-  .menuSubButton[data-active] {
+  .menuAction:active {
     background-color: var(--neutral-soft-active);
   }
 
-  .menuButton[data-active] {
+  /* White, as the header of the page it leads to is. */
+  .menuButton[data-active],
+  .menuSubButton[data-active] {
+    background-color: var(--frame-active);
+    color: var(--frame-active-text);
     font-weight: var(--font-weight-medium);
   }
 

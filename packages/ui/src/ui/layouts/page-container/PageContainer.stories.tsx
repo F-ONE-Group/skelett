@@ -11,7 +11,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Centered at its maximum width on a wide viewport; full width with gutters on a narrow one. */
+/** The whole width of its frame, less the gutters. */
 export const Basic: Story = {
   args: {
     children: (
@@ -19,15 +19,10 @@ export const Basic: Story = {
         <CardHeader>
           <CardTitle>Order PO-2026-10-4471</CardTitle>
         </CardHeader>
-        <CardContent>Resize the viewport to see the gutters and the centered width.</CardContent>
+        <CardContent>Resize the viewport to see the gutters.</CardContent>
       </Card>
     ),
   },
-}
-
-/** Wide: as wide as the viewport, for a desktop tool such as a planning board. */
-export const Wide: Story = {
-  args: { ...Basic.args, wide: true },
 }
 
 /** Centered: a narrow column in the middle of the viewport, for a page of one small thing. */

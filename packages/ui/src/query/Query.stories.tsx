@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { QueryClient } from '@tanstack/query-core'
-import { DataGrid, ListPage, useGridConfig } from '../public'
+import { DataGrid, PageHeader, useGridConfig } from '../public'
 import type { DataGridColumn } from '../public'
 import { createQueries } from '../public/query'
 import type { GridViewApi, RowComparison, RowList, StoredGridView } from '../public/query'
@@ -144,7 +144,8 @@ function ShipmentsWithViews() {
     descending: false,
   })
   return (
-    <ListPage title="Shipments">
+    <>
+      <PageHeader title="Shipments" />
       <DataGrid
         label="Shipments"
         rows={rows}
@@ -156,7 +157,7 @@ function ShipmentsWithViews() {
         loading={loading}
         error={failed && 'The shipments could not be loaded.'}
       />
-    </ListPage>
+    </>
   )
 }
 
@@ -167,7 +168,8 @@ function ShipmentsAlone() {
     descending: false,
   })
   return (
-    <ListPage title="Shipments">
+    <>
+      <PageHeader title="Shipments" />
       <DataGrid
         label="Shipments"
         rows={rows}
@@ -178,7 +180,7 @@ function ShipmentsAlone() {
         loading={loading}
         error={failed && 'The shipments could not be loaded.'}
       />
-    </ListPage>
+    </>
   )
 }
 

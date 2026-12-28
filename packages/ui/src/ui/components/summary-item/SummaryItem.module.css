@@ -8,19 +8,18 @@
     box-sizing: border-box;
     inline-size: 100%;
     padding: var(--space-5) var(--space-6);
-    border: var(--border-width) solid var(--border-default);
+    border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius-panel);
     background-color: var(--surface-panel);
     color: var(--text-primary);
     font: inherit;
     text-align: start;
     cursor: pointer;
-    box-shadow: var(--shadow-sm);
     transition: border-color var(--duration-fast) var(--ease-standard);
   }
 
   .root:hover {
-    border-color: var(--border-strong);
+    border-color: var(--border-input);
   }
 
   .root:focus-visible {
@@ -35,7 +34,6 @@
 
   .root[data-muted] {
     opacity: 0.6;
-    box-shadow: none;
   }
 
   .icon {

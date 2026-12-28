@@ -16,8 +16,6 @@
   }
 
   .sheet {
-    --_sidebar-background: var(--sidebar-background, var(--surface-subtle));
-
     position: absolute;
     inset-block: 0;
     display: flex;
@@ -26,7 +24,7 @@
     inline-size: var(--sidebar-width-mobile, 18rem);
     /* Leaves a strip of backdrop to tap on narrow phones. */
     max-inline-size: calc(100% - var(--space-10));
-    background-color: var(--_sidebar-background);
+    background-color: var(--frame-surface);
     color: var(--text-primary);
     box-shadow: var(--shadow-lg);
     outline: none;
