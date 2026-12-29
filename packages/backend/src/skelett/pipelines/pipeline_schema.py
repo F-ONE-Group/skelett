@@ -36,6 +36,24 @@ class PipelineEvaluationSchema(ApiSchema):
     lost_by: dict[str, int]
 
 
+class PipelineRoundSchema(ApiSchema):
+    """An improvement round of a pipeline: the versions of its stages it started
+    from and came to, and how the evaluations made in it came out."""
+
+    id: str
+    # When it was opened: its set is the labels as they stood then.
+    opened_at: datetime.datetime
+    branch: str | None
+    base_version: str
+    # None while it is open.
+    result_version: str | None
+    closed_at: datetime.datetime | None
+    note: str | None
+    # In the order they were made: the first of a split is what the round started
+    # from, the last what it came to.
+    evaluations: list[PipelineEvaluationSchema]
+
+
 class PipelineSummarySchema(ApiSchema):
     """A pipeline as the code declares it, with what the database counts of it."""
 
@@ -63,8 +81,21 @@ class PipelineSummarySchema(ApiSchema):
     positive_signals: int
     missing_signals: int
     wrong_signals: int
+    # The inputs it was run on in the app's operation, and of them those with a
+    # signal of each kind that was not dismissed: how it does as people and what
+    # happens afterwards say, which is a trend and no measurement.
+    run_inputs: int
+    positive_inputs: int
+    missing_inputs: int
+    wrong_inputs: int
+    # The signals about it, not dismissed, made since its latest round was opened:
+    # what there is to learn from that it has not been improved on yet. All of
+    # them where it had no round.
+    signals_since_round: int
     # The latest evaluation of each split, the dev split's first.
     evaluations: list[PipelineEvaluationSchema]
+    # Its improvement rounds, the latest first.
+    rounds: list[PipelineRoundSchema]
 
 
 class PipelineTrainingSignalSchema(ApiSchema):

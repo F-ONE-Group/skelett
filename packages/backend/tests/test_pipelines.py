@@ -587,6 +587,187 @@ def test_an_outcome_confirms_a_value_once_and_leaves_a_persons_word() -> None:
     tests.with_app(test)
 
 
+def test_what_a_person_did_with_a_value_is_a_signal_and_their_label() -> None:
+    async def test(client: Client) -> None:
+        # A note names Ada and Bob, and the app wrote each name to its person.
+        first = await _run(("note", "note_41"), "Ada met Bob")
+        again = await _run(("note", "note_41"), "Ada met Bob")
+        async with PipelineRepo.open() as repo:
+            for run_id in (first, again):
+                await repo.written(run_id, "name", "Ada", ("person", "pers_ada41"))
+                await repo.written(run_id, "name", "Bob", ("person", "pers_bob41"))
+            given = await repo.input(NAMES.id, ("note", "note_41"))
+            assert given is not None
+            # An agent had said that the note names Bob.
+            await repo.label(given, "name", "Bob", holds=True, author=Author.AGENT)
+            await repo.commit()
+
+        async with PipelineRepo.open() as repo:
+            # Someone kept Ada on a visit they planned, and took Bob off it.
+            ((given, ada),) = await repo.traces(("person", "pers_ada41"))
+            ((_, bob),) = await repo.traces(("person", "pers_bob41"))
+            assert ada is not None and bob is not None
+            kept = await repo.acted(given, ada, ("visit", "vist_41"), kept=True)
+            changed = await repo.acted(given, bob, ("visit", "vist_41"), kept=False)
+            assert kept is not None and changed is not None
+            assert [(s.kind, s.source, s.status) for s in (kept, changed)] == [
+                (SignalKind.POSITIVE, SignalSource.ACTION, SignalStatus.LABELLED),
+                (SignalKind.WRONG, SignalSource.ACTION, SignalStatus.LABELLED),
+            ]
+            assert (changed.record_kind, changed.record_id, changed.output_id) == (
+                "visit",
+                "vist_41",
+                bob.id,
+            )
+            # Each ended in the person's label, which is the last word on the value.
+            said = {label.value: label for label in await repo.labels(given.id)}
+            assert [
+                (said[name].holds, said[name].author, said[name].signal_id)
+                for name in ("Ada", "Bob")
+            ] == [
+                (True, Author.PERSON, kept.id),
+                (False, Author.PERSON, changed.id),
+            ]
+            # Done again, with the earlier run's value too, it is the same action.
+            assert await repo.acted(given, ada, ("visit", "vist_42"), kept=True) is None
+            earlier = next(o for o in await _outputs(repo, first) if o.value == "Bob")
+            assert (
+                await repo.acted(given, earlier, ("visit", "vist_42"), kept=False)
+                is None
+            )
+            # An outcome is another source, and is counted beside it.
+            assert await repo.confirmed(given, ada, ("visit", "vist_41")) is not None
+            other = await pipelines.keep_input(
+                repo,
+                NAMES,
+                ("note", "note_42"),
+                TextSchema(text="Cy"),
+                origin=InputOrigin.LIVE,
+            )
+            with pytest.raises(ValueError, match="another input"):
+                await repo.acted(other, ada, ("visit", "vist_43"), kept=True)
+            # A report about the input that was only kept for labelling.
+            report = await repo.report(("note", "note_42"), SignalKind.WRONG, text="Cy")
+            await repo.route(report, other)
+            await repo.commit()
+
+        # One input was run, and it has a signal of both kinds. The one that was
+        # only kept for labelling was not run: its signal is counted, and it is no
+        # share of the inputs that were run.
+        (names,) = await pipelines.summaries()
+        assert (names.inputs, names.run_inputs) == (2, 1)
+        assert (names.positive_inputs, names.missing_inputs, names.wrong_inputs) == (
+            1,
+            0,
+            1,
+        )
+        assert (names.positive_signals, names.wrong_signals) == (2, 2)
+
+    tests.with_app(test)
+
+
+def test_a_round_measures_on_the_set_it_began_with() -> None:
+    async def test(client: Client) -> None:
+        await _run(("note", "note_51"), "Ada")
+        await _run(("note", "note_52"), "Bob")
+        async with PipelineRepo.open() as repo:
+            first = await repo.input(NAMES.id, ("note", "note_51"))
+            second = await repo.input(NAMES.id, ("note", "note_52"))
+            assert first is not None and second is not None
+            await repo.label(first, "name", "Ada", holds=True, author=Author.AGENT)
+            await repo.settle(first, LabelStatus.COMPLETE)
+            before = await repo.report(
+                ("note", "note_51"), SignalKind.MISSING, text="Someone is missing"
+            )
+            await repo.route(before, first)
+            await repo.commit()
+        # With no round yet, every signal is one it has not been improved on.
+        (names,) = await pipelines.summaries()
+        assert (names.signals_since_round, names.rounds) == (1, [])
+
+        tests.later(60)
+        async with PipelineRepo.open() as repo:
+            round = await repo.open_round(
+                NAMES.id, NAMES.version, branch="improve/names"
+            )
+            with pytest.raises(ValueError, match="open already"):
+                await repo.open_round(NAMES.id, NAMES.version)
+            assert await repo.changed_since(NAMES.id, round.labels_until) == set()
+            await repo.commit()
+        (names,) = await pipelines.summaries()
+        assert names.signals_since_round == 0
+
+        tests.later(60)
+        await _run(("note", "note_51"), "Ada")
+        await _run(("note", "note_53"), "Cy")
+        async with PipelineRepo.open() as repo:
+            open_one = await repo.round(NAMES.id)
+            assert open_one is not None and open_one.id == round.id
+            # Running an input again leaves its labels as they stood.
+            since = round.labels_until
+            assert await repo.changed_since(NAMES.id, since) == {("note", "note_53")}
+            second = await repo.input(NAMES.id, ("note", "note_52"))
+            assert second is not None
+            await repo.settle(second, LabelStatus.UNDECIDABLE)
+            assert await repo.changed_since(NAMES.id, since) == {
+                ("note", "note_52"),
+                ("note", "note_53"),
+            }
+            first = await repo.input(NAMES.id, ("note", "note_51"))
+            assert first is not None
+            (stands,) = await repo.labels(first.id)
+            await repo.withdraw(stands)
+            assert len(await repo.changed_since(NAMES.id, since)) == 3
+            after = await repo.report(
+                ("note", "note_53"), SignalKind.WRONG, text="Cy is no name"
+            )
+            third = await repo.input(NAMES.id, ("note", "note_53"))
+            assert third is not None
+            await repo.route(after, third)
+            # What the round started from, and what it came to.
+            for covered in (0, 1):
+                repo.add(
+                    PipelineEvaluationModel(
+                        pipeline=NAMES.id,
+                        version=f"v{covered}",
+                        stage_versions={},
+                        labels_until=since,
+                        split=Split.DEV,
+                        round_id=round.id,
+                        inputs=1,
+                        covered=covered,
+                        wrong=0,
+                        failed=0,
+                        lost_by={},
+                    )
+                )
+                await repo.flush()
+                tests.later(60)
+            await repo.close_round(open_one, "v1", note="Reads a name alone")
+            with pytest.raises(ValueError, match="closed already"):
+                await repo.close_round(open_one, "v2")
+            assert await repo.round(NAMES.id) is None
+            await repo.commit()
+
+        (names,) = await pipelines.summaries()
+        (shown,) = names.rounds
+        assert (shown.opened_at, shown.branch, shown.note) == (
+            since,
+            "improve/names",
+            "Reads a name alone",
+        )
+        assert (shown.base_version, shown.result_version) == (NAMES.version, "v1")
+        assert shown.closed_at is not None
+        assert [(e.version, e.covered) for e in shown.evaluations] == [
+            ("v0", 0),
+            ("v1", 1),
+        ]
+        # The signal made since the round opened is the one still to learn from.
+        assert names.signals_since_round == 1
+
+    tests.with_app(test)
+
+
 def test_a_pipeline_is_declared_of_its_own_stages() -> None:
     class PickAnewStage(PickStage):
         version = "p2"

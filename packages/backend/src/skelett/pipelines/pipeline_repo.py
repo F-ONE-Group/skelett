@@ -16,7 +16,10 @@ from skelett.pipelines.pipeline_enums import (
     SignalStatus,
     Split,
 )
-from skelett.pipelines.pipeline_evaluation_model import PipelineEvaluationModel
+from skelett.pipelines.pipeline_evaluation_model import (
+    PipelineEvaluationModel,
+    PipelineRoundModel,
+)
 from skelett.pipelines.pipeline_input_model import PipelineInputModel
 from skelett.pipelines.pipeline_label_model import (
     PipelineLabelModel,
@@ -320,39 +323,11 @@ class PipelineRepo(BaseRepo):
         value already, their word stands and the signal has no label. A value of an
         input is confirmed once, whichever of its runs gave it: said again, nothing
         is added and none is given."""
-        run = await self.session.get_one(PipelineRunModel, output.run_id)
-        if run.input_id != input.id:
-            raise ValueError("The output is of another input's run")
-        again = await self.session.scalar(
-            select(PipelineTrainingSignalModel.id)
-            .join(
-                PipelineOutputModel,
-                PipelineOutputModel.id == PipelineTrainingSignalModel.output_id,
-            )
-            .where(
-                PipelineTrainingSignalModel.input_id == input.id,
-                PipelineTrainingSignalModel.source == SignalSource.OUTCOME,
-                PipelineTrainingSignalModel.kind == SignalKind.POSITIVE,
-                PipelineOutputModel.key == output.key,
-                PipelineOutputModel.value == literal(output.value, JSONB),
-            )
-            .limit(1)
+        signal = await self._ended(
+            input, output, by, SignalSource.OUTCOME, SignalKind.POSITIVE
         )
-        if again is not None:
+        if signal is None:
             return None
-        signal = PipelineTrainingSignalModel(
-            kind=SignalKind.POSITIVE,
-            source=SignalSource.OUTCOME,
-            record_kind=by[0],
-            record_id=by[1],
-            pipeline=input.pipeline,
-            input_id=input.id,
-            output_id=output.id,
-            status=SignalStatus.LABELLED,
-            resolved_at=ClockPort.now(),
-        )
-        self.add(signal)
-        await self.flush()
         said = any(
             label.key == output.key and label.value == output.value
             for label in await self.labels(input.id)
@@ -367,6 +342,252 @@ class PipelineRepo(BaseRepo):
                 signal_id=signal.id,
             )
         return signal
+
+    async def acted(
+        self,
+        input: PipelineInputModel,
+        output: PipelineOutputModel,
+        by: Record,
+        *,
+        kept: bool,
+        account_id: str | None = None,
+    ) -> PipelineTrainingSignalModel | None:
+        """Says what a person did, in their work, with a value a run gave: kept it,
+        which says it was right, or changed it, which says it was wrong. The record
+        names where they did, such as the order they accepted. It is a signal by
+        action, which ends at once in the person's label that the value holds, or
+        does not, in place of what was said of the value before. What was done with
+        a value of an input counts once, whichever of its runs gave it: said again,
+        nothing is added and none is given."""
+        signal = await self._ended(
+            input,
+            output,
+            by,
+            SignalSource.ACTION,
+            SignalKind.POSITIVE if kept else SignalKind.WRONG,
+            account_id,
+        )
+        if signal is None:
+            return None
+        await self.label(
+            input,
+            output.key,
+            output.value,
+            holds=kept,
+            author=Author.PERSON,
+            account_id=account_id,
+            signal_id=signal.id,
+        )
+        return signal
+
+    async def _ended(
+        self,
+        input: PipelineInputModel,
+        output: PipelineOutputModel,
+        by: Record,
+        source: SignalSource,
+        kind: SignalKind,
+        account_id: str | None = None,
+    ) -> PipelineTrainingSignalModel | None:
+        """A signal about a value a run of the input gave that needs nobody to work
+        it off, so it is ended as it is made. None where the source said something
+        of that value of the input before."""
+        run = await self.session.get_one(PipelineRunModel, output.run_id)
+        if run.input_id != input.id:
+            raise ValueError("The output is of another input's run")
+        again = await self.session.scalar(
+            select(PipelineTrainingSignalModel.id)
+            .join(
+                PipelineOutputModel,
+                PipelineOutputModel.id == PipelineTrainingSignalModel.output_id,
+            )
+            .where(
+                PipelineTrainingSignalModel.input_id == input.id,
+                PipelineTrainingSignalModel.source == source,
+                PipelineOutputModel.key == output.key,
+                PipelineOutputModel.value == literal(output.value, JSONB),
+            )
+            .limit(1)
+        )
+        if again is not None:
+            return None
+        signal = PipelineTrainingSignalModel(
+            kind=kind,
+            source=source,
+            record_kind=by[0],
+            record_id=by[1],
+            account_id=account_id,
+            pipeline=input.pipeline,
+            input_id=input.id,
+            output_id=output.id,
+            status=SignalStatus.LABELLED,
+            resolved_at=ClockPort.now(),
+        )
+        self.add(signal)
+        await self.flush()
+        return signal
+
+    async def open_round(
+        self,
+        pipeline: str,
+        base_version: str,
+        *,
+        branch: str | None = None,
+        note: str | None = None,
+    ) -> PipelineRoundModel:
+        """Opens an improvement round of the pipeline, on the version of its stages
+        it starts from. Its set is the labels as they stand at this moment. A
+        pipeline has one round open at a time."""
+        if await self.round(pipeline) is not None:
+            raise ValueError(f"A round of {pipeline} is open already")
+        round = PipelineRoundModel(
+            pipeline=pipeline,
+            labels_until=ClockPort.now(),
+            branch=branch,
+            base_version=base_version,
+            note=note,
+        )
+        self.add(round)
+        await self.flush()
+        return round
+
+    async def close_round(
+        self, round: PipelineRoundModel, result_version: str, note: str | None = None
+    ) -> None:
+        """Ends an open round with the version of the stages it came to, which is
+        the one it started from where nothing it tried was kept."""
+        if round.closed_at is not None:
+            raise ValueError("The round is closed already")
+        round.result_version = result_version
+        round.closed_at = ClockPort.now()
+        if note is not None:
+            round.note = note
+        await self.flush()
+
+    async def round(self, pipeline: str) -> PipelineRoundModel | None:
+        """The pipeline's open round, if it has one."""
+        return await self.session.scalar(
+            select(PipelineRoundModel).where(
+                PipelineRoundModel.pipeline == pipeline,
+                PipelineRoundModel.closed_at.is_(None),
+            )
+        )
+
+    async def rounds(self) -> dict[str, list[PipelineRoundModel]]:
+        """Each pipeline's rounds, the latest first."""
+        found = await self.session.scalars(
+            select(PipelineRoundModel).order_by(
+                PipelineRoundModel.labels_until.desc(), PipelineRoundModel.id.desc()
+            )
+        )
+        rounds: dict[str, list[PipelineRoundModel]] = {}
+        for round in found:
+            rounds.setdefault(round.pipeline, []).append(round)
+        return rounds
+
+    async def round_evaluations(self) -> dict[str, list[PipelineEvaluationModel]]:
+        """The evaluations made in each round, by the round's id, in the order they
+        were made."""
+        found = await self.session.scalars(
+            select(PipelineEvaluationModel)
+            .where(PipelineEvaluationModel.round_id.is_not(None))
+            .order_by(PipelineEvaluationModel.created_at, PipelineEvaluationModel.id)
+        )
+        made: dict[str, list[PipelineEvaluationModel]] = {}
+        for evaluation in found:
+            if evaluation.round_id is not None:
+                made.setdefault(evaluation.round_id, []).append(evaluation)
+        return made
+
+    async def changed_since(
+        self, pipeline: str, moment: datetime.datetime
+    ) -> set[Record]:
+        """The pipeline's inputs whose labels no longer stand as they stood at the
+        moment, by the record each is: those made, settled or given something else
+        since, and those with a label made or withdrawn since. An evaluation in a
+        round leaves them out, so every one of the round measures on the set it
+        began with."""
+        relabelled = (
+            select(PipelineLabelModel.input_id)
+            .where(
+                or_(
+                    PipelineLabelModel.created_at > moment,
+                    PipelineLabelModel.withdrawn_at > moment,
+                )
+            )
+            .scalar_subquery()
+        )
+        rows = await self.session.execute(
+            select(PipelineInputModel.record_kind, PipelineInputModel.record_id).where(
+                PipelineInputModel.pipeline == pipeline,
+                or_(
+                    PipelineInputModel.updated_at > moment,
+                    PipelineInputModel.id.in_(relabelled),
+                ),
+            )
+        )
+        return {(kind, id) for kind, id in rows}
+
+    async def signals_since(
+        self, pipeline: str, moment: datetime.datetime | None
+    ) -> int:
+        """How many signals said to be about the pipeline, and not dismissed, were
+        made since the moment: what there is to learn from that it has not been
+        improved on yet. All of them where no moment is given."""
+        query = (
+            select(func.count())
+            .select_from(PipelineTrainingSignalModel)
+            .where(
+                PipelineTrainingSignalModel.pipeline == pipeline,
+                PipelineTrainingSignalModel.status != SignalStatus.DISMISSED,
+            )
+        )
+        if moment is not None:
+            query = query.where(PipelineTrainingSignalModel.created_at > moment)
+        return await self.session.scalar(query) or 0
+
+    async def signalled_inputs(self) -> dict[str, dict[SignalKind, int]]:
+        """How many of the inputs each pipeline was run on have a signal of each
+        kind that was not dismissed: an input with several of a kind is one, and
+        one that was only labelled, as an imported one is, is none, so each count
+        is a share of run_inputs."""
+        rows = await self.session.execute(
+            select(
+                PipelineTrainingSignalModel.pipeline,
+                PipelineTrainingSignalModel.kind,
+                func.count(PipelineTrainingSignalModel.input_id.distinct()),
+            )
+            .where(
+                PipelineTrainingSignalModel.pipeline.is_not(None),
+                PipelineTrainingSignalModel.status != SignalStatus.DISMISSED,
+                PipelineTrainingSignalModel.input_id.in_(
+                    select(PipelineRunModel.input_id)
+                ),
+            )
+            .group_by(
+                PipelineTrainingSignalModel.pipeline, PipelineTrainingSignalModel.kind
+            )
+        )
+        counts: dict[str, dict[SignalKind, int]] = {}
+        for pipeline, kind, count in rows:
+            if pipeline is not None:
+                counts.setdefault(pipeline, {})[kind] = count
+        return counts
+
+    async def run_inputs(self) -> dict[str, int]:
+        """How many inputs of each pipeline it was run on, in the app's operation:
+        one that was only labelled, as an imported one is, is none of them."""
+        rows = await self.session.execute(
+            select(
+                PipelineInputModel.pipeline,
+                func.count(PipelineRunModel.input_id.distinct()),
+            )
+            .join(
+                PipelineInputModel, PipelineInputModel.id == PipelineRunModel.input_id
+            )
+            .group_by(PipelineInputModel.pipeline)
+        )
+        return {pipeline: count for pipeline, count in rows}
 
     async def signal_counts(
         self,
