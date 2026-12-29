@@ -646,10 +646,14 @@ def test_what_a_person_did_with_a_value_is_a_signal_and_their_label() -> None:
             )
             with pytest.raises(ValueError, match="another input"):
                 await repo.acted(other, ada, ("visit", "vist_43"), kept=True)
+            # A report about the input that was only kept for labelling.
+            report = await repo.report(("note", "note_42"), SignalKind.WRONG, text="Cy")
+            await repo.route(report, other)
             await repo.commit()
 
-        # One input was run, and it has a signal of both kinds; the one that was
-        # only kept for labelling was not run.
+        # One input was run, and it has a signal of both kinds. The one that was
+        # only kept for labelling was not run: its signal is counted, and it is no
+        # share of the inputs that were run.
         (names,) = await pipelines.summaries()
         assert (names.inputs, names.run_inputs) == (2, 1)
         assert (names.positive_inputs, names.missing_inputs, names.wrong_inputs) == (
@@ -657,7 +661,7 @@ def test_what_a_person_did_with_a_value_is_a_signal_and_their_label() -> None:
             0,
             1,
         )
-        assert (names.positive_signals, names.wrong_signals) == (2, 1)
+        assert (names.positive_signals, names.wrong_signals) == (2, 2)
 
     tests.with_app(test)
 

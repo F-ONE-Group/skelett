@@ -81,9 +81,9 @@ class PipelineSummarySchema(ApiSchema):
     positive_signals: int
     missing_signals: int
     wrong_signals: int
-    # The inputs it was run on in the app's operation, and of all its inputs those
-    # with a signal of each kind that was not dismissed: how it does as people and
-    # what happens afterwards say, which is a trend and no measurement.
+    # The inputs it was run on in the app's operation, and of them those with a
+    # signal of each kind that was not dismissed: how it does as people and what
+    # happens afterwards say, which is a trend and no measurement.
     run_inputs: int
     positive_inputs: int
     missing_inputs: int

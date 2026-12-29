@@ -547,8 +547,10 @@ class PipelineRepo(BaseRepo):
         return await self.session.scalar(query) or 0
 
     async def signalled_inputs(self) -> dict[str, dict[SignalKind, int]]:
-        """How many inputs of each pipeline have a signal of each kind that was not
-        dismissed: an input with several of a kind is one."""
+        """How many of the inputs each pipeline was run on have a signal of each
+        kind that was not dismissed: an input with several of a kind is one, and
+        one that was only labelled, as an imported one is, is none, so each count
+        is a share of run_inputs."""
         rows = await self.session.execute(
             select(
                 PipelineTrainingSignalModel.pipeline,
@@ -558,6 +560,9 @@ class PipelineRepo(BaseRepo):
             .where(
                 PipelineTrainingSignalModel.pipeline.is_not(None),
                 PipelineTrainingSignalModel.status != SignalStatus.DISMISSED,
+                PipelineTrainingSignalModel.input_id.in_(
+                    select(PipelineRunModel.input_id)
+                ),
             )
             .group_by(
                 PipelineTrainingSignalModel.pipeline, PipelineTrainingSignalModel.kind
