@@ -508,6 +508,85 @@ def test_a_report_reaches_a_pipeline_by_the_record_and_ends_in_labels() -> None:
     tests.with_app(test)
 
 
+def test_an_outcome_confirms_a_value_once_and_leaves_a_persons_word() -> None:
+    async def test(client: Client) -> None:
+        # A note names Ada and Bob, and the app wrote each name to its person.
+        first = await _run(("note", "note_31"), "Ada met Bob")
+        again = await _run(("note", "note_31"), "Ada met Bob")
+        async with PipelineRepo.open() as repo:
+            for run_id in (first, again):
+                await repo.written(run_id, "name", "Ada", ("person", "pers_ada31"))
+                await repo.written(run_id, "name", "Bob", ("person", "pers_bob31"))
+            # A person said meanwhile that the note does not name Bob.
+            given = await repo.input(NAMES.id, ("note", "note_31"))
+            assert given is not None
+            await repo.label(given, "name", "Bob", holds=False, author=Author.PERSON)
+            await repo.commit()
+
+        async with PipelineRepo.open() as repo:
+            # A visit to Ada succeeded, which the note's naming her led to.
+            ((given, ada),) = await repo.traces(("person", "pers_ada31"))
+            assert ada is not None
+            signal = await repo.confirmed(given, ada, ("visit", "vist_1"))
+            assert signal is not None
+            assert (signal.kind, signal.source, signal.status) == (
+                SignalKind.POSITIVE,
+                SignalSource.OUTCOME,
+                SignalStatus.LABELLED,
+            )
+            assert (signal.pipeline, signal.input_id, signal.output_id) == (
+                NAMES.id,
+                given.id,
+                ada.id,
+            )
+            assert (signal.record_kind, signal.record_id) == ("visit", "vist_1")
+            # It ended in a label of its own: the note does name Ada.
+            (says,) = [
+                label for label in await repo.labels(given.id) if label.value == "Ada"
+            ]
+            assert (says.holds, says.author, says.signal_id) == (
+                True,
+                Author.OUTCOME,
+                signal.id,
+            )
+            # Said again, of the earlier run's value too, it is the same outcome.
+            assert await repo.confirmed(given, ada, ("visit", "vist_2")) is None
+            earlier = next(
+                output
+                for output in await _outputs(repo, first)
+                if output.value == "Ada"
+            )
+            assert await repo.confirmed(given, earlier, ("visit", "vist_3")) is None
+
+            # Bob's is counted, and the person's word on him stands.
+            ((_, bob),) = await repo.traces(("person", "pers_bob31"))
+            assert bob is not None
+            assert await repo.confirmed(given, bob, ("visit", "vist_4")) is not None
+            (of_bob,) = [
+                label for label in await repo.labels(given.id) if label.value == "Bob"
+            ]
+            assert (of_bob.holds, of_bob.author) == (False, Author.PERSON)
+
+            # An output is confirmed for the input whose run gave it.
+            other = await pipelines.keep_input(
+                repo,
+                NAMES,
+                ("note", "note_32"),
+                TextSchema(text="Cy"),
+                origin=InputOrigin.LIVE,
+            )
+            with pytest.raises(ValueError, match="another input"):
+                await repo.confirmed(other, ada, ("visit", "vist_5"))
+            await repo.commit()
+
+        # The pipeline counts both as evidence that it was right.
+        async with PipelineRepo.open() as repo:
+            counted = (await repo.signal_counts())[NAMES.id]
+        assert counted == {(SignalKind.POSITIVE, SignalStatus.LABELLED): 2}
+
+    tests.with_app(test)
+
+
 def test_a_pipeline_is_declared_of_its_own_stages() -> None:
     class PickAnewStage(PickStage):
         version = "p2"
