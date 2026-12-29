@@ -38,17 +38,17 @@
   /* Touch devices would keep the hover color after a tap. */
   @media (hover: hover) {
     .row:hover {
-      background-color: var(--surface-subtle);
+      background-color: var(--surface-hover);
     }
   }
 
   /* Rows containing an open control, such as a row menu, keep the hover highlight. */
   .row:has([aria-expanded='true']) {
-    background-color: var(--surface-subtle);
+    background-color: var(--surface-hover);
   }
 
   .row[data-selected] {
-    background-color: var(--surface-hover);
+    background-color: var(--action-soft-hover);
   }
 
   .head {

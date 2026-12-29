@@ -1,17 +1,21 @@
 @layer components {
   /*
-   * The toolbar, the table and the count. Given a height, such as by a Grid that fills the
+   * The toolbar, the table and the count. Given a height, such as by a part that fills the
    * page, the table takes what the other two leave and scrolls inside it; given none, it is as
-   * tall as its rows.
+   * tall as its rows. It is a part of the page as a Section is, white and hung from an ink edge:
+   * the toolbar is its bar and the count its foot.
    */
   .root {
     container: data-grid / inline-size;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
     min-inline-size: 0;
     min-block-size: 0;
+    border: var(--border-width) solid var(--border-strong);
+    border-block-start: 2px solid var(--text-primary);
+    border-radius: var(--radius-panel);
+    background-color: var(--surface-panel);
   }
 
   .root > [data-slot='table-container'] {
@@ -27,8 +31,12 @@
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
-    background-color: var(--surface-page);
+    background-color: var(--surface-panel);
     box-shadow: inset 0 calc(-1 * var(--border-width)) var(--border-default);
+  }
+
+  .root thead > tr {
+    border-block-end: 0;
   }
 
   /* Wraps on narrow screens: the search takes a line of its own before anything overflows. */
@@ -37,6 +45,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+    padding: var(--space-3) var(--part-inset);
+    border-block-end: var(--border-width) solid var(--border-default);
   }
 
   .search {
@@ -71,10 +81,24 @@
   }
 
   /*
-   * In the table it keeps a line's worth of width: among more columns than fit, the table
-   * scrolls sideways either way, and the text would otherwise stand as a column of words.
+   * As a table: cells far enough apart for a number at its column's end to be told from what
+   * follows it, and off the grid's edges, which the rows reach. A text column that wraps keeps a
+   * line's worth of width: among more columns than fit, the table scrolls sideways either way,
+   * and the text would otherwise stand as a column of words.
    */
   @container data-grid (width >= 40rem) {
+    .root :is(th, td) {
+      padding-inline: var(--space-4);
+    }
+
+    .root :is(th, td):first-child {
+      padding-inline-start: var(--part-inset);
+    }
+
+    .root :is(th, td):last-child {
+      padding-inline-end: var(--part-inset);
+    }
+
     td[data-wrap] {
       min-inline-size: 16rem;
     }
@@ -86,7 +110,7 @@
   }
 
   .sort {
-    margin-inline-start: calc(-1 * var(--space-2));
+    margin-inline-start: calc(-1 * (var(--control-padding-sm) + var(--border-width)));
     font-weight: var(--font-weight-medium);
   }
 
@@ -117,6 +141,8 @@
 
   .count {
     margin: 0;
+    padding: var(--space-3) var(--part-inset);
+    border-block-start: var(--border-width) solid var(--border-default);
     color: var(--text-muted);
     font-size: var(--font-size-sm);
   }
@@ -196,8 +222,8 @@
   /*
    * Narrow, each row is a card: the first column leads it, and every other column follows as a
    * line, its header beside its value. The header row stands over the cards as a line that
-   * wraps, each column's name with its sorting and its filter. It and the card's frame are the
-   * table's own, so the rows keep their semantics, and the cards scroll where the rows did.
+   * wraps, each column's name with its sorting and its filter. The cards are the table's own
+   * rows, a line between them, so they keep their semantics and scroll where the rows did.
    */
   @container data-grid (width < 40rem) {
     .root table,
@@ -206,14 +232,13 @@
       display: block;
     }
 
-    /* The names line up with what the cards hold, inside their frame and padding. */
+    /* The names line up with what the cards hold. */
     .root thead > tr {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-1) var(--space-5);
-      padding-inline: calc(var(--border-width) + var(--space-2));
-      padding-block-end: var(--space-3);
-      border-block-end: 0;
+      padding: var(--space-2) var(--part-inset);
+      border-block-end: var(--border-width) solid var(--border-default);
     }
 
     /* The Table tints a row under the pointer or with an open control: the line is no such row. */
@@ -232,25 +257,11 @@
       box-shadow: none;
     }
 
-    .root tbody {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-4);
-    }
-
     .root tbody > tr {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-2);
-      padding: var(--space-5);
-      border: var(--border-width) solid var(--border-default);
-      border-radius: var(--radius-panel);
-      background-color: var(--surface-panel);
-    }
-
-    /* The table drops the last row's line; a card keeps its frame. */
-    .root tbody > tr:last-child {
-      border-block-end: var(--border-width) solid var(--border-default);
+      padding: var(--space-5) var(--part-inset);
     }
 
     .root tbody > tr > td {
@@ -259,6 +270,7 @@
       border: 0;
       text-align: start;
       white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     /* A row's first column, not a message that stands in the rows' place. */

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { fn } from 'storybook/test'
-import { Badge, Button, Grid, ListItem, ListPanel, Panel, Row } from '../public'
+import { Badge, Button, ListItem, ListPanel, Panel, Row } from '../public'
 import type { BadgeOption, SelectOption } from '../public'
 import { createAppForm } from '../public/form'
 import type { Annotations } from '../public/form'
@@ -146,7 +146,7 @@ interface OrderFormProps {
 }
 
 /**
- * One form for entering and editing an order, laid out with Grid, Panel and Row. Rules run as
+ * One form for entering and editing an order, laid out with Panel and Row. Rules run as
  * fields change and again on Save; annotations flag what to check without blocking the save;
  * the backend's issues land on the fields.
  */
@@ -205,7 +205,7 @@ function OrderForm({ initial, save, isNew = false }: OrderFormProps) {
     <form.AppForm>
       <form.Annotate with={annotate}>
         <form.Form style={{ display: 'grid', gap: '1.5rem' }}>
-          <Grid columns={2}>
+          <div style={sideBySide}>
             <Panel title="Order">
               <form.AppField name="customerId">
                 {(field) => (
@@ -294,7 +294,7 @@ function OrderForm({ initial, save, isNew = false }: OrderFormProps) {
                 )}
               </form.AppField>
             </Panel>
-          </Grid>
+          </div>
 
           {/* A list inside the order: rows are added and removed; each row's fields bind by index. */}
           <form.AppField
@@ -306,7 +306,7 @@ function OrderForm({ initial, save, isNew = false }: OrderFormProps) {
             }}
           >
             {(list) => (
-              <Grid columns={2}>
+              <div style={sideBySide}>
                 <Panel
                   title={`Consignments (${list.state.value.length})`}
                   actions={
@@ -374,7 +374,7 @@ function OrderForm({ initial, save, isNew = false }: OrderFormProps) {
                   ))}
                   <list.FieldError />
                 </Panel>
-              </Grid>
+              </div>
             )}
           </form.AppField>
 
@@ -383,6 +383,14 @@ function OrderForm({ initial, save, isNew = false }: OrderFormProps) {
       </form.Annotate>
     </form.AppForm>
   )
+}
+
+/** Panels beside each other where they fit: the story's own arrangement, as an app has its own. */
+const sideBySide = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 24rem), 1fr))',
+  alignItems: 'start',
+  gap: 'var(--part-gap)',
 }
 
 const meta = {

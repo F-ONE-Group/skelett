@@ -3,10 +3,11 @@
  * or an agent: how an app is set up, how a page is built, and everything the package exports,
  * each with its doc comment and its props'. Nothing in it is written twice: the setup is
  * setup.md beside this file, the rules for a page are the repository's own, from its AGENTS.md,
+ * the archetypes are the text in each one's folder,
  * and the reference is the sources' doc comments. npm runs it as a release is packed.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, relative, resolve } from 'node:path'
+import { globSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
@@ -25,6 +26,7 @@ const entries = Object.entries(manifest.exports)
 
 /** What an export is of, by the folder of src it is declared in, in the guide's order. */
 const groups = [
+  ['ui/archetypes/', 'Archetypes'],
   ['ui/layouts/', 'Layouts'],
   ['ui/components/', 'Components'],
   ['form', 'Forms'],
@@ -224,6 +226,14 @@ function rules() {
     .join('\n')
 }
 
+/** Each archetype, as the text in its folder says it. */
+function archetypes() {
+  return globSync(resolve(sources, 'ui/archetypes/*/*.md'))
+    .toSorted()
+    .map((file) => `#### ${basename(file, '.md')}\n\n${readFileSync(file, 'utf8').trim()}`)
+    .join('\n\n')
+}
+
 const guide = `# Skelett ${manifest.version}: building an app on it
 
 This file ships with \`${manifest.name}\` and is written as a release is packed: the setup by hand, the rules for a page from the repository's guidance, and the reference from the sources' doc comments. It says what this version does. The stories show each component at work: \`npm run storybook\` in the repository's \`packages/ui\`.
@@ -235,6 +245,12 @@ ${readFileSync(resolve(here, 'setup.md'), 'utf8').trim()}
 ## How a page is built
 
 ${rules()}
+
+### The archetypes
+
+The pages we believe a business app is made of. Each is advice, not a component: the app implements its own, in its layouts folder, under the archetype's name.
+
+${archetypes()}
 
 ## Reference
 

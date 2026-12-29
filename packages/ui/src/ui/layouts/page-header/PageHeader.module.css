@@ -3,20 +3,30 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-4);
+    padding: var(--space-3) var(--space-4);
   }
 
+  /*
+   * With a title it says what the page is, on white over the page's grey. In a PageContainer
+   * the white reaches the page's edges, and the text lines up with what is below it.
+   */
   .root[data-titled] {
     flex-wrap: wrap;
-    padding: 0 0 var(--space-6);
+    gap: var(--space-3) var(--space-4);
+    margin-block-end: var(--part-gap);
+    padding: var(--space-5) var(--part-inset);
+    border-block-end: var(--border-width) solid var(--border-strong);
+    background-color: var(--surface-panel);
   }
 
   .title {
     min-inline-size: 0;
     margin: 0;
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-2xl);
     font-weight: var(--font-weight-semibold);
+    font-stretch: var(--font-width-title);
     line-height: var(--line-height-heading);
+    letter-spacing: -0.015em;
     overflow-wrap: anywhere;
     hyphens: auto;
     hyphenate-limit-chars: 12 5 5;
@@ -27,8 +37,9 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-2) var(--space-5);
     min-inline-size: 0;
+    margin-inline-start: var(--space-3);
   }
 
   .actions {

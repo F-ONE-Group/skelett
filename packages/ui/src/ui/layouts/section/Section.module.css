@@ -1,21 +1,28 @@
 @layer components {
+  /* A part of the page: a white frame hung from one ink edge, its name in a bar at its top. */
   .root {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
     min-inline-size: 0;
+    border: var(--border-width) solid var(--border-strong);
+    border-block-start: 2px solid var(--text-primary);
+    border-radius: var(--radius-panel);
+    background-color: var(--surface-panel);
   }
 
-  /* The heading stands on a rule the width of the section: it is the page's, not a panel's. */
   /* Too narrow for both, the actions go below the title. */
   .header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-4);
-    min-block-size: var(--control-height-md);
-    padding-block-end: var(--space-3);
-    border-block-end: var(--border-width) solid var(--border-strong);
+    gap: var(--space-2) var(--space-4);
+    box-sizing: border-box;
+    min-block-size: var(--part-bar-height);
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--part-inset);
+  }
+
+  .header:not(:last-child) {
+    border-block-end: var(--border-width) solid var(--border-default);
   }
 
   .title {
@@ -23,8 +30,9 @@
     min-inline-size: 0;
     margin: 0;
     color: var(--text-primary);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-semibold);
+    font-stretch: var(--font-width-heading);
     line-height: var(--line-height-heading);
   }
 
@@ -32,7 +40,6 @@
     margin-inline-start: var(--space-2);
     color: var(--text-muted);
     font-weight: var(--font-weight-regular);
-    font-variant-numeric: tabular-nums;
   }
 
   .actions {
@@ -40,49 +47,61 @@
     flex: none;
     margin-inline-start: auto;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-2);
+  }
+
+  /* Its hint, that it is loading and why it could not be read. */
+  .root > p {
+    padding: var(--space-4) var(--part-inset);
+  }
+
+  .root > p + * {
+    border-block-start: var(--border-width) solid var(--border-default);
   }
 
   /*
-   * Panels fill the columns of the page the section is on, top to bottom, then across, as a
-   * record's own panels do; --section-columns is how many that page has. What is not a panel,
-   * such as a table or a route's stops, takes the whole width.
+   * What it holds stands one under the other. What is made of rows, such as a table or a
+   * panel's fields, reaches the section's edges; what is not, such as a text or a route's
+   * stops, keeps off them.
    */
   .content {
-    --_gap: var(--space-6);
+    /* A panel in here is a part of the part: its name has no ink edge of its own. */
+    --panel-edge: var(--border-width) solid var(--border-strong);
 
-    column-count: var(--section-columns, 1);
-    column-gap: var(--_gap);
     min-inline-size: 0;
-    /* The last child's margin would otherwise add to the gap below the section. */
-    margin-block-end: calc(-1 * var(--_gap));
   }
 
-  /* A form around panels of its own is no box: its panels flow as the section's. */
+  /* A form around what it holds is no box. */
   .content > form {
     display: contents;
   }
 
   .content > :not(form),
   .content > form > * {
-    break-inside: avoid;
-    margin-block-end: var(--_gap);
+    margin: var(--part-inset);
   }
 
-  .content > :not([data-slot='panel'], form),
-  .content > form > :not([data-slot='panel']),
-  .content > [data-wide],
-  .content > form > [data-wide] {
-    column-span: all;
+  :is(.content, .content > form)
+    > :is(
+      [data-slot='summary-table'],
+      [data-slot='data-grid'],
+      [data-slot='disclosure'],
+      [data-slot='history'],
+      [data-slot='tabs'],
+      [data-slot='section']
+    ) {
+    margin: 0;
+    border-width: 0;
   }
 
-  /* A section within a section is a part of it: a smaller heading on a lighter rule. */
-  .content .header {
-    min-block-size: var(--control-height-sm);
-    border-block-end-color: var(--border-default);
+  :is(.content, .content > form)
+    > *
+    + :is([data-slot='summary-table'], [data-slot='disclosure'], [data-slot='section']) {
+    border-block-start: var(--border-width) solid var(--border-default);
   }
 
-  .content .title {
-    font-size: var(--font-size-md);
+  /* A panel's lines are the section's own: they lie on its frame and on each other. */
+  :is(.content, .content > form) > [data-slot='panel'] {
+    margin: calc(-1 * var(--border-width));
   }
 }

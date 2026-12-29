@@ -5,7 +5,6 @@ import {
   DataGrid,
   InlineField,
   ListItem,
-  ListPage,
   ListPanel,
   Row,
   useGridConfig,
@@ -27,6 +26,7 @@ import {
 } from '../../../data/accounts'
 import type { Account, AccountRow, HandedLink, Role } from '../../../data/accounts'
 import { useGridRows } from '../../../data/queryClient'
+import { ListPage } from '../../../layouts/ListPage'
 import { HandedLinkDialog } from './-components/HandedLinkDialog'
 import { PersonDialog } from './-components/PersonDialog'
 

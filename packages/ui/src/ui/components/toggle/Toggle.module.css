@@ -6,7 +6,6 @@
     --_toggle-height: var(--control-height-md);
     --_toggle-padding: var(--space-2);
     --_toggle-border: transparent;
-    --_toggle-shadow: none;
 
     /* Rendered styles consume the selected aliases and shared tokens. */
     appearance: none;
@@ -29,7 +28,6 @@
     background-color: transparent;
     /* Unpressed text is one step quieter, so the pressed state also differs in text color. */
     color: var(--text-secondary);
-    box-shadow: var(--_toggle-shadow);
     font-family: var(--font-family);
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
@@ -48,7 +46,6 @@
 
   .root[data-variant='outline'] {
     --_toggle-border: var(--border-input);
-    --_toggle-shadow: var(--shadow-sm);
   }
 
   /* Size mappings select dimensions; typography stays constant across sizes. */

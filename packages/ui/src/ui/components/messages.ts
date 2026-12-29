@@ -169,11 +169,6 @@ export interface ComponentMessages {
     /** When the app could not create the option. */
     createFailed: string
   }
-  /** MapView: its zoom buttons' names. */
-  map: {
-    zoomIn: string
-    zoomOut: string
-  }
   /** PageViewer. */
   pageViewer: {
     /** Name, for a screen reader, the buttons that turn to the page before and the page after. */
@@ -316,7 +311,6 @@ export const englishComponentMessages: ComponentMessages = {
     clear: 'Clear',
     createFailed: 'Could not create',
   },
-  map: { zoomIn: 'Zoom in', zoomOut: 'Zoom out' },
   pageViewer: {
     previousPage: 'Previous page',
     nextPage: 'Next page',
@@ -439,7 +433,6 @@ export const germanComponentMessages: ComponentMessages = {
     clear: 'Leeren',
     createFailed: 'Konnte nicht angelegt werden',
   },
-  map: { zoomIn: 'Vergrößern', zoomOut: 'Verkleinern' },
   pageViewer: {
     previousPage: 'Vorherige Seite',
     nextPage: 'Nächste Seite',

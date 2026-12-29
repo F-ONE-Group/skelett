@@ -1,6 +1,6 @@
 /*
  * Shared document and page-shell defaults. Imported first: it declares the layer order.
- * Third-party styles, such as the map library's, go in vendor so components can restyle them.
+ * Third-party styles, go in vendor so components can restyle them.
  */
 @layer base, vendor, tokens, components;
 
@@ -16,6 +16,8 @@
     color: var(--text-primary);
     font-family: var(--font-family);
     font-size: 100%;
+    /* Equal-width digits keep quantities, times, and dates aligned, one under the other. */
+    font-variant-numeric: tabular-nums;
     line-height: var(--line-height-body);
     -webkit-font-smoothing: antialiased;
   }
@@ -39,13 +41,6 @@
     font: inherit;
   }
 
-  /* Equal-width digits keep quantities, times, and dates aligned in columns. */
-  table,
-  time,
-  data {
-    font-variant-numeric: tabular-nums;
-  }
-
   button,
   a,
   input,
@@ -66,6 +61,8 @@
 
   a {
     color: var(--text-link);
+    text-decoration-color: var(--border-input);
+    text-underline-offset: 0.2em;
   }
 
   /* Set for one style flush while the appearance changes, so every color switches at once.

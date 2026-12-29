@@ -21,9 +21,8 @@ import {
   ComboboxItem,
   ComboboxList,
   ComboboxTrigger,
-  ListPage,
+  PageHeader,
   Panel,
-  RecordPage,
   useSidebar,
 } from '../public'
 import { createAppForm } from '../public/form'
@@ -357,21 +356,22 @@ const customers = createRoute({
   getParentRoute: () => pages,
   path: '/customers',
   component: () => (
-    <ListPage title="Customers">
+    <>
+      <PageHeader title="Customers" />
       <Panel title="Three of them">
         <Link to="/customers/$customerId" params={{ customerId: 'huber' }}>
           Huber Logistik
         </Link>
         <Link to="/reports">Reports, which Vera may not open</Link>
       </Panel>
-    </ListPage>
+    </>
   ),
 })
 
 const customer = createRoute({
   getParentRoute: () => pages,
   path: '/customers/$customerId',
-  component: () => <RecordPage title="Huber Logistik" />,
+  component: () => <PageHeader title="Huber Logistik" />,
 })
 
 const reports = createRoute({
@@ -383,14 +383,13 @@ const reports = createRoute({
       throw { status: 403, detail: 'You may not do this.', issues: [] }
     }
   },
-  component: () => <RecordPage title="Reports" />,
+  component: () => <PageHeader title="Reports" />,
 })
 
 const about = createRoute({
   getParentRoute: () => pages,
   path: '/about',
-  staticData: { wide: true },
-  component: () => <RecordPage title="About" />,
+  component: () => <PageHeader title="About" />,
 })
 
 const routeTree = root.addChildren([

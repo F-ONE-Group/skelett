@@ -9,7 +9,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ActionButton, Button, InlineField, PageTrail, Panel, RecordPage } from '../public'
+import { ActionButton, Button, InlineField, PageHeader, PageTrail, Panel } from '../public'
 import { createAppForm } from '../public/form'
 import {
   loadRecord,
@@ -66,17 +66,18 @@ const trucks = createRoute({
   getParentRoute: () => root,
   path: '/trucks',
   component: () => (
-    <RecordPage
-      title="Trucks"
-      actions={
-        <Button
-          nativeButton={false}
-          render={<Link to="/trucks/$truckId" params={{ truckId: 'new' }} />}
-        >
-          New truck
-        </Button>
-      }
-    >
+    <>
+      <PageHeader
+        title="Trucks"
+        actions={
+          <Button
+            nativeButton={false}
+            render={<Link to="/trucks/$truckId" params={{ truckId: 'new' }} />}
+          >
+            New truck
+          </Button>
+        }
+      />
       <Panel title="Fleet">
         {[...fleet.values()].map((each) => (
           <Link key={each.id} to="/trucks/$truckId" params={{ truckId: each.id }}>
@@ -92,7 +93,7 @@ const trucks = createRoute({
           A truck there is none of
         </Link>
       </Panel>
-    </RecordPage>
+    </>
   ),
 })
 
@@ -106,7 +107,7 @@ const slow = createRoute({
   getParentRoute: () => root,
   path: '/slow',
   loader: () => wait(3000),
-  component: () => <RecordPage title="Here at last" trail={back} />,
+  component: () => <PageHeader title="Here at last">{back}</PageHeader>,
 })
 
 // Stands in for a server that is back after one refusal.
@@ -122,7 +123,7 @@ const refused = createRoute({
       throw Object.assign(new Error('503'), { detail: 'The fleet service is not answering.' })
     }
   },
-  component: () => <RecordPage title="Read on the second try" trail={back} />,
+  component: () => <PageHeader title="Read on the second try">{back}</PageHeader>,
 })
 
 const broken = createRoute({
@@ -152,44 +153,44 @@ function TruckPage() {
   return (
     <form.AppForm>
       <form.Form>
-        <RecordPage
+        <PageHeader
           title={isNew ? 'New truck' : saved.registration}
-          trail={back}
           actions={
             <form.FormActions saveLabel={isNew ? 'Create truck' : undefined} isNew={isNew} />
           }
         >
-          <Panel title="Registration">
-            <form.AppField name="registration">
-              {(field) => <field.InlineField type="string" label="Number" />}
-            </form.AppField>
+          {back}
+        </PageHeader>
+        <Panel title="Registration">
+          <form.AppField name="registration">
+            {(field) => <field.InlineField type="string" label="Number" />}
+          </form.AppField>
+        </Panel>
+        {!isNew && (
+          <Panel
+            title="Fleet"
+            actions={
+              <ActionButton
+                variant="outline"
+                size="sm"
+                onSelect={async () => {
+                  await wait(600)
+                  fleet.set(record.id, { ...fleet.get(record.id)!, locked: !record.locked })
+                }}
+              >
+                {record.locked ? 'Unlock' : 'Lock'}
+              </ActionButton>
+            }
+          >
+            <InlineField
+              type="string"
+              label="State"
+              value={record.locked ? 'Locked' : 'In service'}
+              readOnly
+            />
+            <InlineField type="integer" label="Times a page was read" value={read} readOnly />
           </Panel>
-          {!isNew && (
-            <Panel
-              title="Fleet"
-              actions={
-                <ActionButton
-                  variant="outline"
-                  size="sm"
-                  onSelect={async () => {
-                    await wait(600)
-                    fleet.set(record.id, { ...fleet.get(record.id)!, locked: !record.locked })
-                  }}
-                >
-                  {record.locked ? 'Unlock' : 'Lock'}
-                </ActionButton>
-              }
-            >
-              <InlineField
-                type="string"
-                label="State"
-                value={record.locked ? 'Locked' : 'In service'}
-                readOnly
-              />
-              <InlineField type="integer" label="Times a page was read" value={read} readOnly />
-            </Panel>
-          )}
-        </RecordPage>
+        )}
         <form.UnsavedChangesGuard />
       </form.Form>
     </form.AppForm>

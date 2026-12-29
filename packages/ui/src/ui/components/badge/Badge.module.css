@@ -47,6 +47,49 @@
     --_badge-border: var(--intent-border);
   }
 
+  /*
+   * A badge that only says how a thing stands is a small square in its intent's color and the
+   * word after it, whatever its variant: a filled box is what can be pressed. Neutral, the
+   * square is hollow. One with an icon has that for its square.
+   */
+  .root:not(a[href], button) {
+    gap: var(--space-3);
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: inherit;
+    line-height: inherit;
+  }
+
+  .root[data-intent='danger']:not(a[href], button) {
+    color: var(--danger-text);
+  }
+
+  .root:not(a[href], button)::before {
+    content: '';
+    flex: none;
+    box-sizing: border-box;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    background-color: var(--intent-solid);
+  }
+
+  .root[data-intent='neutral']:not(a[href], button)::before {
+    border: 1.5px solid var(--border-input);
+    background: none;
+  }
+
+  .root:not(a[href], button):has(> [data-icon])::before {
+    content: none;
+  }
+
+  .root:not(a[href], button) > :where([data-icon]) {
+    color: var(--intent-solid);
+  }
+
   /* Icons are opt-in direct children. */
   .root > :where([data-icon]) {
     inline-size: var(--icon-size-sm);
@@ -78,9 +121,13 @@
   }
 
   @media (forced-colors: active) {
-    /* Fills are dropped, so the border keeps each badge's shape visible. */
+    /* Fills are dropped, so the border keeps each badge's shape visible, and its square. */
     .root {
       border-color: currentColor;
+    }
+
+    .root:not(a[href], button)::before {
+      border: 1.5px solid currentColor;
     }
 
     .root:focus-visible {

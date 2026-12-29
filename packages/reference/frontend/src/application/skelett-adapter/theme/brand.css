@@ -1,1 +1,32 @@
-/* The reference app has no brand: it looks as skelett does by itself. */
+/* The app's brand, a teal: what a person does, what is chosen and the app's frame take it. */
+:root {
+  --brand-1: #fafefd;
+  --brand-2: #f0faf8;
+  --brand-3: #e0f5f1;
+  --brand-4: #cbeee8;
+  --brand-5: #b3e3dc;
+  --brand-6: #94d3ca;
+  --brand-7: #6bbdb2;
+  --brand-8: #3a9f93;
+  --brand-9: #0b7a70;
+  --brand-10: #096a61;
+  --brand-11: #086159;
+  --brand-12: #0b3b37;
+  --brand-contrast: #ffffff;
+}
+
+:root[data-appearance='dark'] {
+  --brand-1: #0a1716;
+  --brand-2: #0d1f1d;
+  --brand-3: #0f2b28;
+  --brand-4: #113834;
+  --brand-5: #144641;
+  --brand-6: #185650;
+  --brand-7: #1e6b63;
+  --brand-8: #26867c;
+  --brand-9: #18a497;
+  --brand-10: #35b6a9;
+  --brand-11: #5bcabe;
+  --brand-12: #c4f1eb;
+  --brand-contrast: #02201d;
+}

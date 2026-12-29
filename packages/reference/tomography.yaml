@@ -14,8 +14,10 @@
 # are in Repos alone, calls over the network in Integrations alone, and the web framework stops at
 # Controllers and App.
 #
-# The pages do no design work: no CSS, layout from skelett. A page is a route's file; code one route
-# uses stays with the route, in the file or its -components folder. Only Data talks to the API.
+# How a page is arranged is the app's: Layouts implements the archetypes that skelett's guide names,
+# one file each, and is the one place of the pages' CSS beside the theme. A layout that is none of
+# them says why, in a `tomography-allow-file` comment, and the check counts it. A page is a route's file; code one route uses stays with the route,
+# in the file or its -components folder. Only Data talks to the API.
 # A form is made with the adapter's hook.
 #
 # Skelett is a package on both sides, `@f-one/skelett` and `skelett`, and no module of the app:
@@ -66,6 +68,24 @@ modules:
     components:
       file: ['*.tsx']
     at: [2, 13]
+    size: [24, 6]
+  - id: layouts
+    label: Layouts
+    zone: frontend
+    lang: typescript
+    # How the pages are arranged: the app's own version of each archetype it uses, with its CSS.
+    folder: frontend/src/application/layouts
+    components:
+      # The archetypes, and nothing else: a layout of another name is excused where it is, by
+      # `tomography-allow-file naming: <what the archetypes lack>`.
+      file:
+        - 'RecordPage.tsx'
+        - 'ListPage.tsx'
+        - 'ListDetailPage.tsx'
+        - 'FlowPage.tsx'
+        - 'InspectorPage.tsx'
+        - '{Pascal}.module.css'
+    at: [28, 28]
     size: [24, 6]
   - id: skelett_adapter
     label: Skelett adapter
@@ -217,7 +237,8 @@ rules:
   # A module may always import itself. Anything not listed here is a deviation.
   imports:
     pages_app: [routes, skelett_adapter]
-    routes: [data, skelett_adapter]
+    routes: [data, layouts, skelett_adapter]
+    layouts: []
     skelett_adapter: []
     data: []
 
@@ -251,7 +272,7 @@ rules:
       except: 'frontend/src/application/routes/**/-components/{Pascal}.tsx'
       why: 'the only -folder is -components, with Pascal case .tsx files directly in it: other code used by one route goes in the route file'
     - glob: 'frontend/src/application/routes/**/*.css'
-      why: 'pages have no CSS: layout comes from skelett, and the theme is in the skelett adapter'
+      why: 'pages have no CSS: how they are arranged is in layouts, and the theme is in the skelett adapter'
 
   # The most exported classes and functions one file of the module may have.
   shape:

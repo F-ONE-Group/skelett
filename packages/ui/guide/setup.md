@@ -36,6 +36,7 @@ src/application/
   app/              main.tsx, App.tsx, router.ts
   routes/           the pages, one file per address
   components/       what several pages share
+  layouts/          the app's version of each archetype it uses, with its CSS
   data/             queryClient.ts and what reads and writes each resource
   skelett-adapter/  form.ts, theme/
   texts/            the app's own texts
@@ -43,7 +44,7 @@ src/application/
 
 ### `skelett-adapter/theme/brand.css`
 
-The app's look over Skelett's neutral one is its brand, as one scale of twelve steps with the palette's step meanings, in both appearances, and the text on step 9. The accent, links, the focus ring and the selection follow it. The stylesheet is unlayered, so it wins over Skelett's tokens, and a role the brand should not have is set here too.
+The app's look over Skelett's neutral one is its brand, as one scale of twelve steps with the palette's step meanings, in both appearances, and the text on step 9. The accent, links, the focus ring and the selection follow it, and so does the frame around the pages, the navigation and the bar: step 12 in light, step 1 in dark. So step 12 is dark enough for white text. The stylesheet is unlayered, so it wins over Skelett's tokens, and a role the brand should not have is set here too.
 
 ```css
 :root {

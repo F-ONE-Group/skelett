@@ -15,7 +15,7 @@ export function setUnparsed(form: AnyFormApi, name: string, message: string | nu
 }
 
 /**
- * Asks what hides a field to show it, such as a closed Disclosure or an Inspector showing its
+ * Asks what hides a field to show it, such as a closed Disclosure or an inspector showing its
  * other side: the event goes up from the field, and a holder that shows it cancels the event.
  * The UI's utils have the same name for it in reveal.ts; the form layer imports no UI, so the
  * name is said here again.

@@ -17,10 +17,10 @@
       0px,
       calc(var(--_switch-radius) - (var(--_switch-height) - var(--_switch-thumb-size)) / 2)
     );
-    /* Unchecked: the input-border track meets 3:1 against the page in both appearances,
-       and the page-colored thumb meets 3:1 against the track. */
+    /* Unchecked: the input-border track meets 3:1 against the panel in both appearances,
+       and the panel-colored thumb meets 3:1 against the track. */
     --_switch-track: var(--border-input);
-    --_switch-thumb: var(--surface-page);
+    --_switch-thumb: var(--surface-panel);
     --_switch-border: transparent;
 
     appearance: none;
@@ -36,7 +36,6 @@
     border: var(--border-width) solid var(--_switch-border);
     border-radius: var(--_switch-radius);
     background-color: var(--_switch-track);
-    box-shadow: var(--shadow-sm);
     vertical-align: middle;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;

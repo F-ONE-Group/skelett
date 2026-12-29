@@ -10,10 +10,13 @@
     overflow-y: auto;
   }
 
-  /* A column at least as tall as the scroller, so a Grid that fills has a height to share out. */
+  /*
+   * A column at least as tall as the scroller, so a part that fills has a height to take.
+   * Its gutter is the gap between a page's parts, so a page is one tiling of them.
+   */
   .root {
-    --_gutter: var(--space-4);
-    --_width: var(--page-container-width, 72rem);
+    --_gutter: var(--part-gap);
+    --_width: var(--page-container-width, 100%);
 
     display: flex;
     flex-direction: column;
@@ -25,18 +28,20 @@
     padding: var(--_gutter);
   }
 
-  .root[data-wide] {
-    max-inline-size: none;
-  }
-
-  /* A page that is an archetype is as wide as its content needs, and says so itself. */
-  .root:has(
-    [data-slot='record-page'],
-    [data-slot='list-page'],
-    [data-slot='list-detail-page'],
-    [data-slot='inspector-page']
-  ) {
-    max-inline-size: none;
+  /*
+   * A page's header stands right under the app's bar, and its white and its line reach the
+   * edges of the page however narrow the content under it is. They are painted past the header
+   * as an image of its border, which takes no room and so gives the page nothing to scroll to.
+   */
+  .root [data-slot='page-header'][data-titled] {
+    margin-block-start: calc(-1 * var(--_gutter));
+    padding-inline: 0;
+    border-image: linear-gradient(
+        to top,
+        var(--border-strong) var(--border-width),
+        var(--surface-panel) 0
+      )
+      fill 0 / 0 / 0 100vw;
   }
 
   /*
@@ -51,17 +56,5 @@
     --_width: var(--page-container-width, 24rem);
 
     justify-content: center;
-  }
-
-  @media (--viewport-md) {
-    .root {
-      --_gutter: var(--space-6);
-    }
-  }
-
-  @media (--viewport-lg) {
-    .root {
-      --_gutter: var(--space-8);
-    }
   }
 }

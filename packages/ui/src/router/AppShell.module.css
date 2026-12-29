@@ -1,0 +1,17 @@
+@layer components {
+  /* The app's name, and what collapses the navigation at the line's end. */
+  .head {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .home {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  /* Collapsed to icons, the one stands over the other. */
+  [data-collapsible='icon'] .head {
+    flex-direction: column;
+  }
+}

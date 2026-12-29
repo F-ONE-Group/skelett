@@ -1,4 +1,4 @@
-import { ActionGroup, History, PageTrail, Panel, RecordPage, Row, Section } from '@f-one/skelett'
+import { ActionGroup, History, PageTrail, Panel, Row, Section } from '@f-one/skelett'
 import type { Action } from '@f-one/skelett'
 import { loadRecord, useOpenCreated } from '@f-one/skelett/router'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
@@ -11,6 +11,7 @@ import {
   saveCustomer,
   sendStatement,
 } from '../../../data/customers'
+import { RecordPage } from '../../../layouts/RecordPage'
 import { useRecordForm } from '../../../skelett-adapter/form'
 
 export const Route = createFileRoute('/_pages/customers/$customerId')({
@@ -88,7 +89,7 @@ function CustomerPage() {
               {mayWrite && <form.FormActions isNew={isNew} />}
             </>
           }
-          sections={
+          aside={
             !isNew && (
               <Section title="History" count={history.length}>
                 <History entries={history} fields={{ credit_limit: 'Credit limit' }} />
@@ -126,7 +127,7 @@ function CustomerPage() {
               type="badges"
               label="Status"
               names={{ isActive: 'isActive' }}
-              options={[{ value: 'isActive', label: 'Active', intent: 'success' }]}
+              options={[{ value: 'isActive', label: 'Active' }]}
               disabled={!mayWrite}
             />
           </Panel>

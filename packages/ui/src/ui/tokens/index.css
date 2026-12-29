@@ -9,3 +9,4 @@
 @import './controls.css' layer(tokens);
 @import './colors.css' layer(tokens);
 @import './intents.css' layer(tokens);
+@import './frame.css' layer(tokens);

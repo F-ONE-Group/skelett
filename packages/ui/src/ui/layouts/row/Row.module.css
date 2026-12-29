@@ -19,6 +19,11 @@
     margin-inline-start: calc(-1 * var(--border-width));
   }
 
+  /* A button among the fields shares their border, so it takes its color. */
+  .root > [data-variant='outline'] {
+    border-color: var(--border-strong);
+  }
+
   /* A focused cell shows all of its ring above the shared borders. */
   .root > :is(:focus-visible, :focus-within) {
     z-index: 1;

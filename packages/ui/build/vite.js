@@ -42,7 +42,6 @@ const dependencies = [
   '@base-ui/react/tooltip',
   '@base-ui/react/use-render',
   '@tanstack/react-form',
-  'leaflet',
 ]
 
 // What only an app that takes that entry has installed, the queries' and the router's: named
