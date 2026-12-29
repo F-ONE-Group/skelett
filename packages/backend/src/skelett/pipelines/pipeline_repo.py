@@ -310,6 +310,64 @@ class PipelineRepo(BaseRepo):
         signal.resolved_at = ClockPort.now()
         await self.flush()
 
+    async def confirmed(
+        self, input: PipelineInputModel, output: PipelineOutputModel, by: Record
+    ) -> PipelineTrainingSignalModel | None:
+        """Says that a value a run gave turned out right: something succeeded that
+        depends on it, such as a border crossed with the reference a mail gave, and
+        the record names what succeeded. It is a positive signal by outcome, which
+        ends at once in a label that the value holds; where someone labelled the
+        value already, their word stands and the signal has no label. A value of an
+        input is confirmed once, whichever of its runs gave it: said again, nothing
+        is added and none is given."""
+        run = await self.session.get_one(PipelineRunModel, output.run_id)
+        if run.input_id != input.id:
+            raise ValueError("The output is of another input's run")
+        again = await self.session.scalar(
+            select(PipelineTrainingSignalModel.id)
+            .join(
+                PipelineOutputModel,
+                PipelineOutputModel.id == PipelineTrainingSignalModel.output_id,
+            )
+            .where(
+                PipelineTrainingSignalModel.input_id == input.id,
+                PipelineTrainingSignalModel.source == SignalSource.OUTCOME,
+                PipelineTrainingSignalModel.kind == SignalKind.POSITIVE,
+                PipelineOutputModel.key == output.key,
+                PipelineOutputModel.value == literal(output.value, JSONB),
+            )
+            .limit(1)
+        )
+        if again is not None:
+            return None
+        signal = PipelineTrainingSignalModel(
+            kind=SignalKind.POSITIVE,
+            source=SignalSource.OUTCOME,
+            record_kind=by[0],
+            record_id=by[1],
+            pipeline=input.pipeline,
+            input_id=input.id,
+            output_id=output.id,
+            status=SignalStatus.LABELLED,
+            resolved_at=ClockPort.now(),
+        )
+        self.add(signal)
+        await self.flush()
+        said = any(
+            label.key == output.key and label.value == output.value
+            for label in await self.labels(input.id)
+        )
+        if not said:
+            await self.label(
+                input,
+                output.key,
+                output.value,
+                holds=True,
+                author=Author.OUTCOME,
+                signal_id=signal.id,
+            )
+        return signal
+
     async def signal_counts(
         self,
     ) -> dict[str, dict[tuple[SignalKind, SignalStatus], int]]:
