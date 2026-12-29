@@ -490,7 +490,7 @@ rules:
     backend_audit: [backend_access, backend_rows, backend_api, backend_database, backend_ports]
     backend_access: [backend_api, backend_database, backend_ports]
     backend_rows: [backend_api, backend_database]
-    backend_pipelines: [backend_database, backend_ports]
+    backend_pipelines: [backend_api, backend_database, backend_ports]
     backend_api: []
     backend_database: [backend_ports]
     backend_ports: []

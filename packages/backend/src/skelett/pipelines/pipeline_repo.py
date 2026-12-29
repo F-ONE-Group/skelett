@@ -2,14 +2,21 @@ import datetime
 import hashlib
 
 from pydantic import JsonValue
-from sqlalchemy import literal, or_, select
-from sqlalchemy.dialects.postgresql import JSONB, insert
+from sqlalchemy import func, literal, or_, select
+from sqlalchemy.dialects.postgresql import JSONB, distinct_on, insert
 
 from skelett.database import BaseRepo
-from skelett.pipelines.pipeline_enums import Author, InputOrigin, LabelStatus, Split
+from skelett.pipelines.pipeline_enums import (
+    Author,
+    InputOrigin,
+    LabelStatus,
+    RunStatus,
+    Split,
+)
+from skelett.pipelines.pipeline_evaluation_model import PipelineEvaluationModel
 from skelett.pipelines.pipeline_input_model import PipelineInputModel
 from skelett.pipelines.pipeline_label_model import PipelineLabelModel
-from skelett.pipelines.pipeline_run_model import PipelineOutputModel
+from skelett.pipelines.pipeline_run_model import PipelineOutputModel, PipelineRunModel
 from skelett.ports import ClockPort
 
 # One input in five is held out.
@@ -165,3 +172,65 @@ class PipelineRepo(BaseRepo):
             .order_by(PipelineLabelModel.created_at, PipelineLabelModel.id)
         )
         return list(found)
+
+    async def input_counts(self) -> dict[str, dict[LabelStatus | None, int]]:
+        """How many inputs each pipeline has, by how far they are labelled."""
+        rows = await self.session.execute(
+            select(
+                PipelineInputModel.pipeline,
+                PipelineInputModel.label_status,
+                func.count(),
+            ).group_by(PipelineInputModel.pipeline, PipelineInputModel.label_status)
+        )
+        counts: dict[str, dict[LabelStatus | None, int]] = {}
+        for pipeline, status, count in rows:
+            counts.setdefault(pipeline, {})[status] = count
+        return counts
+
+    async def run_counts(
+        self,
+    ) -> dict[str, list[tuple[str, RunStatus, int, datetime.datetime]]]:
+        """Each pipeline's runs, as (version, status, how many, the last one's
+        start)."""
+        rows = await self.session.execute(
+            select(
+                PipelineInputModel.pipeline,
+                PipelineRunModel.version,
+                PipelineRunModel.status,
+                func.count(),
+                func.max(PipelineRunModel.started_at),
+            )
+            .join(
+                PipelineInputModel, PipelineInputModel.id == PipelineRunModel.input_id
+            )
+            .group_by(
+                PipelineInputModel.pipeline,
+                PipelineRunModel.version,
+                PipelineRunModel.status,
+            )
+        )
+        counts: dict[str, list[tuple[str, RunStatus, int, datetime.datetime]]] = {}
+        for pipeline, version, status, count, last in rows:
+            counts.setdefault(pipeline, []).append((version, status, count, last))
+        return counts
+
+    async def latest_evaluations(self) -> dict[str, list[PipelineEvaluationModel]]:
+        """Each pipeline's latest evaluation of each split, the dev split's first."""
+        found = await self.session.scalars(
+            select(PipelineEvaluationModel)
+            .ext(
+                distinct_on(
+                    PipelineEvaluationModel.pipeline, PipelineEvaluationModel.split
+                )
+            )
+            .order_by(
+                PipelineEvaluationModel.pipeline,
+                PipelineEvaluationModel.split,
+                PipelineEvaluationModel.created_at.desc(),
+                PipelineEvaluationModel.id.desc(),
+            )
+        )
+        latest: dict[str, list[PipelineEvaluationModel]] = {}
+        for evaluation in found:
+            latest.setdefault(evaluation.pipeline, []).append(evaluation)
+        return latest

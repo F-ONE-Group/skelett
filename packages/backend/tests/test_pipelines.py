@@ -12,6 +12,7 @@ from skelett.pipelines import (
     InputOrigin,
     LabelStatus,
     Pipeline,
+    PipelineEvaluationModel,
     PipelineInputModel,
     PipelineOutputModel,
     PipelineRepo,
@@ -24,6 +25,7 @@ from skelett.pipelines import (
     code_version,
     split_of,
 )
+from skelett.ports import ClockPort
 from skelett.testing import Client
 
 from .conftest import tests
@@ -322,6 +324,76 @@ def test_the_last_word_on_a_value_is_the_one_that_stands() -> None:
             ("Ada", True),
             ("Bob", True),
         ]
+
+    tests.with_app(test)
+
+
+def test_a_pipeline_is_summed_up_as_declared_and_as_counted() -> None:
+    class PickAnewStage(PickStage):
+        version = "p2"
+
+    anew = Pipeline("names", "Names", (SplitStage, PickAnewStage, CountStage))
+    quiet = Pipeline("quiet", "Quiet", (SplitStage,))
+
+    async def test(client: Client) -> None:
+        await _run(("note", "note_7"), "Ada met Bob")
+        await _run(("note", "note_7"), "Ada met Bob again")
+        with pytest.raises(ValueError):
+            await _run(("note", "note_8"), "boom")
+        await _run(("note", "note_9"), "Cy")
+        async with PipelineRepo.open() as repo:
+            seven = await repo.input("names", ("note", "note_7"))
+            nine = await repo.input("names", ("note", "note_9"))
+            assert seven is not None and nine is not None
+            await repo.label(seven, "name", "Ada", holds=True, author=Author.PERSON)
+            await repo.settle(nine, LabelStatus.COMPLETE)
+            for covered in (1, 2):
+                repo.add(
+                    PipelineEvaluationModel(
+                        pipeline="names",
+                        version=NAMES.version,
+                        stage_versions={"split": "s1", "pick": "p1", "count": "c1"},
+                        labels_until=ClockPort.now(),
+                        split=Split.DEV,
+                        inputs=2,
+                        covered=covered,
+                        wrong=0,
+                        failed=0,
+                        lost_by={"pick": 2 - covered},
+                    )
+                )
+                await repo.flush()
+                tests.later(60)
+            await repo.commit()
+
+        names, silent = await Pipelines([anew, quiet], store=store).summaries()
+        assert (names.id, names.label, names.version) == (
+            "names",
+            "Names",
+            anew.version,
+        )
+        assert [(stage.id, stage.version) for stage in names.stages] == [
+            ("split", "s1"),
+            ("pick", "p2"),
+            ("count", "c1"),
+        ]
+        assert (names.inputs, names.partial, names.complete, names.undecidable) == (
+            3,
+            1,
+            1,
+            0,
+        )
+        assert (names.runs, names.failed_runs) == (4, 1)
+        # They ran on the stages as they were, which the code is no longer.
+        assert names.current_runs == 0
+        assert names.last_run_at is not None
+        assert [(e.split, e.covered, e.lost_by) for e in names.evaluations] == [
+            (Split.DEV, 2, {"pick": 0})
+        ]
+        assert (silent.inputs, silent.runs, silent.last_run_at) == (0, 0, None)
+        assert silent.evaluations == []
+        current = (await pipelines.summaries())[0]
+        assert current.current_runs == 4
 
     tests.with_app(test)
 

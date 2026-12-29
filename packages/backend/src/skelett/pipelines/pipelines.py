@@ -8,13 +8,23 @@ from pydantic import BaseModel, JsonValue
 from skelett.database import generate_id
 from skelett.pipelines.payload_store import PayloadStore, key_of, payload_of
 from skelett.pipelines.pipeline import In, Out, Pipeline, Stage
-from skelett.pipelines.pipeline_enums import InputOrigin, RunStatus, Split
+from skelett.pipelines.pipeline_enums import (
+    InputOrigin,
+    LabelStatus,
+    RunStatus,
+    Split,
+)
 from skelett.pipelines.pipeline_input_model import PipelineInputModel
 from skelett.pipelines.pipeline_repo import PipelineRepo, Record
 from skelett.pipelines.pipeline_run_model import (
     PipelineOutputModel,
     PipelineRunModel,
     PipelineStageRunModel,
+)
+from skelett.pipelines.pipeline_schema import (
+    PipelineEvaluationSchema,
+    PipelineStageSchema,
+    PipelineSummarySchema,
 )
 from skelett.ports import ClockPort
 
@@ -125,6 +135,60 @@ class Pipelines:
             origin=origin,
             split=split,
         )
+
+    async def summaries(self) -> list[PipelineSummarySchema]:
+        """The app's pipelines as the code declares them, in that order, each with
+        what the database counts of it: for the page that shows how they stand."""
+        async with PipelineRepo.open() as repo:
+            inputs = await repo.input_counts()
+            runs = await repo.run_counts()
+            evaluations = await repo.latest_evaluations()
+        found: list[PipelineSummarySchema] = []
+        for pipeline in self.pipelines.values():
+            given = inputs.get(pipeline.id, {})
+            ran = runs.get(pipeline.id, [])
+            found.append(
+                PipelineSummarySchema(
+                    id=pipeline.id,
+                    label=pipeline.label,
+                    version=pipeline.version,
+                    stages=[
+                        PipelineStageSchema(id=stage.id, version=stage.version)
+                        for stage in pipeline.stages
+                    ],
+                    inputs=sum(given.values()),
+                    partial=given.get(LabelStatus.PARTIAL, 0),
+                    complete=given.get(LabelStatus.COMPLETE, 0),
+                    undecidable=given.get(LabelStatus.UNDECIDABLE, 0),
+                    runs=sum(count for _, _, count, _ in ran),
+                    failed_runs=sum(
+                        count
+                        for _, status, count, _ in ran
+                        if status == RunStatus.FAILED
+                    ),
+                    current_runs=sum(
+                        count
+                        for version, _, count, _ in ran
+                        if version == pipeline.version
+                    ),
+                    last_run_at=max((last for _, _, _, last in ran), default=None),
+                    evaluations=[
+                        PipelineEvaluationSchema(
+                            version=evaluation.version,
+                            split=evaluation.split,
+                            labels_until=evaluation.labels_until,
+                            evaluated_at=evaluation.created_at,
+                            inputs=evaluation.inputs,
+                            covered=evaluation.covered,
+                            wrong=evaluation.wrong,
+                            failed=evaluation.failed,
+                            lost_by=evaluation.lost_by,
+                        )
+                        for evaluation in evaluations.get(pipeline.id, [])
+                    ],
+                )
+            )
+        return found
 
     @asynccontextmanager
     async def run(

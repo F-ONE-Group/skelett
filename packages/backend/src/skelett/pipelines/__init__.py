@@ -33,6 +33,11 @@ from skelett.pipelines.pipeline_run_model import (
     PipelineRunModel,
     PipelineStageRunModel,
 )
+from skelett.pipelines.pipeline_schema import (
+    PipelineEvaluationSchema,
+    PipelineStageSchema,
+    PipelineSummarySchema,
+)
 from skelett.pipelines.pipelines import PipelineRun, Pipelines
 
 __all__ = [
@@ -42,6 +47,7 @@ __all__ = [
     "PayloadStore",
     "Pipeline",
     "PipelineEvaluationModel",
+    "PipelineEvaluationSchema",
     "PipelineInputModel",
     "PipelineLabelModel",
     "PipelineOutputModel",
@@ -50,6 +56,8 @@ __all__ = [
     "PipelineRun",
     "PipelineRunModel",
     "PipelineStageRunModel",
+    "PipelineStageSchema",
+    "PipelineSummarySchema",
     "PipelineTrainingSignalModel",
     "Pipelines",
     "Record",
