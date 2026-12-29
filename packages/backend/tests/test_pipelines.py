@@ -49,8 +49,8 @@ class SplitStage(Stage[TextSchema, WordsSchema]):
     id = "split"
     version = "s1"
 
-    async def run(self, input: TextSchema) -> WordsSchema:
-        return WordsSchema(words=input.text.split())
+    async def run(self, text: TextSchema) -> WordsSchema:
+        return WordsSchema(words=text.text.split())
 
 
 class PickStage(Stage[WordsSchema, NamesSchema]):

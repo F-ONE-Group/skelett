@@ -35,17 +35,17 @@ class Stage(ABC, Generic[In, Out]):
             id = "resolver"
             version = code_version([__file__])
 
-            async def run(self, input: RetrievalSchema) -> ResolutionSchema: ...
+            async def run(self, retrieval: RetrievalSchema) -> ResolutionSchema: ...
 
     What it is given and what it gives are schemas, so a run keeps both as they
-    were. Its id is the app's contract with what is stored of its runs, and is not
+    were, and a stage calls what it is given by its own name. Its id is the app's contract with what is stored of its runs, and is not
     renamed without a migration."""
 
     id: ClassVar[str]
     version: ClassVar[str]
 
     @abstractmethod
-    async def run(self, input: In) -> Out: ...
+    async def run(self, input: In, /) -> Out: ...
 
 
 @dataclass(frozen=True)
