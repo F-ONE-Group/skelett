@@ -280,7 +280,18 @@ modules:
     components:
       file: *backend_files
     at: [67, 13]
-    size: [24, 6]
+    size: [11, 6]
+  - id: backend_pipelines
+    label: Pipelines
+    zone: backend
+    lang: python
+    # An app's trainable pipelines: how one is declared, as stages, and what the database keeps
+    # of its inputs, runs, outputs, labels and training signals.
+    folder: packages/backend/src/skelett/pipelines
+    components:
+      file: *backend_files
+    at: [80, 13]
+    size: [11, 6]
   - id: backend_api
     label: API
     zone: backend
@@ -479,6 +490,7 @@ rules:
     backend_audit: [backend_access, backend_rows, backend_api, backend_database, backend_ports]
     backend_access: [backend_api, backend_database, backend_ports]
     backend_rows: [backend_api, backend_database]
+    backend_pipelines: [backend_database, backend_ports]
     backend_api: []
     backend_database: [backend_ports]
     backend_ports: []
