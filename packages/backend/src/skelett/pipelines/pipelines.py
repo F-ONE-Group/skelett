@@ -16,6 +16,7 @@ from skelett.pipelines.pipeline_enums import (
     SignalStatus,
     Split,
 )
+from skelett.pipelines.pipeline_evaluation_model import PipelineEvaluationModel
 from skelett.pipelines.pipeline_input_model import PipelineInputModel
 from skelett.pipelines.pipeline_repo import PipelineRepo, Record
 from skelett.pipelines.pipeline_run_model import (
@@ -25,10 +26,25 @@ from skelett.pipelines.pipeline_run_model import (
 )
 from skelett.pipelines.pipeline_schema import (
     PipelineEvaluationSchema,
+    PipelineRoundSchema,
     PipelineStageSchema,
     PipelineSummarySchema,
 )
 from skelett.ports import ClockPort
+
+
+def _evaluation(evaluation: PipelineEvaluationModel) -> PipelineEvaluationSchema:
+    return PipelineEvaluationSchema(
+        version=evaluation.version,
+        split=evaluation.split,
+        labels_until=evaluation.labels_until,
+        evaluated_at=evaluation.created_at,
+        inputs=evaluation.inputs,
+        covered=evaluation.covered,
+        wrong=evaluation.wrong,
+        failed=evaluation.failed,
+        lost_by=evaluation.lost_by,
+    )
 
 
 @dataclass
@@ -146,11 +162,23 @@ class Pipelines:
             runs = await repo.run_counts()
             evaluations = await repo.latest_evaluations()
             signals = await repo.signal_counts()
+            signalled = await repo.signalled_inputs()
+            ran_on = await repo.run_inputs()
+            rounds = await repo.rounds()
+            in_rounds = await repo.round_evaluations()
+            since = {
+                pipeline: await repo.signals_since(
+                    pipeline,
+                    rounds[pipeline][0].labels_until if rounds.get(pipeline) else None,
+                )
+                for pipeline in self.pipelines
+            }
         found: list[PipelineSummarySchema] = []
         for pipeline in self.pipelines.values():
             given = inputs.get(pipeline.id, {})
             ran = runs.get(pipeline.id, [])
             said = signals.get(pipeline.id, {})
+            about = signalled.get(pipeline.id, {})
             stands = {
                 kind: sum(
                     count
@@ -192,19 +220,30 @@ class Pipelines:
                     positive_signals=stands[SignalKind.POSITIVE],
                     missing_signals=stands[SignalKind.MISSING],
                     wrong_signals=stands[SignalKind.WRONG],
+                    run_inputs=ran_on.get(pipeline.id, 0),
+                    positive_inputs=about.get(SignalKind.POSITIVE, 0),
+                    missing_inputs=about.get(SignalKind.MISSING, 0),
+                    wrong_inputs=about.get(SignalKind.WRONG, 0),
+                    signals_since_round=since[pipeline.id],
                     evaluations=[
-                        PipelineEvaluationSchema(
-                            version=evaluation.version,
-                            split=evaluation.split,
-                            labels_until=evaluation.labels_until,
-                            evaluated_at=evaluation.created_at,
-                            inputs=evaluation.inputs,
-                            covered=evaluation.covered,
-                            wrong=evaluation.wrong,
-                            failed=evaluation.failed,
-                            lost_by=evaluation.lost_by,
-                        )
+                        _evaluation(evaluation)
                         for evaluation in evaluations.get(pipeline.id, [])
+                    ],
+                    rounds=[
+                        PipelineRoundSchema(
+                            id=round.id,
+                            opened_at=round.labels_until,
+                            branch=round.branch,
+                            base_version=round.base_version,
+                            result_version=round.result_version,
+                            closed_at=round.closed_at,
+                            note=round.note,
+                            evaluations=[
+                                _evaluation(evaluation)
+                                for evaluation in in_rounds.get(round.id, [])
+                            ],
+                        )
+                        for round in rounds.get(pipeline.id, [])
                     ],
                 )
             )
