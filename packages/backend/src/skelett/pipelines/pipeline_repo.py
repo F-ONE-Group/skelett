@@ -11,11 +11,17 @@ from skelett.pipelines.pipeline_enums import (
     InputOrigin,
     LabelStatus,
     RunStatus,
+    SignalKind,
+    SignalSource,
+    SignalStatus,
     Split,
 )
 from skelett.pipelines.pipeline_evaluation_model import PipelineEvaluationModel
 from skelett.pipelines.pipeline_input_model import PipelineInputModel
-from skelett.pipelines.pipeline_label_model import PipelineLabelModel
+from skelett.pipelines.pipeline_label_model import (
+    PipelineLabelModel,
+    PipelineTrainingSignalModel,
+)
 from skelett.pipelines.pipeline_run_model import PipelineOutputModel, PipelineRunModel
 from skelett.ports import ClockPort
 
@@ -24,6 +30,9 @@ _HOLDOUT_SHARE = 5
 
 # A record, as a kind and an id, such as ("message", "mesg_V1StGXR8_Z").
 Record = tuple[str, str]
+# Where a pipeline met a record: the input the record is, or the input a run was given
+# with the value of its output the app wrote to the record.
+Trace = tuple[PipelineInputModel, PipelineOutputModel | None]
 
 
 def split_of(pipeline: str, record: Record) -> Split:
@@ -173,6 +182,159 @@ class PipelineRepo(BaseRepo):
         )
         return list(found)
 
+    async def report(
+        self,
+        record: Record,
+        kind: SignalKind,
+        *,
+        text: str,
+        account_id: str | None = None,
+    ) -> PipelineTrainingSignalModel:
+        """Keeps what a person said of a record: that something is missing there, or
+        wrong, or right. It names no pipeline, and is open until it is worked off."""
+        signal = PipelineTrainingSignalModel(
+            kind=kind,
+            source=SignalSource.REPORT,
+            record_kind=record[0],
+            record_id=record[1],
+            text=text,
+            account_id=account_id,
+            status=SignalStatus.OPEN,
+        )
+        self.add(signal)
+        await self.flush()
+        return signal
+
+    async def signals(
+        self, source: SignalSource | None = None
+    ) -> list[PipelineTrainingSignalModel]:
+        """The training signals, the latest first: all of them, or those of one
+        source."""
+        query = select(PipelineTrainingSignalModel).order_by(
+            PipelineTrainingSignalModel.created_at.desc(),
+            PipelineTrainingSignalModel.id.desc(),
+        )
+        if source is not None:
+            query = query.where(PipelineTrainingSignalModel.source == source)
+        return list(await self.session.scalars(query))
+
+    async def traces(self, record: Record) -> list[Trace]:
+        """Where the pipelines met the record, which is where a signal about it may
+        belong: the inputs the record is, and the values the app wrote to it, each
+        with the input its run was given and once however often it was given."""
+        inputs = await self.session.scalars(
+            select(PipelineInputModel)
+            .where(
+                PipelineInputModel.record_kind == record[0],
+                PipelineInputModel.record_id == record[1],
+            )
+            .order_by(PipelineInputModel.pipeline)
+        )
+        written = await self.session.execute(
+            select(PipelineInputModel, PipelineOutputModel)
+            .join(PipelineRunModel, PipelineRunModel.input_id == PipelineInputModel.id)
+            .join(
+                PipelineOutputModel, PipelineOutputModel.run_id == PipelineRunModel.id
+            )
+            .where(
+                PipelineOutputModel.record_kind == record[0],
+                PipelineOutputModel.record_id == record[1],
+            )
+            .ext(
+                distinct_on(
+                    PipelineInputModel.id,
+                    PipelineOutputModel.key,
+                    PipelineOutputModel.value,
+                )
+            )
+            # Of an input's runs that gave the value, the latest.
+            .order_by(
+                PipelineInputModel.id,
+                PipelineOutputModel.key,
+                PipelineOutputModel.value,
+                PipelineRunModel.started_at.desc(),
+                PipelineOutputModel.id.desc(),
+            )
+        )
+        return [
+            *((input, None) for input in inputs),
+            *((input, output) for input, output in written),
+        ]
+
+    async def route(
+        self,
+        signal: PipelineTrainingSignalModel,
+        input: PipelineInputModel,
+        output: PipelineOutputModel | None = None,
+    ) -> None:
+        """Says which pipeline's input an open signal is about, and which value of
+        its output where it is about one. The pipeline counts it from then on."""
+        _open(signal)
+        if output is not None:
+            run = await self.session.get_one(PipelineRunModel, output.run_id)
+            if run.input_id != input.id:
+                raise ValueError("The output is of another input's run")
+        signal.pipeline = input.pipeline
+        signal.input_id = input.id
+        signal.output_id = output.id if output else None
+        await self.flush()
+
+    async def labelled(self, signal: PipelineTrainingSignalModel) -> None:
+        """Ends an open signal in labels: those its input was given since the signal
+        was made, which are its labels from now on. A signal no label was made of
+        yet stays open."""
+        _open(signal)
+        if signal.input_id is None:
+            raise ValueError("The signal names no input yet")
+        made = [
+            label
+            for label in await self.labels(signal.input_id)
+            if label.signal_id == signal.id
+            or (label.signal_id is None and label.created_at >= signal.created_at)
+        ]
+        if not made:
+            raise ValueError("No label was made of the signal yet")
+        for label in made:
+            label.signal_id = signal.id
+        signal.status = SignalStatus.LABELLED
+        signal.resolved_at = ClockPort.now()
+        await self.flush()
+
+    async def dismiss(self, signal: PipelineTrainingSignalModel, reason: str) -> None:
+        """Ends an open signal without a label, for a reason its reporter reads."""
+        _open(signal)
+        if not reason.strip():
+            raise ValueError("A signal is dismissed for a reason")
+        signal.status = SignalStatus.DISMISSED
+        signal.resolution = reason.strip()
+        signal.resolved_at = ClockPort.now()
+        await self.flush()
+
+    async def signal_counts(
+        self,
+    ) -> dict[str, dict[tuple[SignalKind, SignalStatus], int]]:
+        """How many signals each pipeline was given, by their kind and status. One
+        that names no pipeline yet is counted for none."""
+        rows = await self.session.execute(
+            select(
+                PipelineTrainingSignalModel.pipeline,
+                PipelineTrainingSignalModel.kind,
+                PipelineTrainingSignalModel.status,
+                func.count(),
+            )
+            .where(PipelineTrainingSignalModel.pipeline.is_not(None))
+            .group_by(
+                PipelineTrainingSignalModel.pipeline,
+                PipelineTrainingSignalModel.kind,
+                PipelineTrainingSignalModel.status,
+            )
+        )
+        counts: dict[str, dict[tuple[SignalKind, SignalStatus], int]] = {}
+        for pipeline, kind, status, count in rows:
+            if pipeline is not None:
+                counts.setdefault(pipeline, {})[kind, status] = count
+        return counts
+
     async def input_counts(self) -> dict[str, dict[LabelStatus | None, int]]:
         """How many inputs each pipeline has, by how far they are labelled."""
         rows = await self.session.execute(
@@ -234,3 +396,8 @@ class PipelineRepo(BaseRepo):
         for evaluation in found:
             latest.setdefault(evaluation.pipeline, []).append(evaluation)
         return latest
+
+
+def _open(signal: PipelineTrainingSignalModel) -> None:
+    if signal.status != SignalStatus.OPEN:
+        raise ValueError(f"The signal is {signal.status} already")

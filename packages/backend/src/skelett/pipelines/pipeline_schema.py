@@ -3,7 +3,12 @@
 import datetime
 
 from skelett.api import ApiSchema
-from skelett.pipelines.pipeline_enums import Split
+from skelett.pipelines.pipeline_enums import (
+    SignalKind,
+    SignalSource,
+    SignalStatus,
+    Split,
+)
 
 
 class PipelineStageSchema(ApiSchema):
@@ -51,5 +56,34 @@ class PipelineSummarySchema(ApiSchema):
     # The runs of the stages as they are now.
     current_runs: int
     last_run_at: datetime.datetime | None
+    # The training signals said to be about it that nobody worked off yet.
+    open_signals: int
+    # Those said to be about it and not dismissed, by what they say of an output:
+    # that it was right, that something is missing, that something is wrong.
+    positive_signals: int
+    missing_signals: int
+    wrong_signals: int
     # The latest evaluation of each split, the dev split's first.
     evaluations: list[PipelineEvaluationSchema]
+
+
+class PipelineTrainingSignalSchema(ApiSchema):
+    """A training signal as a page shows it: what was said of a record, which
+    pipeline's input it turned out to be about, and how it ended."""
+
+    id: str
+    kind: SignalKind
+    source: SignalSource
+    status: SignalStatus
+    record_kind: str
+    record_id: str
+    text: str | None
+    account_id: str | None
+    # None until someone says which pipeline's input it is about.
+    pipeline: str | None
+    input_id: str | None
+    output_id: str | None
+    # Why it was dismissed.
+    resolution: str | None
+    resolved_at: datetime.datetime | None
+    created_at: datetime.datetime

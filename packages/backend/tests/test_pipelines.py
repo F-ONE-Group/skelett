@@ -1,6 +1,7 @@
 """An app's pipelines: a run is stored with what its stages were given and gave, and
 labels say what of an input's output is true."""
 
+import datetime
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,9 @@ from skelett.pipelines import (
     Pipelines,
     PipelineStageRunModel,
     RunStatus,
+    SignalKind,
+    SignalSource,
+    SignalStatus,
     Split,
     Stage,
     code_version,
@@ -394,6 +398,112 @@ def test_a_pipeline_is_summed_up_as_declared_and_as_counted() -> None:
         assert silent.evaluations == []
         current = (await pipelines.summaries())[0]
         assert current.current_runs == 4
+
+    tests.with_app(test)
+
+
+def test_a_report_reaches_a_pipeline_by_the_record_and_ends_in_labels() -> None:
+    async def test(client: Client) -> None:
+        # Two notes name Ada, and the app wrote her name to her person's record.
+        first = await _run(("note", "note_7"), "Ada met Bob")
+        again = await _run(("note", "note_7"), "Ada met Bob")
+        other = await _run(("note", "note_8"), "Ada alone")
+        async with PipelineRepo.open() as repo:
+            for run_id in (first, again, other):
+                await repo.written(run_id, "name", "Ada", ("person", "pers_ada"))
+            await repo.commit()
+
+        async with PipelineRepo.open() as repo:
+            signal = await repo.report(
+                ("person", "pers_ada"),
+                SignalKind.WRONG,
+                text="Ada was not in the second note",
+                account_id=None,
+            )
+            assert (signal.source, signal.status) == (
+                SignalSource.REPORT,
+                SignalStatus.OPEN,
+            )
+            # It names no pipeline yet, so none counts it.
+            assert (signal.pipeline, signal.input_id) == (None, None)
+            assert await repo.signal_counts() == {}
+
+            # The record leads to both notes, the first once though it ran twice
+            # and by its latest run, and a note leads to itself.
+            traces = await repo.traces(("person", "pers_ada"))
+            notes = {input.record_id: output for input, output in traces}
+            assert sorted(notes) == ["note_7", "note_8"] and len(traces) == 2
+            latest = notes["note_7"]
+            assert latest is not None and latest.run_id == again
+            (itself,) = await repo.traces(("note", "note_8"))
+            assert (itself[0].record_id, itself[1]) == ("note_8", None)
+            assert await repo.traces(("person", "pers_bob")) == []
+
+            eighth = next(input for input, _ in traces if input.record_id == "note_8")
+            seventh = next(input for input, _ in traces if input.record_id == "note_7")
+            with pytest.raises(ValueError, match="another input's run"):
+                await repo.route(signal, eighth, latest)
+            await repo.route(signal, eighth, notes["note_8"])
+            assert (signal.pipeline, signal.input_id) == ("names", eighth.id)
+            # Said again of the other note, which it is about from then on.
+            await repo.route(signal, seventh, latest)
+            assert (signal.input_id, signal.output_id) == (seventh.id, latest.id)
+
+            # A label made before the signal is not of it, and it stays open.
+            before = await repo.label(
+                seventh, "name", "Bob", holds=True, author=Author.AGENT
+            )
+            before.created_at = signal.created_at - datetime.timedelta(minutes=1)
+            with pytest.raises(ValueError, match="No label was made"):
+                await repo.labelled(signal)
+            assert signal.status == SignalStatus.OPEN
+            made = await repo.label(
+                seventh, "name", "Ada", holds=False, author=Author.PERSON
+            )
+            await repo.labelled(signal)
+            assert (signal.status, made.signal_id, before.signal_id) == (
+                SignalStatus.LABELLED,
+                signal.id,
+                None,
+            )
+            assert signal.resolved_at is not None
+            with pytest.raises(ValueError, match="labelled already"):
+                await repo.dismiss(signal, "too late")
+
+            unclear = await repo.report(
+                ("note", "note_8"), SignalKind.MISSING, text="Someone is missing"
+            )
+            with pytest.raises(ValueError, match="names no input"):
+                await repo.labelled(unclear)
+            await repo.route(unclear, eighth)
+            open_one = await repo.report(
+                ("note", "note_8"), SignalKind.MISSING, text="Cy is missing"
+            )
+            await repo.route(open_one, eighth)
+            with pytest.raises(ValueError, match="for a reason"):
+                await repo.dismiss(unclear, " ")
+            await repo.dismiss(unclear, "The note names nobody else")
+            assert (unclear.status, unclear.resolution) == (
+                SignalStatus.DISMISSED,
+                "The note names nobody else",
+            )
+            with pytest.raises(ValueError, match="dismissed already"):
+                await repo.route(unclear, seventh)
+            assert [found.id for found in await repo.signals()] == [
+                open_one.id,
+                unclear.id,
+                signal.id,
+            ]
+            await repo.commit()
+
+        # A dismissed signal is evidence of nothing, and is not counted as any.
+        (names,) = await pipelines.summaries()
+        assert (
+            names.open_signals,
+            names.positive_signals,
+            names.missing_signals,
+            names.wrong_signals,
+        ) == (1, 0, 1, 1)
 
     tests.with_app(test)
 

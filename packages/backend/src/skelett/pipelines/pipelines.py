@@ -12,6 +12,8 @@ from skelett.pipelines.pipeline_enums import (
     InputOrigin,
     LabelStatus,
     RunStatus,
+    SignalKind,
+    SignalStatus,
     Split,
 )
 from skelett.pipelines.pipeline_input_model import PipelineInputModel
@@ -143,10 +145,20 @@ class Pipelines:
             inputs = await repo.input_counts()
             runs = await repo.run_counts()
             evaluations = await repo.latest_evaluations()
+            signals = await repo.signal_counts()
         found: list[PipelineSummarySchema] = []
         for pipeline in self.pipelines.values():
             given = inputs.get(pipeline.id, {})
             ran = runs.get(pipeline.id, [])
+            said = signals.get(pipeline.id, {})
+            stands = {
+                kind: sum(
+                    count
+                    for (of, status), count in said.items()
+                    if of == kind and status != SignalStatus.DISMISSED
+                )
+                for kind in SignalKind
+            }
             found.append(
                 PipelineSummarySchema(
                     id=pipeline.id,
@@ -172,6 +184,14 @@ class Pipelines:
                         if version == pipeline.version
                     ),
                     last_run_at=max((last for _, _, _, last in ran), default=None),
+                    open_signals=sum(
+                        count
+                        for (_, status), count in said.items()
+                        if status == SignalStatus.OPEN
+                    ),
+                    positive_signals=stands[SignalKind.POSITIVE],
+                    missing_signals=stands[SignalKind.MISSING],
+                    wrong_signals=stands[SignalKind.WRONG],
                     evaluations=[
                         PipelineEvaluationSchema(
                             version=evaluation.version,

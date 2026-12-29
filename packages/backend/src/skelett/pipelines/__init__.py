@@ -27,7 +27,7 @@ from skelett.pipelines.pipeline_label_model import (
     PipelineLabelModel,
     PipelineTrainingSignalModel,
 )
-from skelett.pipelines.pipeline_repo import PipelineRepo, Record, split_of
+from skelett.pipelines.pipeline_repo import PipelineRepo, Record, Trace, split_of
 from skelett.pipelines.pipeline_run_model import (
     PipelineOutputModel,
     PipelineRunModel,
@@ -37,6 +37,7 @@ from skelett.pipelines.pipeline_schema import (
     PipelineEvaluationSchema,
     PipelineStageSchema,
     PipelineSummarySchema,
+    PipelineTrainingSignalSchema,
 )
 from skelett.pipelines.pipelines import PipelineRun, Pipelines
 
@@ -59,6 +60,7 @@ __all__ = [
     "PipelineStageSchema",
     "PipelineSummarySchema",
     "PipelineTrainingSignalModel",
+    "PipelineTrainingSignalSchema",
     "Pipelines",
     "Record",
     "RunStatus",
@@ -67,6 +69,7 @@ __all__ = [
     "SignalStatus",
     "Split",
     "Stage",
+    "Trace",
     "code_version",
     "split_of",
 ]
