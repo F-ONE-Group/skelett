@@ -289,6 +289,43 @@ def test_labels_are_the_ones_that_stood_at_a_moment() -> None:
     tests.with_app(test)
 
 
+def test_the_last_word_on_a_value_is_the_one_that_stands() -> None:
+    async def test(client: Client) -> None:
+        async with PipelineRepo.open() as repo:
+            kept = await pipelines.keep_input(
+                repo,
+                NAMES,
+                ("note", "note_6"),
+                TextSchema(text="Ada met Bob"),
+                origin=InputOrigin.IMPORTED,
+            )
+            await repo.label(kept, "name", "Bob", holds=True, author=Author.AGENT)
+            await repo.label(kept, "name", "Ada", holds=True, author=Author.AGENT)
+            # The same value under another key is another thing said.
+            guest = await repo.label(
+                kept, "guest", "Bob", holds=True, author=Author.AGENT
+            )
+            tests.later(60)
+            await repo.label(kept, "name", "Bob", holds=False, author=Author.PERSON)
+            await repo.commit()
+
+        async with PipelineRepo.open() as repo:
+            now = await repo.labels(kept.id)
+            before = await repo.labels(kept.id, until=guest.created_at)
+        assert [(label.key, label.value, label.holds) for label in now] == [
+            ("name", "Ada", True),
+            ("guest", "Bob", True),
+            ("name", "Bob", False),
+        ]
+        assert [(label.value, label.holds) for label in before] == [
+            ("Bob", True),
+            ("Ada", True),
+            ("Bob", True),
+        ]
+
+    tests.with_app(test)
+
+
 def test_a_pipeline_is_declared_of_its_own_stages() -> None:
     class PickAnewStage(PickStage):
         version = "p2"

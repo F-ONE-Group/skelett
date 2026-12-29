@@ -107,7 +107,19 @@ class PipelineRepo(BaseRepo):
         note: str | None = None,
     ) -> PipelineLabelModel:
         """Says one thing of the input's output: that it has the value, or has not.
-        An input nobody had labelled is partly labelled from then on."""
+        What was said of the value before is withdrawn, so the last word on it is the
+        one that stands. An input nobody had labelled is partly labelled from then
+        on."""
+        said = await self.session.scalars(
+            select(PipelineLabelModel).where(
+                PipelineLabelModel.input_id == input.id,
+                PipelineLabelModel.key == key,
+                PipelineLabelModel.value == literal(value, JSONB),
+                PipelineLabelModel.withdrawn_at.is_(None),
+            )
+        )
+        for before in said:
+            await self.withdraw(before)
         label = PipelineLabelModel(
             input_id=input.id,
             key=key,
