@@ -1,7 +1,7 @@
 # Packs a release, uploads the packed files as artifacts of the run, and publishes them: the pages' package
-# to npm, and the backend's, a wheel, to PyPI. An app checks the wheel in beside its backend, the artifact
-# python-backend, as it does the pages' packed file. PyPI has it so that the name skelett is this package's
-# there, and an install that asks PyPI for it is given no other.
+# to npm, and the backend's, a wheel, to PyPI. An app names a version of each, to the number, and installs
+# it from there: it checks no file of skelett in. The name skelett is this package's on PyPI, so an install
+# that asks PyPI for it is given no other.
 #
 # A release is published on GitHub, under Releases, on a tag named v<version>, such as v0.3.0. The tag is
 # the version: packages/ui/package.json keeps 0.0.0, and the package takes the tag's number as it is packed.
