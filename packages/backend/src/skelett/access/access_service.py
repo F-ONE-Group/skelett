@@ -11,7 +11,7 @@ from skelett.access.attempts import (
     Attempts,
 )
 from skelett.access.permission import EVERYTHING
-from skelett.access.principal import Principal
+from skelett.access.principal import Principal, acting_as
 from skelett.access.role_model import GrantModel, RoleModel
 from skelett.access.secrets import digest, password_hash, password_matches, same
 from skelett.access.session_model import SessionModel
@@ -149,7 +149,9 @@ class AccessService:
         """Signs the account in, by the method that proved who it is: "password" here,
         or what an app's own route for another method names, such as "kerberos" for
         Windows sign-on or "link" for a mailed one. That route proves who is calling
-        its own way, finds their account, and starts the session here."""
+        its own way, finds their account, and starts the session here. The session is
+        begun by the person who signs in, and the audit trail says so: nobody was
+        signed in yet to name."""
         now = ClockPort.now()
         token = RandomPort.token(_SESSION_TOKEN_LENGTH)
         await self.repo.end_sessions(account.id, expired_by=now)
@@ -161,7 +163,8 @@ class AccessService:
         )
         self.repo.add(session)
         account.last_sign_in_at = now
-        await self.repo.flush()
+        with acting_as(Principal(name=account.name, account_id=account.id)):
+            await self.repo.flush()
         log.info("An account signed in, by %s", method)
         return SignedIn(await self._person(session, account), token)
 
