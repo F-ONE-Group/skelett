@@ -5,7 +5,7 @@
  * The palette keeps step meanings equal across appearances, so one mapping serves both.
  *
  * Each color says one thing on every page: the brand is what a person does and what is chosen,
- * ink is what is said and what is done, orange waits for somebody, red failed or is dangerous.
+ * ink is what is said, green went well, orange waits for somebody, red failed or is dangerous.
  */
 :root {
   color-scheme: light;
@@ -71,17 +71,16 @@
   --danger-text: var(--palette-red-9);
   --danger-border: var(--palette-red-9);
 
-  /* What went well is said, not shouted: it is ink, and no color of its own. */
-  --success-solid: var(--palette-gray-12);
-  --success-solid-hover: var(--palette-gray-11);
-  --success-solid-active: var(--palette-gray-10);
-  --success-solid-foreground: var(--palette-gray-1);
-  --success-soft: var(--palette-gray-2);
-  --success-soft-hover: var(--palette-gray-3);
-  --success-soft-active: var(--palette-gray-4);
-  --success-soft-foreground: var(--palette-gray-12);
-  --success-text: var(--palette-gray-12);
-  --success-border: var(--palette-gray-8);
+  --success-solid: var(--palette-green-9);
+  --success-solid-hover: var(--palette-green-10);
+  --success-solid-active: var(--palette-green-11);
+  --success-solid-foreground: var(--palette-green-contrast);
+  --success-soft: var(--palette-green-3);
+  --success-soft-hover: var(--palette-green-4);
+  --success-soft-active: var(--palette-green-5);
+  --success-soft-foreground: var(--palette-green-12);
+  --success-text: var(--palette-green-11);
+  --success-border: var(--palette-green-9);
 
   --warning-solid: var(--palette-amber-9);
   --warning-solid-hover: var(--palette-amber-10);

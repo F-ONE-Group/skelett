@@ -11,8 +11,8 @@
  * panels: darker than they are in both appearances.
  *
  * The gray is cool and nearly neutral, so an app's brand stands beside it whatever its hue.
- * There is no green: what went well is ink. Dark solids are brighter than light ones and take
- * dark foregrounds. Applications add their brand's scale in a theme of their own.
+ * Dark solids are brighter than light ones and take dark foregrounds. Applications add their
+ * brand's scale in a theme of their own.
  */
 :root {
   --palette-ground: #eaecef;
@@ -42,6 +42,20 @@
   --palette-red-11: #7f1a15;
   --palette-red-12: #6b1712;
   --palette-red-contrast: #ffffff;
+
+  --palette-green-1: #f7fef9;
+  --palette-green-2: #f0fdf4;
+  --palette-green-3: #dcfce7;
+  --palette-green-4: #bbf7d0;
+  --palette-green-5: #86efac;
+  --palette-green-6: #4ade80;
+  --palette-green-7: #22c55e;
+  --palette-green-8: #16a34a;
+  --palette-green-9: #15803d;
+  --palette-green-10: #15723a;
+  --palette-green-11: #166534;
+  --palette-green-12: #14532d;
+  --palette-green-contrast: #ffffff;
 
   --palette-amber-1: #fffdf5;
   --palette-amber-2: #fffbeb;
@@ -102,6 +116,20 @@
   --palette-red-11: #ffbdb7;
   --palette-red-12: #ffd4d0;
   --palette-red-contrast: #3b0909;
+
+  --palette-green-1: #08130c;
+  --palette-green-2: #0b1a11;
+  --palette-green-3: #0f2a1a;
+  --palette-green-4: #133820;
+  --palette-green-5: #18472a;
+  --palette-green-6: #1d5a35;
+  --palette-green-7: #237243;
+  --palette-green-8: #2c9455;
+  --palette-green-9: #4ade80;
+  --palette-green-10: #6ee799;
+  --palette-green-11: #86efac;
+  --palette-green-12: #bbf7d0;
+  --palette-green-contrast: #052e16;
 
   --palette-amber-1: #130e04;
   --palette-amber-2: #1b1406;
